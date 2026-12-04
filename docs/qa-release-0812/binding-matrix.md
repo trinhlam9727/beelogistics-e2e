@@ -2,6 +2,8 @@
 
 Mục đích: kiểm dữ liệu có được mang sang **đúng và đủ** khi tạo đối tượng sau từ đối tượng trước. Nguồn: các lần chạy smoke `tests/smoke/e2e-fcl.spec.ts`, `tests/smoke/e2e-lcl.spec.ts`, cộng kiểm tay qua API ngày 02/12 và 04/12. Dữ liệu theo sample C00001193 (FCL) và C00001224 (LCL).
 
+Quy tắc chốt 04/12 (Trinh): Receive không tự sinh Booking confirm (Ops bấm Create); AR dùng Billable thay Lock/Unlock.
+
 Ký hiệu: **OK** mang sang đúng · **Lệch** có mang nhưng sai giá trị · **Không mang** để trống, phải nhập lại · **Không hiện** có trong dữ liệu (API) nhưng màn không hiển thị · **—** không áp dụng · **Chưa kiểm**.
 
 ## Luồng FCL (Inquiry → Quotation → Order → Booking confirm → Shipment → Freight Job → AR/AP)
@@ -24,7 +26,7 @@ Ký hiệu: **OK** mang sang đúng · **Lệch** có mang nhưng sai giá trị
 | Dòng phí: mã, tiền tệ, đơn giá, VAT | — | Chưa kiểm trên màn Order | — | — | — | OK 4 phí local; cước USD **Lệch** 1.150 → 1.149,98 (làm tròn Margin) |
 | Tổng tiền | — | **Lệch**: Grand Total 1.025,00 VND cho báo giá 27 triệu (BUG-SMOKE-04) | — | — | — | OK: 4 phí local 4.924.314 VND = DN S00001197 |
 | Giá mua (AP) | — | — | — | — | — | OK số tiền; **Lệch** Creditor tự điền "CÔNG TY TNHH TM&DV VẠN HẢI" |
-| Trạng thái kéo theo | Inquiry ACCEPTED → PRICING | — | Order READY → CONFIRMED khi Confirm BC | — | — | AR/AP ở WIP |
+| Trạng thái kéo theo | Inquiry ACCEPTED → PRICING | — | Receive không sinh BC (đúng quy tắc chốt 04/12): Create BC (DRAFT) → Confirm BC, Order READY → CONFIRMED | — | — | AR WIP → Billable bằng Mark Billable (thay Lock/Unlock, chốt 04/12) |
 
 ## Luồng LCL (Schedule → Batch → Convert → Consol/Shipment/Job → Allocation AP)
 
@@ -39,13 +41,14 @@ Ký hiệu: **OK** mang sang đúng · **Lệch** có mang nhưng sai giá trị
 | Consol parties (MBL) | — | — | **Không mang** (Master Shipper/Consignee trống), smoke nhập theo MBL | — | — | — |
 | Link số chứng từ | Batch hiện Linked Schedule | Order trong Order List | Consol hiện BATCH | API trả đủ BC, Shipment, Job; Job gắn Consol | AP dòng ALLOCATED có Consol ID | — |
 | Dòng phí | — | — | — | — | OK: 4 dòng (3.000 + 200 + 45 + 10 USD) xuống Job, Creditor ONE | Kế thừa từ Order; cước Order + cước Consol cùng xuất hiện (AP trùng nếu Costing có cước) |
-| Số tiền | — | — | — | — | OK tổng 3.255 USD; chia 2 Job **Lệch** so với sample (Danavi 2.008,98 / FGL 1.246,02 thay vì 2.050,77 / 1.204,23) | — |
+| Số tiền | — | — | — | — | OK tổng 3.255 USD; chia 2 Job **Lệch** so với sample (Danavi 2.008,98 / FGL 1.246,02 thay vì 2.056,70 / 1.198,30) | — |
 
 ## Tóm tắt
 
 - **Không mang** nhiều nhất: Parties (Shipper/Consignee/Notify/Agent) không đi từ đâu tới Job và Consol; ETD/ETA không tới Booking confirm (FCL) và Job (FCL, LCL); Contact person rơi ở Quotation; CRD phải nhập ở Order; Carrier phải nhập ở BC và Job.
 - **Lệch** cần báo dev: BUG-SMOKE-04 (Grand Total Order), BUG-SMOKE-09 (cargo nhân số kiện ở Consol/Allocate), BUG-SMOKE-11 (Costing W/M ×1000), BUG-SMOKE-15 (phân bổ By CBM ra theo KG), làm tròn cước USD, Creditor AP tự điền sai.
 - **OK**: khách, tuyến, dịch vụ, link số chứng từ hai chiều, 4 phí local FCL khớp sample, phân bổ chi phí Consol đủ tổng.
+- LCL: AR của Job (gõ lại Qty W/M đúng) cộng VAT: Danavi 19.478.316 VND (DN S00001229: 19.478.277), FGL 12.198.374 VND (DN S00001228: 12.198.353); lệch vài chục đồng do đơn giá/CBM làm tròn.
 - Bản TEST chiều 04/12 đã cải thiện: BC nhận ETD/ETA từ Order; Job LCL nhận ETD/ETA và cargo đúng.
 - Chưa kiểm: cargo/container trên màn Order, Air.
 

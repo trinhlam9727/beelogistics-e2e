@@ -93,7 +93,8 @@ export const FCL_C00001193 = {
 /**
  * LCL theo sample C00001224 (Sanme - SOU, ONE ONEYSGNE66931900, 1 x 40GP gom 2 lô).
  * Phí bán (VND, VAT 8%) theo DN S00001228 (FGL) và DN S00001229 (Danavi); W/M = CBM.
- * Cost Consol 3.255 USD (ocean 3.000, THC 200, BL 45, seal 10) phân bổ theo CBM (20,8 / 35,7 trên 56,5): 1.198,30 / 2.056,70.
+ * Cost Consol 3.255 USD (ocean 3.000, THC 200, BL 45, seal 10) phân bổ theo CBM (20,8 / 35,7 trên 56,5):
+ * FGL 3.255 × 20,8 / 56,5 = 1.198,30; Danavi 3.255 × 35,7 / 56,5 = 2.056,70 (fms-qa/chi-phi/chi-phi-ky-vong.md).
  */
 const lclLines = (cfs: number, handling: number, othc: number, cbm: number, freight: { cost: number; selling: number }): ChargeLine[] => {
   // Sample không có giá mua phí local (cost nằm ở Consol); smoke dùng cost = 80% giá bán để Pricing có margin dương

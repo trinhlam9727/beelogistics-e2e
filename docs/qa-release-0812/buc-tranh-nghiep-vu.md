@@ -41,7 +41,7 @@ FCL và Air đi cùng một luồng. Order và Booking chỉ có **một main se
    2. Quantity lấy từ tổng cargo. Chỉ gross weight là bắt buộc. Margin hiển thị sau commission, duyệt khi thấp hơn mức tối thiểu.
    3. Send to customer hoặc Mark as sent sẽ tạo version. Khách trả lời Accept, Need adjustment hoặc Recheck.
 3. **Order** (Sales tạo, chỉ từ Quotation đã Accept): Submit → mọi user role Operator nhận thông báo → một người bấm **Receive** (ghi Received by; sau đó nhấn Create để tạo Booking confirm) hoặc **Reject**. Order không có bước Confirm riêng (sơ đồ 04/12).
-4. **Booking** (Ops nhấn Create sau khi Receive Order): chứa đủ các service đã nhận làm, bố cục giống Quotation. Nút **Convert to shipment**.
+4. **Booking** (Ops nhấn Create sau khi Receive Order, Booking confirm ra Draft; nhấn Confirm thì Booking confirm và Order cùng Confirmed): chứa đủ các service đã nhận làm, bố cục giống Quotation. Nút **Convert to shipment**.
 5. **Shipment**: Convert tạo Shipment và **tự sinh đủ Freight Job và Service Job** tương ứng. Chỉ có Customs, Trucking hoặc Warehouse (không vận chuyển) thì không tạo Shipment, chỉ tạo Service Job.
 6. **Freight Job**: kế thừa dữ liệu Shipment, Booking và phí từ Order. Sửa được mọi trường trừ Shipment No. Nhập AR/AP trên lưới.
 7. **Consol (Master)** cho FCL/Air: tạo từ Job (Consol ăn dữ liệu Job) hoặc gắn Job vào Consol có sẵn (Job giữ dữ liệu của mình). Carrier Booking optional.
@@ -81,7 +81,7 @@ Mỗi chuyển trạng thái dưới đây là một testcase bắt buộc, cả
 | Order | Draft | Submit (Sales) | Submitted | Thông báo tới mọi role Operator |
 | Order | Submitted | Receive (Ops) | Received | Ghi Received by; order đã nhận chỉ người nhận thấy |
 | Order | Submitted, Received | Reject (Ops) | Rejected → về Draft | Sales sửa rồi Submit lại |
-| Order | Received | Create (tạo Booking confirm) | Confirmed | Ops nhấn Create, Booking confirm được tạo |
+| Order | Received | Create rồi Confirm Booking confirm | Confirmed | Create tạo Booking confirm ở Draft; Confirm thì Booking confirm và Order cùng Confirmed |
 | Order | Bất kỳ, trước khi có Shipment | Cancel (khách hủy) | Cancelled | Booking hủy theo; vẫn edit và Submit lại được |
 | Booking | Confirmed | Cancel do mình (không lấy được chỗ) | Cancelled | Order chuyển Rejected |
 | Booking | Confirmed | Revise (đổi chuyến, sửa thông tin) | Confirmed | Order giữ nguyên. Booking confirm không có Reject |
@@ -125,7 +125,7 @@ Mỗi testcase mới ghi mã BR mà nó kiểm. Cột Nguồn là buổi demo đ
 | BR-ORD-05 | Order | Order, Booking, Shipment hiển thị số của nhau (truy vết 2 chiều) | 09/11 |
 | BR-ORD-06 | Order | Customer portal chỉ có Cancel. Nội bộ chọn Cancel khi khách hủy, Reject khi khách không hủy nhưng không lấy được chỗ hoặc không nhận hàng | 23/11 |
 | BR-ORD-07 | Order | Không còn chức năng Reassign Order | Trinh 04/12 |
-| BR-BKG-01 | Booking | Receive không tự sinh Booking confirm; sau khi Receive, Ops nhấn Create để tạo Booking confirm (Trinh chốt 04/12 15:40) | 12/11 |
+| BR-BKG-01 | Booking | Receive không tự sinh Booking confirm; sau khi Receive, Ops nhấn Create, Booking confirm ra ở Draft; Ops nhấn Confirm thì Booking confirm và Order cùng chuyển Confirmed (Trinh chốt 04/12) | 12/11 |
 | BR-BKG-02 | Booking | Chứa tất cả service đã confirm; route lấy chặng đầu | 12/11 |
 | BR-BKG-03 | Booking | LCL bắt buộc Consol batch ref; chỉ tự điền trường trống | 07/11 |
 | BR-BKG-04 | Booking | Convert to shipment truyền Shipping type và service, tự sinh Job theo service | 09/11 |
@@ -179,7 +179,7 @@ Năm thay đổi dưới đây làm sai nhiều testcase cũ nhất. Tester gặ
 
 | Chủ đề | Trước đây (Confluence / TC cũ) | Hiện nay |
 | --- | --- | --- |
-| Booking confirm | Tạo thủ công từ Order READY, có Draft và nút Confirm, có Split/Merge | Ops nhấn Create sau khi Receive Order; chỉ Confirmed/Cancelled, không có Reject; có Split/Merge với quy tắc hủy dây chuyền (chốt 23/11) |
+| Booking confirm | Tạo thủ công từ Order READY, có Draft và nút Confirm, có Split/Merge | Ops nhấn Create sau khi Receive Order, ra Draft rồi Confirm; Draft/Confirmed/Cancelled, không có Reject; có Split/Merge với quy tắc hủy dây chuyền (chốt 23/11) |
 | Carrier Booking | Sinh theo Order, Reject thì Order Rejected | Độc lập, optional, chỉ gắn Consol |
 | Order | Accept/Reject bởi OPS theo khu vực, có Reassign; hiệu lực theo Quotation | Receive tự nhận (Received by), Reject được sau Receive, hủy 1-1 với Booking; hiệu lực ngày tạo + 1 tháng |
 | Shipment | Có Direction, cargo riêng, milestone theo cấu hình 4 mốc kèm event, Task nhiều trạng thái và Priority | Không Direction, cargo lấy từ Job, milestone cố định 4–5 mốc, Task chỉ Pending/Completed |
