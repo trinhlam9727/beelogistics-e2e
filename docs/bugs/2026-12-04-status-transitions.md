@@ -13,6 +13,7 @@ Automation tái hiện: `tests/status/status-transitions.spec.ts`.
 | BUG-STS-06 | Thấp | Event | Đưa event COMPLETED về NEW với `event_date: null` nhưng ngày cũ vẫn giữ, milestone NEW mà vẫn hiện ngày | API event/update | SHP_2612_0017 EVENT_1036 | |
 | BUG-STS-07 | Cao | Consol | Consol LOCKED và CLOSED vẫn sửa được khi mở thẳng URL `/freight/consol/edit/<code>`: form mở cho nhập, Update Consol báo "Update consol successful" và máy chủ lưu thay đổi. API detail trả `can_edit = Y` khi LOCKED. Trái với thông báo khi Lock "Once locked, the consol can no longer be updated" | Lock Consol → mở URL edit → sửa Vessel/Voyage → Update Consol | CSL_2612_0006 (LOCKED, transport_ref = AUTO_LOCKTEST), CSL_2612_0005 (CLOSED, AUTO_CLOSETEST) | BR-CSL-03 |
 | BUG-STS-08 | Trung bình | Shipment | Hộp thoại Cancel Shipment ghi "All attached Jobs will be automatically detached" nhưng sau khi hủy Job vẫn gắn: `shipment/job/list` vẫn trả Job, Shipment No. của Job vẫn là số Shipment đã hủy | Shipments → Action → Cancel → nhập lý do → Confirm Cancel | SHP_2612_0030 / SEA-2612-0036 (cũng gặp ở SHP_2612_0011 / SEA-2612-0015) | |
+| BUG-STS-09 | Cao (cần xác nhận tay) | Shipment | Trên máy Trinh (Playwright, operator01) bấm tab **Tasks** của màn Edit Shipment làm trang treo hẳn (renderer không phản hồi > 60 giây), lặp lại ở 1280x800 và 1600x1000; tab **Execution** treo chập chờn. Phiên test1 trong trình duyệt của Claude sáng 04/12 vẫn mở được hai tab này | Edit Shipment → bấm tab Tasks | SHP_2612_0017 | |
 
 ## Ghi nhận khác
 
