@@ -10,6 +10,19 @@
  * Mọi bản ghi tạo ra gắn tiền tố AUTO_SMOKE để lọc và dọn.
  */
 
+/**
+ * Các bên theo HBL/MBL của sample, map sang partner có sẵn trên TEST (không tạo master data mới).
+ * Đã đối chiếu 04/12: đủ cả 6 bên trên TEST (POWER FREIGHT VIETNAM = POWVIESGN, shipper trên MBL ONEYSGNE66931900).
+ */
+export const PARTIES = {
+  powerFreight: { search: 'POWER FREIGHT', match: /POWER FREIGHT VIETNAM/ },
+  sanme: { search: 'Sanme', match: /SANVNSGN|Sanme Co/i },
+  sanaTrading: { search: 'SANA TRADING', match: /SANA TRADING/ },
+  ewl: { search: 'EDGE WORLDWIDE', match: /EDGE WORLDWIDE/ },
+  oneVendor: { search: 'OCEAN NETWORK', match: /OCEAN NETWORK EXPRESS \(VIETNAM\)/ },
+  oneCarrier: { search: 'Ocean Network', match: /OCEAN NETWORK EXPRESS PTE/ },
+};
+
 /** Tiền tố đánh dấu dữ liệu smoke. Ghi vào Remark/Special requirement/Process note */
 export const SMOKE_PREFIX = 'AUTO_SMOKE';
 
@@ -44,6 +57,8 @@ export const FCL_C00001193 = {
   /** Khách trên sample là DANAVISGN; trên TEST là DANASGN - DA NA VI SERVICE AND TRADING COMPANY LIMITED */
   customerCode: 'DANASGN',
   customerName: 'DA NA VI SERVICE AND TRADING COMPANY LIMITED',
+  /** HBL S00001197: Consignor SANME CO., LTD; Consignee SANA TRADING (Notify same); Delivery agent EWL; carrier ONE */
+  parties: { shipper: 'sanme', consignee: 'sanaTrading', agent: 'ewl' } as const,
   origin: 'VNSGN',
   destination: 'GBSOU',
   shippingType: '(FCL) Full Container Load',
@@ -106,16 +121,20 @@ export const LCL_C00001224 = {
   maxCbm: 67,
   maxKgs: 26_000,
   orders: [
-    { key: 'FGL', customerCode: 'FASGARBHA', packages: 425, grossWeightKg: 5_482.5, volumeCbm: 20.8,
+    // HBL S00001228: Consignor FASHION GARMENTS 2 (= khách), Consignee SANA TRADING, agent EWL
+    { key: 'FGL', customerCode: 'FASGARBHA', shipper: 'customer' as const, packages: 425, grossWeightKg: 5_482.5, volumeCbm: 20.8,
       charges: lclLines(4_704_898, 1_045_533, 3_659_365, 20.8, { cost: 1_204.23, selling: 1_329.33 }), expected: { subtotal: 11_294_771, vat: 903_582, total: 12_198_353 }, apAllocatedUsd: 1_204.23 },
-    { key: 'Danavi', customerCode: 'DANASGN', packages: 424, grossWeightKg: 8_860.4, volumeCbm: 35.7,
+    // HBL S00001229: Consignor SANME CO., LTD, Consignee SANA TRADING, agent EWL; khách trả tiền là Danavi
+    { key: 'Danavi', customerCode: 'DANASGN', shipper: 'sanme' as const, packages: 424, grossWeightKg: 8_860.4, volumeCbm: 35.7,
       charges: lclLines(8_075_233, 1_794_496, 6_280_737, 35.7, { cost: 2_050.77, selling: 2_270.67 }), expected: { subtotal: 18_035_441, vat: 1_442_836, total: 19_478_277 }, apAllocatedUsd: 2_050.77 },
   ],
+  /** Chi phí Consol trả hãng tàu ONE (ô Charge Code của Consol chọn theo TÊN phí) */
+  consolVendor: { search: 'OCEAN NETWORK', name: /OCEAN NETWORK EXPRESS \(VIETNAM\)/ },
   consolCostUsd: [
-    { code: 'SEA_FREIGHT', amount: 3_000 },
-    { code: 'OTHC', amount: 200 },
-    { code: 'BL', amount: 45 },
-    { code: 'SEAL', amount: 10 },
+    { code: 'SEA_FREIGHT', name: 'Seafreight', amount: 3_000 },
+    { code: 'OTHC', name: 'Origin Terminal Handling Charge', amount: 200 },
+    { code: 'BL', name: 'Bill of lading', amount: 45 },
+    { code: 'SEAL', name: 'Seal fee', amount: 10 },
   ],
   consolCostTotalUsd: 3_255,
 };

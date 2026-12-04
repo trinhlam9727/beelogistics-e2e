@@ -13,13 +13,21 @@ export class OrderPages {
    * Từ Quotation ACCEPTED (đang mở ở màn Edit Quotation) bấm Create Order, điền phần còn thiếu, Submit to Create.
    * Contact Person không mang từ Quotation sang nên phải chọn lại; CRD chọn ngày `crd`.
    */
-  async createFromQuotation(crd: Date): Promise<{ code: string; status: string; quotation: string }> {
+  async createFromQuotation(crd: Date, route?: { etd: Date; eta: Date; carrierSearch?: string; carrierName?: RegExp }): Promise<{ code: string; status: string; quotation: string }> {
     const { ui, page } = this;
     await ui.main.getByRole('button', { name: 'Create Order', exact: true }).click();
     await expect(page).toHaveURL(/\/booking\/order-management\/create/);
     await expect(page.getByRole('heading', { name: 'Create Order', level: 1 })).toBeVisible();
     await ui.lookup(ui.field('Contact Person *').getByRole('button'), '');
     await ui.pickDate(ui.field('CRD (Cargo Ready Date) *').getByRole('button'), crd);
+    if (route) {
+      // Từ 04/12 (chiều) Submit Order bắt buộc ETD của dòng tuyến (ORDER_ROUTE_DATE_REQUIRED).
+      // Cột lưới Routes: 0 Service, 1 Shipping Type, 2 Origin, 3 Destination, 4 POR, 5 POL, 6 POD, 7 Delivery, 8 Carrier, 9 ETD, 10 ETA
+      const cells = ui.main.getByRole('table').filter({ hasText: 'Shipping Type' }).first().getByRole('row').nth(1).getByRole('cell');
+      if (route.carrierSearch && route.carrierName) await ui.choose(cells.nth(8).getByRole('combobox'), route.carrierName, route.carrierSearch);
+      await ui.pickDate(cells.nth(9).getByRole('button').first(), route.etd);
+      await ui.pickDate(cells.nth(10).getByRole('button').first(), route.eta);
+    }
     const resp = ui.waitAction('order/save');
     await ui.main.getByRole('button', { name: 'Submit to Create' }).click();
     const r = await Ui.ok<{ order_info: { order_code: string; order_status: string; quotation_code: string } }>(await resp, 'Submit Order');
@@ -113,13 +121,22 @@ export class BookingConfirmPages {
     await expect(ui.main.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
     // ETD/ETA chọn ở màn Create không được lưu (thấy 04/12), nên nhập ở màn Edit rồi Update.
     // Thiếu ETD/ETA thì Convert to Shipment lỗi 500 (BUG-SMOKE-04).
-    await ui.pickDate(ui.field('ETD').getByRole('button'), d.etd);
-    await ui.pickDate(ui.field('ETA').getByRole('button'), d.eta);
-    const upd = ui.waitAction('booking-confirmation/general/update');
-    await ui.main.getByRole('button', { name: 'Update', exact: true }).click();
-    const u = await Ui.ok<{ general: { etd: string; eta: string } }>(await upd, 'Cập nhật ETD/ETA Booking Confirmation');
-    expect(u.general.etd, 'ETD đã lưu').toBeTruthy();
-    return { bcNo: r.general.order_code, status: r.general.order_status };
+    // Từ 04/12 chiều Order có ETD/ETA tuyến và BC nhận sẵn (có nút Clear date): khi đó không cần nhập lại.
+    let changed = false;
+    for (const [label, date] of [['ETD', d.etd], ['ETA', d.eta]] as const) {
+      const box = ui.field(label);
+      if ((await box.getByRole('button', { name: 'Clear date' }).count()) === 0) {
+        await ui.pickDate(box.getByRole('button').first(), date);
+        changed = true;
+      }
+    }
+    if (changed) {
+      const upd = ui.waitAction('booking-confirmation/general/update');
+      await ui.main.getByRole('button', { name: 'Update', exact: true }).click();
+      const u = await Ui.ok<{ general: { etd: string; eta: string } }>(await upd, 'Cập nhật ETD/ETA Booking Confirmation');
+      expect(u.general.etd, 'ETD đã lưu').toBeTruthy();
+    }
+    return { bcNo: r.general.order_code, status: r.general.order_status, etd: r.general.etd, eta: r.general.eta, datesFromOrder: !changed };
   }
 
   /** Chọn BC trên lưới */

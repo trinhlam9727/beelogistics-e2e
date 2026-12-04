@@ -4,7 +4,7 @@ import { QuotationPage } from '@pages/fms/QuotationPage';
 import { OrderPages, BookingConfirmPages } from '@pages/fms/BookingPages';
 import { ShipmentPage, FreightJobPage } from '@pages/fms/ShipmentJobPages';
 import { parseVn } from '@pages/fms/ui';
-import { FCL_C00001193 as S, smokeTag, dates, vnd } from '@data/smoke-e2e';
+import { FCL_C00001193 as S, PARTIES as P, smokeTag, dates, vnd } from '@data/smoke-e2e';
 
 /**
  * E2E-FCL-01: Inquiry → Reviewing Accept → Quotation (Costing → Pricing → Mark as Sent) → khách Accept
@@ -77,6 +77,16 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     expect(q.status).toBe('DRAFT');
     expect(q.version).toBe(1);
     note('Quotation', q.code);
+    // Binding Inquiry → Quotation: khách, tuyến, dịch vụ, cargo, link về Inquiry
+    const main = sales.locator('main');
+    await expect.soft(main.getByRole('button', { name: docs.Inquiry }), 'Quotation hiện link về Inquiry').toBeVisible();
+    await expect.soft(main.getByText(`SEA FCL ${S.origin} → ${S.destination}`), 'Tuyến và dịch vụ').toBeVisible();
+    const cargo = main.getByRole('table').filter({ hasText: 'Gross Weight' }).first();
+    const cargoValues = await cargo.getByRole('textbox').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+    expect.soft(cargoValues, `Cargo Quantity ${S.packages}`).toContain(String(S.packages));
+    expect.soft(cargoValues, `Cargo Gross Weight ${S.grossWeightKg}`).toContain(String(S.grossWeightKg));
+    const comboValues = await main.getByRole('combobox').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value ?? e.textContent ?? ''));
+    expect.soft(comboValues.some((v) => v.startsWith(S.container)), `Equipment ${S.container}`).toBe(true);
   });
 
   const quote = new QuotationPage(pricer);
@@ -84,7 +94,7 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
   const lines = [S.freight, ...S.charges];
   await test.step('4. Costing (cước + 4 phí local) → Validate → Send to Pricing (PRICING_PREPARE)', async () => {
     await quote.openEdit(docs.Quotation);
-    const r = await quote.fillCosting(lines, S.origin, S.destination);
+    const r = await quote.fillCosting(lines, S.origin, S.destination, S.shippingType);
     expect(r.quotation_status).toBe('PRICING_PREPARE');
     expect(r.selling_count).toBe(lines.length);
     expect(r.total_buying_cost).toBeGreaterThan(0);
@@ -108,7 +118,7 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
   });
 
   await test.step('7. Create Order từ Quotation → Submit (SUBMITTED)', async () => {
-    const o = await new OrderPages(pricer).createFromQuotation(new Date(day.crd));
+    const o = await new OrderPages(pricer).createFromQuotation(new Date(day.crd), { etd: new Date(day.etd), eta: new Date(day.eta), carrierSearch: 'Ocean Network', carrierName: P.oneCarrier.match });
     expect(o.status).toBe('SUBMITTED');
     expect(o.quotation).toBe(docs.Quotation);
     note('Order', o.code);
@@ -120,6 +130,8 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     expect(r.status).toBe('READY');
     const row = await orders.rowText(docs.Order);
     expect(row, 'Received by phải là operator01 (BR-ORD-02)').toContain('operator01');
+    // Binding Quotation → Order trên lưới Order
+    for (const v of [docs.Quotation, S.customerCode, 'SEA / FCL', S.origin, S.destination]) expect.soft(row, `Order phải mang ${v}`).toContain(v);
 
     const bc = new BookingConfirmPages(ops);
     const auto = await bc.findByOrder(docs.Order);
@@ -130,6 +142,9 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
       test.info().annotations.push({ type: 'Đi tiếp', description: 'Receive không sinh BC: tạo BC thủ công từ Order rồi Confirm BC' });
       const created = await bc.createFromOrder(docs.Order, { etd: new Date(day.etd), eta: new Date(day.eta), carrierSearch: 'Ocean Network', carrierName: /OCEAN NETWORK EXPRESS/ });
       note('Booking confirm', created.bcNo);
+      // Binding Order → BC: ETD/ETA tuyến của Order phải sang BC
+      expect.soft(created.etd, 'BC nhận ETD từ Order').toBe(day.etd);
+      expect.soft(created.eta, 'BC nhận ETA từ Order').toBe(day.eta);
       const c = await bc.confirm(created.bcNo);
       expect(c.bc_status).toBe('CONFIRMED');
       expect(c.order_no).toBe(docs.Order);
@@ -147,6 +162,41 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     const row = await new OrderPages(ops).rowText(docs.Order);
     expect(row, 'BR-ORD-05: Order hiển thị số BC, Shipment, Job').toContain(docs.Shipment);
     expect(row).toContain(docs['Freight Job']);
+  });
+
+  await test.step('9b. Binding Shipment/BC/Order → Freight Job; nhập Parties theo HBL S00001197', async () => {
+    const job = new FreightJobPage(ops);
+    await job.open(docs['Freight Job']);
+    const b = await job.binding();
+    const expectField = (k: keyof typeof b, v: unknown, what: string) => expect.soft(b[k], `Job ${what}`).toBe(v);
+    expectField('shipment_no', docs.Shipment, 'Shipment No');
+    expectField('booking_confirmation_no', docs['Booking confirm'], 'Booking Confirmation No');
+    expectField('quotation_no', docs.Quotation, 'Quotation No');
+    expectField('customer_id', S.customerCode, 'Customer');
+    expectField('service_type', 'SEA', 'Service type');
+    expectField('shipping_type', 'FCL', 'Shipping type');
+    expectField('pol', S.origin, 'POL');
+    expectField('pod', S.destination, 'POD');
+    expectField('etd', day.etd, 'ETD (kế thừa từ Shipment/BC)');
+    expectField('eta', day.eta, 'ETA (kế thừa từ Shipment/BC)');
+    const cg = b.cargo[0] ?? {};
+    expect.soft(cg.package_quantity, 'Cargo số kiện').toBe(S.packages);
+    expect.soft(cg.gross_weight, 'Cargo Gross Weight (KG)').toBe(S.grossWeightKg);
+    expect.soft(cg.volume, 'Cargo Volume (CBM)').toBe(S.volumeCbm);
+    note('Binding Job', JSON.stringify({ etd: b.etd, eta: b.eta, pol: b.pol, pod: b.pod, cargo: b.cargo.map((x) => [x.package_quantity, x.gross_weight, x.volume]) }));
+
+    const saved = await job.fillParties({
+      shipper: P[S.parties.shipper], consignee: P[S.parties.consignee], hblAgent: P[S.parties.agent], handlingAgent: P[S.parties.agent],
+      billingAgent: P[S.parties.agent], creditor: P.oneVendor, carrier: P.oneCarrier, etd: new Date(day.etd), eta: new Date(day.eta),
+    });
+    const role = (r: string) => saved.find((x) => x.party_role === r)?.partner_id;
+    expect.soft(role('CUSTOMER')).toBe(S.customerCode);
+    expect.soft(role('SHIPPER'), 'Shipper = SANME').toBe('SANVNSGN');
+    expect.soft(role('CONSIGNEE'), 'Consignee = SANA TRADING').toBe('SANMNC');
+    expect.soft(role('NOTIFY_PARTY'), 'Notify = Consignee').toBe('SANMNC');
+    expect.soft(role('BILL_TO'), 'Bill-to = Customer').toBe(S.customerCode);
+    expect.soft(role('HBL_AGENT'), 'HBL agent = EWL').toBe('EDGWORMNC');
+    note('Parties', saved.map((x) => `${x.party_role}=${x.partner_id}`).join(', '));
   });
 
   await test.step('10. Freight Job: AR kế thừa 4 dòng phí theo sample, trạng thái WIP; có AP', async () => {
@@ -180,10 +230,14 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
 
   await test.step('11. Lock dòng phí AR (BR-ARAP-05: WIP → Lock)', async () => {
     const job = new FreightJobPage(ops);
-    const ar = await job.editAr();
-    const lock = ar.getByRole('button', { name: /^Lock/ });
+    await job.open(docs['Freight Job']);
+    await job.editAr();
+    // Nút của lưới AR nằm ngoài vùng tabpanel trong cây truy cập: tìm theo tên trên cả trang
+    const lock = ops.getByRole('button', { name: /^Lock/ });
+    const present = (await ops.getByRole('button').allInnerTexts()).map((x) => x.trim()).filter((x) => /Lock|Mark|invoice/i.test(x));
+    note('Nút trên lưới AR', present.join(', '));
     await expect(lock, 'BR-ARAP-05: lưới AR phải có nút Lock/Unlock (TEST đang chỉ có Mark Billable / Mark Unbillable)').toBeVisible();
-    await ar.getByRole('checkbox', { name: 'Select' }).first().check();
+    await ops.getByRole('checkbox', { name: 'Select' }).first().check();
     await lock.click();
     const after = await job.arRows();
     expect(after.every((r) => /Lock/i.test(r.status)), 'Mọi dòng AR phải chuyển Locked').toBe(true);

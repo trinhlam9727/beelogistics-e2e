@@ -11,7 +11,7 @@ import type { ChargeLine } from '@data/smoke-e2e';
  */
 export async function inquiryToReadyOrder(
   pages: { sales: Page; ops: Page; pricer: Page },
-  d: { inquiry: InquiryInput; lines: ChargeLine[]; tag: string; crd: Date },
+  d: { inquiry: InquiryInput; lines: ChargeLine[]; tag: string; crd: Date; etd: Date; eta: Date },
   log: (k: string, v: string) => void,
 ): Promise<{ inquiry: string; quotation: string; order: string }> {
   const create = new InquiryCreatePage(pages.sales);
@@ -32,13 +32,13 @@ export async function inquiryToReadyOrder(
 
   const quote = new QuotationPage(pages.pricer);
   await quote.openEdit(q.code);
-  expect((await quote.fillCosting(d.lines, d.inquiry.origin, d.inquiry.destination)).quotation_status).toBe('PRICING_PREPARE');
+  expect((await quote.fillCosting(d.lines, d.inquiry.origin, d.inquiry.destination, d.inquiry.shippingType)).quotation_status).toBe('PRICING_PREPARE');
   const pr = await quote.fillPricing(d.lines);
   expect(pr.quotation_status).toBe('QUOTING');
   expect((await quote.markAsSent()).quotation_status).toBe('NEGOTIATION');
   expect((await quote.recordResponse('Accept', `${d.tag} - khách đồng ý báo giá`)).quotation_status).toBe('ACCEPTED');
 
-  const o = await new OrderPages(pages.pricer).createFromQuotation(d.crd);
+  const o = await new OrderPages(pages.pricer).createFromQuotation(d.crd, { etd: d.etd, eta: d.eta });
   expect(o.status).toBe('SUBMITTED');
   log('Order', o.code);
   expect((await new OrderPages(pages.ops).receive(o.code)).status).toBe('READY');

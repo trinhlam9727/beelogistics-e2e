@@ -34,24 +34,40 @@ export class QuotationPage {
    * Lỗi TEST 04/12 (BUG-SMOKE-02): Origin/Destination hiện sẵn theo tuyến nhưng nếu không chọn lại thì
    * cost/upsert gửi null và Validate báo V-03. Vì vậy bước này luôn chọn lại Origin/Destination.
    */
-  async fillCosting(lines: ChargeLine[], origin: string, destination: string) {
+  async fillCosting(lines: ChargeLine[], origin: string, destination: string, shippingType?: string) {
     const { ui } = this;
     await this.tab('Costing').click();
     const panel = this.panel('Costing');
     const grid = panel.getByRole('table').first();
     await expect(grid.getByRole('row').nth(1).getByRole('cell').nth(3).getByRole('combobox')).toBeVisible();
+    // Lưới tải xong mới nhập: dòng 1 có Service = Sea (nhập sớm thì dòng 1 bị tải lại và mất Charge Code)
+    await expect(grid.getByRole('row').nth(1).getByRole('cell').nth(1).getByRole('combobox')).toHaveValue(/\S/);
+    await this.page.waitForLoadState('networkidle');
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       if (i > 0) await panel.getByRole('button', { name: 'Add', exact: true }).click();
       const c = (n: number) => grid.getByRole('row').nth(i + 1).getByRole('cell').nth(n);
+      // Shipping Type dòng 1 có lúc để trống (thấy 04/12 chiều): chọn lại nếu trống
+      if (shippingType && !(await c(2).getByRole('combobox').inputValue().catch(() => ''))) await ui.choose(c(2).getByRole('combobox'), shippingType);
       await ui.typeAndPick(c(3).getByRole('combobox'), l.code);
       await ui.retypeAndPick(c(7).getByRole('combobox'), origin);
       await ui.retypeAndPick(c(8).getByRole('combobox'), destination);
       await ui.choose(c(9).getByRole('combobox'), l.calcMethod);
       // Flat rate: Qty cố định 1 và Unit bị khóa (thấy trên TEST 02/12 và 04/12)
       if (l.calcMethod !== 'Flat rate') {
-        await c(10).getByRole('textbox').fill(String(l.qty));
+        // Chọn Unit trước: chọn W/M thì hệ thống tự tính Qty từ cargo (đang nhân 1.000, BUG-SMOKE-11).
+        // Ghi nhận số tự tính bằng expect.soft rồi gõ lại đúng số theo sample.
         await ui.choose(c(11).getByRole('combobox'), l.unit);
+        if (/W\/M/.test(l.unit)) {
+          const auto = Number((await c(10).getByRole('textbox').inputValue()).replace(/,/g, ''));
+          expect.soft(auto, `BUG-SMOKE-11: Qty W/M tự tính cho ${l.code} phải bằng ${l.qty}`).toBe(l.qty);
+        }
+        const qty = c(10).getByRole('textbox');
+        await qty.click();
+        await this.page.keyboard.press('Control+A');
+        await this.page.keyboard.press('Backspace');
+        await this.page.keyboard.type(String(l.qty));
+        await expect(qty).toHaveValue(String(l.qty));
       }
       if (l.currency !== 'VND') await ui.choose(c(12).getByRole('combobox'), l.currency);
       await c(14).getByRole('textbox').fill(String(l.cost));
@@ -60,7 +76,7 @@ export class QuotationPage {
     }
     const saved = ui.waitAction('quotation/cost/upsert');
     await this.button('Save').click();
-    const s = await Ui.ok<{ quotation_status: string; total_count: number }>(await saved, 'Lưu Costing (quotation/cost/upsert)');
+    const s = await Ui.ok<{ quotation_status: string; total_count: number; items: { quantity: number; unit: string }[] }>(await saved, 'Lưu Costing (quotation/cost/upsert)');
     expect(s.total_count, 'Số dòng Costing đã lưu').toBe(lines.length);
 
     const validated = ui.waitAction('quotation/cost/validate');
