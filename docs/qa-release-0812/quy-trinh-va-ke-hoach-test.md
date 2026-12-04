@@ -162,3 +162,6 @@ Mỗi quyết định về kế hoạch, phạm vi hoặc quy tắc nghiệp v�
 | 04/12/2026 | Môi trường TEST vào được từ bên ngoài, nên CI chạy trên GitHub Actions | Trinh | Thread QA release |
 | 04/12/2026 | CI dùng repo private mới trinhlam9727/beelogistics-e2e, chạy hằng đêm 02:00 và mỗi lần push; mật khẩu chỉ nằm trong GitHub Secrets | Trinh | Thẻ quyết định 04/12 |
 | 04/12/2026 | Bộ testcase cũ chỉ dùng tham khảo; dùng Inquiry v2 và Quotation 2; viết lại Booking Confirm và Carrier Booking | Trinh, Claude đề xuất | Bản đánh giá testcase cũ |
+| 04/12/2026 | Smoke E2E được tạo dữ liệu thật trên TEST mỗi lần chạy, dữ liệu gắn tiền tố AUTO_SMOKE; dựng và chạy thử trên máy Trinh | Trinh | Thẻ quyết định 04/12 |
+| 04/12/2026 | Tài liệu QA có bản Markdown trong thư mục project và repo (docs/qa-release-0812), cập nhật mỗi khi tài liệu đổi | Trinh | Thread QA release |
+| 04/12/2026 | Kế hoạch: rà soát bug trên Jira board COR (raise đúng, đủ; fix đúng, đủ) và đối chiếu với 10 bug smoke; chỉ đọc Jira, mọi chuyển trạng thái, comment hay raise mới phải hỏi Trinh trước. Kết quả: ra-soat-bug-jira-2026-12-04.md | Trinh | Thread Kiểm tra lỗi trên Jira |
