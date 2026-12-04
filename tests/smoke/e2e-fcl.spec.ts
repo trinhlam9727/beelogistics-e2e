@@ -8,7 +8,8 @@ import { FCL_C00001193 as S, PARTIES as P, smokeTag, dates, vnd } from '@data/sm
 
 /**
  * E2E-FCL-01: Inquiry → Reviewing Accept → Quotation (Costing → Pricing → Mark as Sent) → khách Accept
- * → Order Submit → Ops Receive → Booking confirm → Convert to shipment → Freight Job → kiểm AR/AP → Lock.
+ * → Order Submit → Ops Receive → Create Booking confirm → Confirm BC → Convert to shipment → Freight Job
+ * → Parties → kiểm AR/AP → Mark Billable (quy tắc chốt 04/12: BC tạo tay sau Receive; AR dùng Billable thay Lock/Unlock).
  *
  * Dữ liệu theo sample C00001193 (DN S00001197 Danavi), xem test-data/smoke-e2e.ts. Ngày dời về hiện tại.
  * Tạo dữ liệu thật trên TEST (Trinh duyệt 04/12/2026); mọi bản ghi gắn tiền tố AUTO_SMOKE.
@@ -22,7 +23,7 @@ import { FCL_C00001193 as S, PARTIES as P, smokeTag, dates, vnd } from '@data/sm
  * Quy tắc nghiệp vụ không đạt trên TEST được kiểm bằng expect.soft để test vẫn đỏ, ghi rõ mã BR,
  * nhưng vẫn đi tiếp phần còn lại của luồng (bước thay thế ghi trong annotation "Đi tiếp").
  */
-test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C00001193', { tag: ['@smoke', '@e2e', '@fcl'] }, async ({ as }) => {
+test('E2E-FCL-01 Luồng FCL từ Inquiry đến Billable AR theo sample C00001193', { tag: ['@smoke', '@e2e', '@fcl'] }, async ({ as }) => {
   test.setTimeout(20 * 60_000);
   const tag = smokeTag('FCL');
   const day = dates();
@@ -124,7 +125,7 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     note('Order', o.code);
   });
 
-  await test.step('8. Ops Receive Order (READY) → Booking confirm Confirmed (BR-BKG-01)', async () => {
+  await test.step('8. Ops Receive Order (READY) → Create Booking confirm → Confirm BC (CONFIRMED)', async () => {
     const orders = new OrderPages(ops);
     const r = await orders.receive(docs.Order);
     expect(r.status).toBe('READY');
@@ -133,22 +134,20 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     // Binding Quotation → Order trên lưới Order
     for (const v of [docs.Quotation, S.customerCode, 'SEA / FCL', S.origin, S.destination]) expect.soft(row, `Order phải mang ${v}`).toContain(v);
 
+    // Quy tắc đã chốt (Trinh 04/12): Receive KHÔNG tự sinh Booking confirm; Ops bấm Create Booking Confirm
+    // trên Order rồi Confirm BC. Kiểm Receive chưa sinh BC, rồi tạo BC.
     const bc = new BookingConfirmPages(ops);
-    const auto = await bc.findByOrder(docs.Order);
-    expect.soft(auto.length, 'BR-BKG-01: Receive phải tự tạo Booking confirm ở trạng thái Confirmed').toBe(1);
-    if (auto.length === 1) {
-      note('Booking confirm', auto[0]);
-    } else {
-      test.info().annotations.push({ type: 'Đi tiếp', description: 'Receive không sinh BC: tạo BC thủ công từ Order rồi Confirm BC' });
-      const created = await bc.createFromOrder(docs.Order, { etd: new Date(day.etd), eta: new Date(day.eta), carrierSearch: 'Ocean Network', carrierName: /OCEAN NETWORK EXPRESS/ });
-      note('Booking confirm', created.bcNo);
-      // Binding Order → BC: ETD/ETA tuyến của Order phải sang BC
-      expect.soft(created.etd, 'BC nhận ETD từ Order').toBe(day.etd);
-      expect.soft(created.eta, 'BC nhận ETA từ Order').toBe(day.eta);
-      const c = await bc.confirm(created.bcNo);
-      expect(c.bc_status).toBe('CONFIRMED');
-      expect(c.order_no).toBe(docs.Order);
-    }
+    expect(await bc.findByOrder(docs.Order), 'Receive chưa sinh Booking confirm').toHaveLength(0);
+    const created = await bc.createFromOrder(docs.Order, { etd: new Date(day.etd), eta: new Date(day.eta), carrierSearch: 'Ocean Network', carrierName: /OCEAN NETWORK EXPRESS/ });
+    expect(created.status, 'BC mới tạo ở DRAFT').toBe('DRAFT');
+    note('Booking confirm', created.bcNo);
+    // Binding Order → BC: ETD/ETA tuyến của Order phải sang BC
+    expect.soft(created.etd, 'BC nhận ETD từ Order').toBe(day.etd);
+    expect.soft(created.eta, 'BC nhận ETA từ Order').toBe(day.eta);
+    const c = await bc.confirm(created.bcNo);
+    expect(c.bc_status).toBe('CONFIRMED');
+    expect(c.order_no).toBe(docs.Order);
+    expect(c.order_status, 'Confirm BC chuyển Order sang CONFIRMED').toBe('CONFIRMED');
   });
 
   await test.step('9. Convert to shipment → Shipment NEW, tự sinh Freight Job SEA FCL (BR-BKG-04)', async () => {
@@ -228,19 +227,15 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Lock AR/AP theo sample C0000119
     note('AP', `${ap.length} dòng`);
   });
 
-  await test.step('11. Lock dòng phí AR (BR-ARAP-05: WIP → Lock)', async () => {
+  await test.step('11. Mark Billable dòng phí AR (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
     const job = new FreightJobPage(ops);
     await job.open(docs['Freight Job']);
-    await job.editAr();
-    // Nút của lưới AR nằm ngoài vùng tabpanel trong cây truy cập: tìm theo tên trên cả trang
-    const lock = ops.getByRole('button', { name: /^Lock/ });
-    const present = (await ops.getByRole('button').allInnerTexts()).map((x) => x.trim()).filter((x) => /Lock|Mark|invoice/i.test(x));
-    note('Nút trên lưới AR', present.join(', '));
-    await expect(lock, 'BR-ARAP-05: lưới AR phải có nút Lock/Unlock (TEST đang chỉ có Mark Billable / Mark Unbillable)').toBeVisible();
-    await ops.getByRole('checkbox', { name: 'Select' }).first().check();
-    await lock.click();
-    const after = await job.arRows();
-    expect(after.every((r) => /Lock/i.test(r.status)), 'Mọi dòng AR phải chuyển Locked').toBe(true);
+    const n = await job.markBillable(docs['Freight Job']);
+    expect(n, 'Số dòng AR được Mark Billable').toBe(lines.length);
+    await job.open(docs['Freight Job']);
+    const after = await job.arRows(lines.length);
+    expect(after.map((r) => r.status), 'Mọi dòng AR chuyển Billable').toEqual(after.map(() => 'Billable'));
+    note('AR sau Mark Billable', after.map((r) => `${r.charge}=${r.status}`).join(', '));
   });
 
   console.log('E2E-FCL-01 số chứng từ:', JSON.stringify(docs));

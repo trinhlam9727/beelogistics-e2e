@@ -165,6 +165,28 @@ export class FreightJobPage {
     return Ui.ok<{ party_role: string; partner_id: string; partner_name: string }[]>(await parties, 'Lưu Parties của Freight Job');
   }
 
+  /**
+   * AR Commercial → All charges: tick mọi dòng phí của Job và bấm "Mark Billable (n)".
+   * Quy tắc đã chốt (Trinh 04/12): AR không có Lock/Unlock, thay bằng Billable. Máy chủ gọi
+   * `ar/charge-mark-billable` rồi `ar/charge-lock`; dòng phí chuyển WIP → Billable.
+   * Trả số dòng đã cập nhật.
+   */
+  async markBillable(jobCode: string): Promise<number> {
+    const { ui, page } = this;
+    await this.editAr();
+    await page.getByRole('tab', { name: /^All charges/ }).click();
+    const panel = page.getByRole('tabpanel', { name: /^All charges/ });
+    const rows = panel.getByRole('row').filter({ hasText: jobCode });
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    for (const r of await rows.all()) await r.getByRole('checkbox').check();
+    const marked = ui.waitAction('accounting/ar/charge-mark-billable');
+    await page.getByRole('button', { name: new RegExp(`^Mark Billable \\(${n}\\)`) }).click();
+    const r = await Ui.ok<{ updated_count: number; failed: unknown[] }>(await marked, 'Mark Billable');
+    expect(r.failed, 'Mark Billable: dòng lỗi').toHaveLength(0);
+    return r.updated_count;
+  }
+
   /** Vào chế độ Edit và trả vùng AR Commercial (nơi theo BR-ARAP-05 phải có nút Lock/Unlock) */
   async editAr() {
     const main = this.ui.main;

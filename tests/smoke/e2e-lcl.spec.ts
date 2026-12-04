@@ -170,7 +170,8 @@ test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample 
     note('Chi phí Consol', saved.map((x) => `${x.charge_code} ${x.amount} ${x.currency_code}`).join(', '));
   });
 
-  await test.step('6. Allocation AP theo CBM: FGL 1.204,23 / Danavi 2.050,77 USD; AP ở từng Job có dòng ALLOCATED', async () => {
+  // LCL_SKIP_ALLOCATE=1: Consol đã phân bổ (chạy tiếp), bỏ bước 6
+  if (!process.env.LCL_SKIP_ALLOCATE) await test.step('6. Allocation AP theo CBM: FGL 1.204,23 / Danavi 2.050,77 USD; AP ở từng Job có dòng ALLOCATED', async () => {
     const plan = await new ConsolPage(ops).allocateAllFrom(docs.Consol, S.consolCostUsd.length, 'By CBM', `${tag} - phân bổ chi phí Consol theo CBM`);
     const byJob = new Map<string, number>();
     for (const ch of plan) for (const j of ch.job_charges) byJob.set(j.job_code, (byJob.get(j.job_code) ?? 0) + j.amount);
@@ -188,6 +189,19 @@ test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample 
       const ap = await job.apRows();
       const allocated = ap.filter((t) => t.includes(docs.Consol) && t.includes('ALLOCATED'));
       expect(allocated.length, `Job ${code} phải có ${S.consolCostUsd.length} dòng AP phân bổ từ ${docs.Consol}`).toBe(S.consolCostUsd.length);
+    }
+  });
+
+  await test.step('7. Mark Billable AR của từng Job (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
+    for (const code of docs['Freight Job'].split(', ')) {
+      const job = new FreightJobPage(ops);
+      await job.open(code);
+      const n = await job.markBillable(code);
+      expect(n, `Job ${code}: số dòng AR được Mark Billable`).toBeGreaterThan(0);
+      await job.open(code);
+      const after = await job.arRows(n);
+      expect(after.every((r) => r.status === 'Billable'), `Job ${code}: mọi dòng AR chuyển Billable`).toBe(true);
+      note(`AR ${code}`, after.map((r) => `${r.charge} ${r.currency} ${r.total} ${r.status}`).join('; '));
     }
   });
 });

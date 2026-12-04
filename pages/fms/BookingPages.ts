@@ -101,8 +101,8 @@ export class BookingConfirmPages {
   }
 
   /**
-   * Tạo BC thủ công từ Order READY (nút Create Booking Confirm trên lưới Order), điền ETD/ETA và Carrier, Save.
-   * Chỉ dùng khi Receive không tự sinh BC (BR-BKG-01 không đạt trên TEST 04/12).
+   * Tạo BC từ Order READY (nút Create Booking Confirm trên lưới Order), điền Carrier (và ETD/ETA nếu trống), Save.
+   * Quy tắc chốt (Trinh 04/12): Receive không tự sinh BC, Ops phải bấm Create.
    */
   async createFromOrder(orderNo: string, d: { etd: Date; eta: Date; carrierSearch: string; carrierName: RegExp }) {
     const { ui, page } = this;
