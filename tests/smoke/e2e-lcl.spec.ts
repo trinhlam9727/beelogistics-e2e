@@ -170,7 +170,7 @@ test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample 
     note('Chi phí Consol', saved.map((x) => `${x.charge_code} ${x.amount} ${x.currency_code}`).join(', '));
   });
 
-  await test.step('6. Allocation AP theo CBM: FGL 1.204,23 / Danavi 2.050,77 USD; AP ở từng Job có dòng ALLOCATED', async () => {
+  await test.step('6. Allocation AP theo CBM: FGL 1.198,30 / Danavi 2.056,70 USD; AP ở từng Job có dòng ALLOCATED', async () => {
     const plan = await new ConsolPage(ops).allocateAllFrom(docs.Consol, S.consolCostUsd.length, 'By CBM', `${tag} - phân bổ chi phí Consol theo CBM`);
     const byJob = new Map<string, number>();
     for (const ch of plan) for (const j of ch.job_charges) byJob.set(j.job_code, (byJob.get(j.job_code) ?? 0) + j.amount);
