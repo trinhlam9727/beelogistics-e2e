@@ -2,7 +2,45 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
-## Tóm tắt
+## Lần 2: test lại các mục đã fix (04/12, 18:40–19:30)
+
+Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261..266, 268, 273, 274, 281, 200) từ Selected sang [SIT] Test Done rồi Ready for UAT. Các chuyển trạng thái này không có comment nào. Test trên TEST bằng tài khoản test1, chỉ xem và nhập thử, không lưu dữ liệu. Claude không cập nhật Jira.
+
+**Kết quả: 12 đạt, 1 đạt một phần (COR-277), 4 không đạt và nên reopen (COR-245, 185, 261, 260). COR-282, 285, 256, 262, 263, 264, 274 chưa test được; 6 issue cần dữ liệu mới chưa test lần này.**
+
+| Issue | Trạng thái Jira | Kết quả | Bằng chứng |
+|---|---|---|---|
+| COR-270 Routes thêm dòng | Ready for UAT | Đạt | BC Routes có nút Add Row (lần 1 chưa có) |
+| COR-269 Routes đính kèm file | Ready for UAT | Đạt (UI) | Mỗi dòng Routes có ô kéo thả file; chưa upload thật |
+| COR-271 Trucker/Broker lookup | Ready for UAT | Đạt | Trucker mở Partner Search ra 2 đối tác trucker; Broker ra 1 (Alpha Trans) |
+| COR-277 ETD/ETA bắt buộc | Done | Đạt một phần | BC Routes có ETD*, ETA*. Routes ở màn Create Order cột ETD chưa có dấu * |
+| COR-245 Shipping Type theo mode | Done | **Không đạt, nên reopen** | Thêm tay dòng Air Freight: Shipping Type để trống, dropdown chỉ có AIR nhưng không tự chọn |
+| COR-185 Grand Total Order | Done | **Không đạt, nên reopen** | Danh sách Order: DANASGN-ORD_2612_0033 "3.011,00 VND", 0030/0031 "1.337,00 VND", FASGARBHA-ORD_2612_0032 "1.792,00 VND" (số VND quá nhỏ) |
+| COR-261 Pricing Prepare tên phí | Ready for UAT | **Không đạt, nên reopen** | Order VIEAIRVNHAN-ORD_2612_0035 (Q-2612-0045): cột Charge Name ở Pricing Prepare trống |
+| COR-260 Quotation Builder tên phí | Ready for UAT | **Không đạt, nên reopen** | Cùng order: Quotation Builder chỉ có mã phí, Charge Name trống |
+| COR-266 Costing kho | Ready for UAT | Đạt | Costing có Warehouse/Facility/Storage/Calc/Unit |
+| COR-265 Costing hải quan | Ready for UAT | Đạt | Costing có Customs charge/Clearance/Declaration |
+| COR-268 Currency header | Ready for UAT | Đạt | Header Currency = USD khớp báo giá |
+| COR-273, COR-281 Unit hàng | Ready for UAT | Đạt | Order Info cargo Unit = CTN |
+| COR-200 Target Margin | Ready for UAT | Đạt (xem) | Target Margin 20 khớp margin các dòng |
+| COR-278 Tự sinh Service Job | Ready for UAT | Đạt | Tạo shipment từ BC sinh CUS-2612-0011..0015, TRK-0009..0011, WHS-0008/0009; CUS-2612-0015 nối SHP_2612_0035 / BC_2612_0039 / Q-2612-0051 |
+| COR-246 Nhiệt độ âm ở Inquiry | Ready for Testing | Đạt | Create Inquiry, cargo dòng 1, Request Temperature nhận "-18" (không lưu) |
+| COR-234 Export Terminal lookup | Done | Đạt | Q-2612-0045: Export Terminal là ô lookup, giá trị "VNBHA - Cảng ICD Biên Hòa" |
+| COR-282 Phí customs ở Service Job | Ready for UAT | Chưa kết luận | CUS-2612-0015 có 1 dòng AR QUALITY_TEST 96 USD (MANUAL). Chưa mở được CUS-2612-0013/0014 của SHP_2612_0029 để so |
+| COR-285 Quy đổi W/M | Ready for UAT | Chưa test được | Chưa tìm được báo giá Sea LCL có dòng W/M; Q-2612-0045 là Air |
+| COR-256 Search Rate hiện tên | Ready for Testing | Chưa test được | Rate & Cost > Customs: card báo 3 rate hợp lệ nhưng lưới ra "No results found" sau khi bấm Search (cần xem thêm) |
+| COR-262, 263, 264 (xoá dòng, search rate, calc code) | Ready for UAT | Chưa test được | Chỉ thao tác được ở chế độ sửa, cần lưu dữ liệu |
+| COR-274 Validity Date | Ready for UAT | Chưa test được | Issue không có mô tả; báo giá đang có Validity Date 2027-01-04 |
+| COR-238, 161, 163, 168, 169, 170 | Ready for Testing / UAT | Chưa test lần này | Cần tạo dữ liệu mới |
+
+**Điểm lạ mới thấy (chưa raise):**
+- Quotation Builder của Q-2612-0045 hiện Equipment "LCL" trên cả dòng Air, Truck, Customs, Warehouse.
+- Trang Quotation Management hiện Open Pipeline "1,738,786,231,264,129 VND", quá lớn so với thực tế; có thể cùng gốc với COR-185.
+- AIR-2612-0007 có ETD 2026-12-02 sau ETA 2026-11-30, đã lưu được. Trùng COR-287 đang In Progress.
+
+**Đề xuất cho team (Claude không tự làm trên Jira):** reopen COR-245, COR-185, COR-261, COR-260. Bổ sung mô tả cho COR-274. Ghi comment kết quả test vào các issue Ready for UAT, vì lần chuyển trạng thái chiều nay không có comment nào.
+
+## Lần 1: Tóm tắt
 
 Trong 5 bug retest được trên TEST lúc 14:30, chỉ 1 bug đạt (COR-241). Có 6 bug smoke hôm nay chưa có trên Jira (2 bug khác đã được Trinh xác nhận là đúng nghiệp vụ), và COR-185 đã Done nhưng lỗi vẫn còn.
 
