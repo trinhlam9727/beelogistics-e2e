@@ -93,7 +93,8 @@ export const FCL_C00001193 = {
 /**
  * LCL theo sample C00001224 (Sanme - SOU, ONE ONEYSGNE66931900, 1 x 40GP gom 2 lô).
  * Phí bán (VND, VAT 8%) theo DN S00001228 (FGL) và DN S00001229 (Danavi); W/M = CBM.
- * Cost Consol 3.255 USD (ocean 3.000, THC 200, BL 45, seal 10) phân bổ theo CBM: 1.204,23 / 2.050,77.
+ * Cost Consol 3.255 USD (ocean 3.000, THC 200, BL 45, seal 10) phân bổ theo CBM (20,8 / 35,7 trên 56,5):
+ * FGL 3.255 × 20,8 / 56,5 = 1.198,30; Danavi 3.255 × 35,7 / 56,5 = 2.056,70 (fms-qa/chi-phi/chi-phi-ky-vong.md).
  */
 const lclLines = (cfs: number, handling: number, othc: number, cbm: number, freight: { cost: number; selling: number }): ChargeLine[] => {
   // Sample không có giá mua phí local (cost nằm ở Consol); smoke dùng cost = 80% giá bán để Pricing có margin dương
@@ -123,10 +124,10 @@ export const LCL_C00001224 = {
   orders: [
     // HBL S00001228: Consignor FASHION GARMENTS 2 (= khách), Consignee SANA TRADING, agent EWL
     { key: 'FGL', customerCode: 'FASGARBHA', shipper: 'customer' as const, packages: 425, grossWeightKg: 5_482.5, volumeCbm: 20.8,
-      charges: lclLines(4_704_898, 1_045_533, 3_659_365, 20.8, { cost: 1_204.23, selling: 1_329.33 }), expected: { subtotal: 11_294_771, vat: 903_582, total: 12_198_353 }, apAllocatedUsd: 1_204.23 },
+      charges: lclLines(4_704_898, 1_045_533, 3_659_365, 20.8, { cost: 1_198.30, selling: 1_329.33 }), expected: { subtotal: 11_294_771, vat: 903_582, total: 12_198_353 }, apAllocatedUsd: 1_198.30 },
     // HBL S00001229: Consignor SANME CO., LTD, Consignee SANA TRADING, agent EWL; khách trả tiền là Danavi
     { key: 'Danavi', customerCode: 'DANASGN', shipper: 'sanme' as const, packages: 424, grossWeightKg: 8_860.4, volumeCbm: 35.7,
-      charges: lclLines(8_075_233, 1_794_496, 6_280_737, 35.7, { cost: 2_050.77, selling: 2_270.67 }), expected: { subtotal: 18_035_441, vat: 1_442_836, total: 19_478_277 }, apAllocatedUsd: 2_050.77 },
+      charges: lclLines(8_075_233, 1_794_496, 6_280_737, 35.7, { cost: 2_056.70, selling: 2_270.67 }), expected: { subtotal: 18_035_441, vat: 1_442_836, total: 19_478_277 }, apAllocatedUsd: 2_056.70 },
   ],
   /** Chi phí Consol trả hãng tàu ONE (ô Charge Code của Consol chọn theo TÊN phí) */
   consolVendor: { search: 'OCEAN NETWORK', name: /OCEAN NETWORK EXPRESS \(VIETNAM\)/ },

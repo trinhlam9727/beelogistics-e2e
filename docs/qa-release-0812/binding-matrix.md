@@ -41,7 +41,7 @@ Ký hiệu: **OK** mang sang đúng · **Lệch** có mang nhưng sai giá trị
 | Consol parties (MBL) | — | — | **Không mang** (Master Shipper/Consignee trống), smoke nhập theo MBL | — | — | — |
 | Link số chứng từ | Batch hiện Linked Schedule | Order trong Order List | Consol hiện BATCH | API trả đủ BC, Shipment, Job; Job gắn Consol | AP dòng ALLOCATED có Consol ID | — |
 | Dòng phí | — | — | — | — | OK: 4 dòng (3.000 + 200 + 45 + 10 USD) xuống Job, Creditor ONE | Kế thừa từ Order; cước Order + cước Consol cùng xuất hiện (AP trùng nếu Costing có cước) |
-| Số tiền | — | — | — | — | OK tổng 3.255 USD; chia 2 Job **Lệch** so với sample (Danavi 2.008,98 / FGL 1.246,02 thay vì 2.050,77 / 1.204,23) | — |
+| Số tiền | — | — | — | — | OK tổng 3.255 USD; chia 2 Job **Lệch** so với sample (Danavi 2.008,98 / FGL 1.246,02 thay vì 2.056,70 / 1.198,30) | — |
 
 ## Tóm tắt
 
