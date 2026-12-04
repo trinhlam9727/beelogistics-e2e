@@ -60,8 +60,9 @@ export class Ui {
         await this.page.keyboard.press('ArrowDown');
         await this.page.keyboard.press('Enter');
       }
-      // Chọn được thì danh sách gợi ý đóng lại; còn mở nghĩa là chưa chọn
+      // Chọn được thì danh sách gợi ý đóng lại và ô giữ giá trị bắt đầu bằng mã
       await expect(this.page.getByRole('option')).toHaveCount(0, { timeout: 3_000 });
+      await expect(combo).toHaveValue(new RegExp('^' + escapeRe(code)), { timeout: 3_000 });
     }).toPass({ timeout: 30_000 });
   }
 

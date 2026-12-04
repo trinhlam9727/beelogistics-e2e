@@ -28,6 +28,17 @@ export class ShipmentPage {
   }
 }
 
+/** Trường Job dùng để so binding (tên theo API freight-job/detail) */
+export interface JobBinding {
+  job_code: string; job_status: string; shipment_no?: string; booking_confirmation_no?: string; quotation_no?: string;
+  direction?: string; service_type?: string; shipping_type?: string; pol?: string; pod?: string; etd?: string | null; eta?: string | null;
+  customer_id?: string;
+  cargo: { commodity_name?: string; package_quantity?: number; gross_weight?: number; volume?: number | null }[];
+}
+
+/** Một bên (partner) chọn qua ô gợi ý: từ khóa gõ và tên/mã cần khớp trong danh sách */
+export interface PartyPick { search: string; match: RegExp }
+
 export interface ArRow {
   charge: string;
   quantity: string;
@@ -66,8 +77,8 @@ export class FreightJobPage {
   async arRows(minRows = 1): Promise<ArRow[]> {
     const main = this.ui.main;
     await main.getByRole('tab', { name: 'AR Commercial' }).click();
-    await main.getByRole('tab', { name: /^All charges/ }).click();
-    const g = this.grid(main.getByRole('tabpanel', { name: /^All charges/ }));
+    await this.page.getByRole('tab', { name: /^All charges/ }).click();
+    const g = this.grid(this.page.getByRole('tabpanel', { name: /^All charges/ }));
     const heads = (await g.getByRole('row').first().getByRole('columnheader').allInnerTexts()).map((h) => h.trim());
     const col = (name: string) => heads.findIndex((h) => h === name);
     const idx = { charge: col('Charge code'), quantity: col('Quantity'), unit: col('Unit'), currency: col('Currency'), unitPrice: col('Unit price'), taxRate: col('Tax rate'), taxAmount: col('Tax amount'), total: col('Total (incl. tax)'), status: col('Status') };
@@ -89,9 +100,11 @@ export class FreightJobPage {
   /** Đọc các dòng AP (tab AP Commercial → All Charges) dạng text */
   async apRows(): Promise<string[]> {
     const main = this.ui.main;
-    await main.getByRole('tab', { name: 'AP Commercial' }).click();
-    await main.getByRole('tab', { name: 'All Charges', exact: true }).click();
-    const g = this.grid(main.getByRole('tabpanel', { name: 'All Charges', exact: true }));
+    await this.page.getByRole('tab', { name: 'AP Commercial' }).click();
+    // Tên tab có kèm số dòng từ 04/12 chiều ("All Charges 10"); AR dùng "All charges" chữ c thường
+    await this.page.getByRole('tab', { name: /^All Charges/ }).click();
+    // Tab nội dung có lúc nằm ngoài thẻ main (context mới): tìm trên cả trang
+    const g = this.grid(this.page.getByRole('tabpanel', { name: /^All Charges/ }));
     const data = g.getByRole('row');
     await expect(data.filter({ hasText: /SHP_|CSL_/ }).first()).toBeAttached({ timeout: 30_000 });
     // innerText của lưới AP rỗng khi dòng chưa cuộn tới: đọc textContent từng ô
@@ -99,11 +112,67 @@ export class FreightJobPage {
     return rows.filter((t) => /[A-Z]{2,}/.test(t));
   }
 
+  /**
+   * Dữ liệu Job đọc từ API khi tải trang (freight-job/detail, freight-job/cargo/detail), dùng để kiểm binding
+   * Shipment/Booking/Order → Job.
+   */
+  async binding(): Promise<JobBinding> {
+    const detail = this.page.waitForResponse((r) => r.url().endsWith('/freight-job/detail'), { timeout: 30_000 });
+    const cargo = this.page.waitForResponse((r) => r.url().endsWith('/freight-job/cargo/detail'), { timeout: 30_000 });
+    await this.page.reload();
+    const d = (await (await detail).json())?.response_data ?? {};
+    const c = (await (await cargo).json())?.response_data ?? {};
+    return { ...(d.general ?? {}), job_code: d.job_code, job_status: d.job_status, cargo: [...(c.cargo_details ?? []), ...(c.packages ?? [])] };
+  }
+
+  /**
+   * Edit → tab Parties: điền các bên theo HBL của sample rồi Save (Save gọi freight-job/update và parties/upsert).
+   * - Shipper/Notify/Bill-to dùng nút "Same as Customer" / "Same as Consignee" / "Use Customer" nếu `same` được đặt.
+   * - ETD/ETA của Job chưa có khi Job sinh từ Convert Batch (không kế thừa từ Consol/Schedule) mà Save bắt buộc:
+   *   truyền `etd`/`eta` để điền nếu trống.
+   * Trả danh sách party đã lưu (party_role, partner_id) từ phản hồi máy chủ.
+   */
+  async fillParties(p: {
+    consignee: PartyPick; hblAgent: PartyPick; handlingAgent?: PartyPick; billingAgent?: PartyPick; creditor?: PartyPick;
+    shipper?: PartyPick | 'customer'; carrier?: PartyPick; etd?: Date; eta?: Date;
+  }) {
+    const { ui, page } = this;
+    const main = ui.main;
+    // Màn View → bấm Edit, chờ nút Save hiện (đang ở Edit thì đã có Save)
+    const save = main.getByRole('button', { name: 'Save', exact: true });
+    await expect(save.or(main.getByRole('button', { name: 'Edit', exact: true }).first())).toBeVisible();
+    if (!(await save.isVisible())) await main.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await expect(save).toBeVisible();
+    await main.getByRole('tab', { name: 'Parties' }).click();
+    const tp = main.getByRole('tabpanel', { name: 'Parties' });
+    const pick = (label: string, v: PartyPick) => ui.choose(tp.getByRole('combobox', { name: label }), v.match, v.search);
+    if (!p.shipper || p.shipper === 'customer') await tp.getByRole('button', { name: 'Same as Customer' }).first().click();
+    else await pick('Shipper *', p.shipper);
+    await pick('Consignee *', p.consignee);
+    await tp.getByRole('button', { name: 'Same as Consignee' }).click();
+    await tp.getByRole('button', { name: 'Use Customer' }).click();
+    await pick('HBL/HAWB Agent *', p.hblAgent);
+    if (p.handlingAgent) await pick('Handling Agent', p.handlingAgent);
+    if (p.billingAgent) await pick('Billing Agent', p.billingAgent);
+    if (p.creditor) await pick('Creditor (Carrier/Co-loader)', p.creditor);
+    if (p.carrier) await ui.choose(tp.getByRole('combobox', { name: 'Enter carrier code/name' }), p.carrier.match, p.carrier.search);
+    for (const [label, d] of [['ETD *', p.etd], ['ETA *', p.eta]] as const) {
+      const box = ui.field(label);
+      if (d && (await box.getByRole('button', { name: 'Clear date' }).count()) === 0) await ui.pickDate(box.getByRole('button').first(), d);
+    }
+    const parties = ui.waitAction('freight-job/parties/upsert');
+    await main.getByRole('button', { name: 'Save', exact: true }).click();
+    return Ui.ok<{ party_role: string; partner_id: string; partner_name: string }[]>(await parties, 'Lưu Parties của Freight Job');
+  }
+
   /** Vào chế độ Edit và trả vùng AR Commercial (nơi theo BR-ARAP-05 phải có nút Lock/Unlock) */
   async editAr() {
     const main = this.ui.main;
-    await main.getByRole('button', { name: 'Edit', exact: true }).first().click();
-    await main.getByRole('tab', { name: 'AR Commercial' }).click();
-    return main.getByRole('tabpanel', { name: 'AR Commercial' });
+    const save = main.getByRole('button', { name: 'Save', exact: true });
+    await expect(save.or(main.getByRole('button', { name: 'Edit', exact: true }).first())).toBeVisible();
+    if (!(await save.isVisible())) await main.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await expect(save).toBeVisible();
+    await this.page.getByRole('tab', { name: 'AR Commercial' }).click();
+    return this.page.getByRole('tabpanel', { name: 'AR Commercial' });
   }
 }

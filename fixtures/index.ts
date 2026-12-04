@@ -40,7 +40,12 @@ async function newPage(browser: Browser, storageState?: string) {
 async function openAs(browser: Browser, role: Role): Promise<Page> {
   // Luôn đăng nhập mới: phiên lưu sẵn có thể còn vào được Dashboard nhưng token gọi API đã hết hạn
   // (thấy 04/12: màn đứng ở vòng tải). Phiên mới được lưu lại vào .auth/ cho lần chạy sau.
-  return login(browser, role, authFile(role));
+  // Đăng nhập TEST có lúc đứng ở màn Login không báo gì (thấy 04/12 với sale01): thử lại một lần.
+  try {
+    return await login(browser, role, authFile(role));
+  } catch {
+    return login(browser, role, authFile(role));
+  }
 }
 
 /** Đăng nhập như tests/setup/*.setup.ts (chọn English trước). Mật khẩu chỉ lấy từ biến môi trường, không ghi log */
