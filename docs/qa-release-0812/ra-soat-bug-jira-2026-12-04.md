@@ -4,7 +4,7 @@ Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfx
 
 ## Tóm tắt
 
-Trong 5 bug retest được trên TEST lúc 14:30, chỉ 1 bug đạt (COR-241). Có 8 trên 10 bug smoke hôm nay chưa có trên Jira, và COR-185 đã Done nhưng lỗi vẫn còn.
+Trong 5 bug retest được trên TEST lúc 14:30, chỉ 1 bug đạt (COR-241). Có 6 bug smoke hôm nay chưa có trên Jira (2 bug khác đã được Trinh xác nhận là đúng nghiệp vụ), và COR-185 đã Done nhưng lỗi vẫn còn.
 
 - Board COR có 256 issue (không tính Epic), trong đó 120 Bug: 82 Done, 38 đang mở. Đã rà toàn bộ Bug đang mở, các Task kiểu bug đang chờ test, và 82 Bug đã Done.
 - Chất lượng raise: 3 bug để trống mô tả, 12 bug chỉ có ảnh chụp (không có bước làm, kết quả mong đợi hay kết quả thực tế), và không bug nào điền Environment hay build. Có 8 "bug" thực chất là yêu cầu thay đổi (CR).
@@ -67,7 +67,7 @@ Raise tốt, có thể dùng làm mẫu: COR-258 (có bước 1, 2 và kết qu�
 
 ## Đối chiếu 10 bug smoke hôm nay với Jira
 
-8 bug smoke chưa có trên Jira, 1 bug chỉ có một phần (BUG-SMOKE-06), 1 bug trùng với COR-185 đã Done nhưng lỗi còn. Nguồn: docs/bugs/2026-12-04-smoke-e2e.md.
+6 bug smoke chưa có trên Jira, 2 bug không phải lỗi (05, 07: Trinh xác nhận lúc 15:40), 1 bug chỉ có một phần (BUG-SMOKE-06), 1 bug trùng với COR-185 đã Done nhưng lỗi còn. Nguồn: docs/bugs/2026-12-04-smoke-e2e.md.
 
 | Bug smoke | Mức | Trên Jira | Đề xuất |
 | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ Raise tốt, có thể dùng làm mẫu: COR-258 (có bước 1, 2 và kết qu�
 | BUG-SMOKE-02 Costing gửi Origin/Destination null | Trung bình | Chưa có | Raise mới |
 | BUG-SMOKE-03 Total Buying Cost (VND) cộng thẳng số USD | Trung bình | Chưa có (liên quan COR-72 đã Done) | Raise mới, link COR-72 |
 | BUG-SMOKE-04 Grand Total trên lưới Order sai đơn vị | Trung bình | COR-185, đã Done | Mở lại COR-185 hoặc raise mới link tới nó |
-| BUG-SMOKE-05 Receive không tự tạo Booking confirm | Cao | Chưa có | Raise mới theo BR-BKG-01 |
+| BUG-SMOKE-05 Receive không tự tạo Booking confirm | Cao | Chưa có | Không raise: đúng nghiệp vụ, Ops nhấn Create Booking Confirm mới sinh BC (Trinh 04/12). BR-BKG-01 cần sửa |
 | BUG-SMOKE-06 Convert to Shipment lỗi 500 khi thiếu ETD; ETD/ETA ở Create BC không lưu | Cao | Một phần: COR-277 chỉ nói ràng buộc ETD/ETA khi submit | Raise mới phần lỗi 500 và ETD/ETA không lưu |
-| BUG-SMOKE-07 AR của Freight Job không có Lock/Unlock | Cao | Chưa có | Raise mới theo BR-ARAP-05 |
+| BUG-SMOKE-07 AR của Freight Job không có Lock/Unlock | Cao | Chưa có | Không raise: đúng nghiệp vụ, Lock/Unlock được thay bằng Billable (Trinh 04/12). BR-ARAP-05 cần sửa |
 | BUG-SMOKE-08 selling_price cộng thẳng số USD khi Send to Quoting | Trung bình | Chưa có | Raise mới, chung gốc với 03 |
 | BUG-SMOKE-09 Job từ Convert Batch nhân Gross Weight, CBM với số kiện | Cao | Chưa có | Raise mới theo BR-CSL-05 |
 | BUG-SMOKE-10 Charge Code của Consol luôn rỗng | — | Không cần | Đã rút lại (lỗi do test, Trinh xác nhận 04/12) |
@@ -85,7 +85,7 @@ Raise tốt, có thể dùng làm mẫu: COR-258 (có bước 1, 2 và kết qu�
 ## Việc cần làm trên Jira (chờ Trinh duyệt)
 
 1. Chuyển COR-270 và COR-271 về Reopen, kèm kết quả retest ở trên. Mở lại COR-185.
-2. Raise 8 bug smoke còn thiếu, theo mẫu: tiền điều kiện, bước làm, mong đợi (kèm mã BR), thực tế, mã chứng từ, môi trường.
+2. Raise 6 bug smoke còn thiếu, theo mẫu: tiền điều kiện, bước làm, mong đợi (kèm mã BR), thực tế, mã chứng từ, môi trường.
 3. Chỉ tester được chuyển sang [SIT] Test Done, và phải có comment kết quả (như COR-221 đang làm). Tester test lại COR-278.
 4. Người raise bổ sung bước làm, mong đợi, thực tế cho 15 bug ở phần trên.
 5. Chuyển 8 mục CR sang Task. Tách Severity khỏi Priority.
