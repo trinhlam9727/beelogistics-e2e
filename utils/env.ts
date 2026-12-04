@@ -46,6 +46,8 @@ export const env = {
     // Tài khoản cũ, chỉ dùng cho TC-LOGIN-xxx
     sales:    { user: optional('SALES_USER'), password: optional('SALES_PASS'), name: optional('SALES_NAME') },
     pricing:  { user: optional('PRICING_USER'), password: optional('PRICING_PASS') },
+    // test1: có quyền Costing Quotation (quotation/cost/upsert), dùng trong smoke E2E FCL
+    test1:    { user: optional('TEST1_USER'), password: optional('TEST1_PASS') },
     inactive: { user: optional('INACTIVE_USER'), password: optional('INACTIVE_PASS') },
   },
   timeout: {
@@ -56,4 +58,4 @@ export const env = {
 };
 
 /** Đường dẫn file lưu phiên đăng nhập của một vai trò. Không đưa vào Git. */
-export const authFile = (role: 'ops' | 'manager' = 'ops') => `.auth/${ENV_NAME}-${role}.json`;
+export const authFile = (role: 'ops' | 'manager' | 'sales' | 'pricing' | 'test1' = 'ops') => `.auth/${ENV_NAME}-${role}.json`;

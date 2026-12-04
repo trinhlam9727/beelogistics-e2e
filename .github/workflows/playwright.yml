@@ -25,6 +25,9 @@ jobs:
       SALES_NAME: ${{ secrets.SALES_NAME }}
       MANAGER_USER: ${{ secrets.MANAGER_USER }}
       MANAGER_PASS: ${{ secrets.MANAGER_PASS }}
+      # test1: tài khoản có quyền Costing Quotation, smoke E2E cần (thêm 2 Secrets này trước khi chạy smoke trên CI)
+      TEST1_USER: ${{ secrets.TEST1_USER }}
+      TEST1_PASS: ${{ secrets.TEST1_PASS }}
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4

@@ -28,6 +28,8 @@ export default defineConfig({
     baseURL: env.baseUrl,
     locale: 'en-US',
     testIdAttribute: 'data-testid',
+    /* Một thao tác (click, fill…) không chờ quá 30 giây, tránh treo tới hết timeout của test */
+    actionTimeout: 30_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -36,6 +38,12 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     /* Đăng nhập Manager (operator02), chạy riêng khi cần: npm run setup:auth:manager. Không nằm trong dependencies của project nào */
     { name: 'setup-manager', testMatch: /manager\.setup\.ts/ },
+    /* Đăng nhập Sales (sale01): smoke E2E cần cho bước tạo Quotation/Order. Chạy: npm run setup:auth:sales */
+    { name: 'setup-sales', testMatch: /sales\.setup\.ts/ },
+    /* Đăng nhập Pricing (pricing04): smoke E2E cần cho Costing/Pricing của Quotation. Chạy: npm run setup:auth:pricing */
+    { name: 'setup-pricing', testMatch: /pricing\.setup\.ts/ },
+    /* Đăng nhập test1: có quyền Costing Quotation. Chạy: npm run setup:auth:test1 */
+    { name: 'setup-test1', testMatch: /test1\.setup\.ts/ },
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], storageState: authFile('ops') },
