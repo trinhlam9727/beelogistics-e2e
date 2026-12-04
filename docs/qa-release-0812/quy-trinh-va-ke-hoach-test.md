@@ -109,7 +109,7 @@ Lỗi do quy tắc chưa chốt thì không log bug. Ghi vào mục Câu hỏi c
 Automation đợt này chỉ phủ **smoke E2E hai luồng**, vì đây là phần lặp lại mỗi bản build. Module chi tiết chạy tay.
 
 - **Framework**: dùng lại repo beelogistics-e2e (Playwright + TypeScript, Chromium, runner đọc Excel 17 cột). Không dựng lại từ đầu.
-- **Phạm vi smoke**: `E2E-FCL-01` (Quotation → Order → Booking → Shipment → Freight Job → AR/AP Lock) và `E2E-LCL-01` (Consol Batch → Convert → Consol → Job → Allocation AP). Mỗi bước kiểm số chứng từ và trạng thái.
+- **Phạm vi smoke**: `E2E-FCL-01` (Quotation → Order → Booking → Shipment → Freight Job → AR/AP Mark Billable) và `E2E-LCL-01` (Consol Batch → Convert → Consol → Job → Allocation AP). Mỗi bước kiểm số chứng từ và trạng thái.
 - **Chạy tự động (CI)**: chạy mỗi đêm và mỗi khi có bản build mới lên TEST. Cần repo GitHub và runner truy cập được TEST (xem Rủi ro). Chưa có thì chạy theo lịch trên máy Lead.
 - **Kết quả**: runner xuất file xlsx và bản nháp bug vào thư mục `results/<thời gian>`.
 
@@ -158,11 +158,14 @@ Mỗi quyết định về kế hoạch, phạm vi hoặc quy tắc nghiệp v�
 | 04/12/2026 | Tạm gác test API/DB/hiệu năng (khoảng 280 case), không chạy đợt này | Trinh | Thread QA release |
 | 04/12/2026 | Sau khi Merge, BC gốc không còn tồn tại; Cancel/Reject một Order gốc thì BC Merge bị Cancel và các Order gốc còn lại bị Reject | Trinh | Thread QA release và sơ đồ 04/12 |
 | 04/12/2026 | Cancel Consol Batch (kể cả đã Split/Merge) chỉ hủy tại Batch, không hủy dây chuyền (BR-CSL-07) | Trinh | Thread QA release |
-| 04/12/2026 | Receive Order tự tạo Booking confirm ở Confirmed; Order không có bước Confirm riêng (BR-BKG-01) | Trinh | Sơ đồ 04/12 |
+| 04/12/2026 | (Thay bởi quyết định 04/12 15:40) Receive Order tự tạo Booking confirm ở Confirmed; Order không có bước Confirm riêng (BR-BKG-01) | Trinh | Sơ đồ 04/12 |
+| 04/12/2026 | Receive Order không tự tạo Booking confirm; Ops nhấn Create để tạo BC (BR-BKG-01, thay quyết định trước cùng ngày) | Trinh | Thread smoke E2E, 04/12 15:40 |
+| 04/12/2026 | Lưới AR/AP không có Lock/Unlock; thay bằng Mark Billable (BR-ARAP-05) | Trinh | Thread smoke E2E, 04/12 15:40 |
+| 04/12/2026 | Smoke E2E chỉ chạy trên máy Trinh; CI GitHub chỉ chạy typecheck. Bước Costing của smoke dùng tài khoản test1 | Trinh | Thẻ quyết định và thread smoke E2E, 04/12 |
 | 04/12/2026 | Môi trường TEST vào được từ bên ngoài, nên CI chạy trên GitHub Actions | Trinh | Thread QA release |
 | 04/12/2026 | CI dùng repo private mới trinhlam9727/beelogistics-e2e, chạy hằng đêm 02:00 và mỗi lần push; mật khẩu chỉ nằm trong GitHub Secrets | Trinh | Thẻ quyết định 04/12 |
 | 04/12/2026 | Bộ testcase cũ chỉ dùng tham khảo; dùng Inquiry v2 và Quotation 2; viết lại Booking Confirm và Carrier Booking | Trinh, Claude đề xuất | Bản đánh giá testcase cũ |
-| 04/12/2026 | Smoke E2E được tạo dữ liệu thật trên TEST mỗi lần chạy, dữ liệu gắn tiền tố AUTO_SMOKE; dựng và chạy thử trên máy Trinh | Trinh | Thẻ quyết định 04/12 |
+| 04/12/2026 | Smoke E2E được tạo dữ liệu thật trên TEST mỗi lần chạy, dữ liệu gắn tiền tố AUTO\_SMOKE; dựng và chạy thử trên máy Trinh | Trinh | Thẻ quyết định 04/12 |
 | 04/12/2026 | Tài liệu QA có bản Markdown trong thư mục project và repo (docs/qa-release-0812), cập nhật mỗi khi tài liệu đổi | Trinh | Thread QA release |
-| 04/12/2026 | Kế hoạch: rà soát bug trên Jira board COR (raise đúng, đủ; fix đúng, đủ) và đối chiếu với 10 bug smoke; chỉ đọc Jira, mọi chuyển trạng thái, comment hay raise mới phải hỏi Trinh trước. Kết quả: ra-soat-bug-jira-2026-12-04.md | Trinh | Thread Kiểm tra lỗi trên Jira |
+| 04/12/2026 | Kế hoạch: rà soát bug trên Jira board COR (raise đúng, đủ; fix đúng, đủ) và đối chiếu với 10 bug smoke; chỉ đọc Jira, mọi chuyển trạng thái, comment hay raise mới phải hỏi Trinh trước. Kết quả: tài liệu Rà soát bug Jira COR 04/12 | Trinh | Thread Kiểm tra lỗi trên Jira |
 | 04/12/2026 | Không cập nhật Jira từ kết quả rà soát (không raise 8 bug smoke, không Reopen COR-270, COR-271, COR-185); team tự cập nhật Jira dựa trên báo cáo rà soát | Trinh | Thẻ quyết định 04/12, thread Kiểm tra lỗi trên Jira |
