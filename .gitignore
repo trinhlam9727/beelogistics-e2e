@@ -1,0 +1,29 @@
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Bí mật và phiên đăng nhập: KHÔNG đưa vào Git
+.env
+.env.*
+config/.env.*
+!config/.env.example
+.auth/
+
+# Kết quả chạy runner (bản sao Excel có kết quả, báo cáo, ảnh)
+/results/
+docs/reports/
+
+# Excel đang mở tạo file khóa tạm
+~$*.xlsx
+
+# Hệ điều hành / công cụ
+.DS_Store
+Thumbs.db
+*.log
+
+# Bộ nhớ đệm danh sách TC của runner
+/.runner/

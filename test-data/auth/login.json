@@ -1,0 +1,30 @@
+{
+  "messages": {
+    "invalidCredential": "Invalid username or password",
+    "inactive": "Invalid username or password"
+  },
+  "_note": "Thông báo lấy từ UI oxenone-admin ngày 2026-11-23. 'inactive' là giá trị tạm bằng thông báo sai thông tin, cập nhật sau khi quan sát tài khoản bị khóa. TC-LOGIN-006 (email sai định dạng) bỏ: trường là Username, UI không kiểm định dạng.",
+  "validationCases": [
+    {
+      "id": "TC-LOGIN-004",
+      "title": "Bỏ trống Username",
+      "username": "",
+      "password": "Abc@12345",
+      "requiredErrors": 1
+    },
+    {
+      "id": "TC-LOGIN-005",
+      "title": "Bỏ trống Password",
+      "username": "any_user",
+      "password": "",
+      "requiredErrors": 1
+    },
+    {
+      "id": "TC-LOGIN-010",
+      "title": "Bỏ trống cả Username và Password",
+      "username": "",
+      "password": "",
+      "requiredErrors": 2
+    }
+  ]
+}

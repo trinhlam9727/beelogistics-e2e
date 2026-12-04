@@ -1,0 +1,46 @@
+name: Playwright Tests
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+  # Chạy hằng đêm lúc 02:00 giờ Việt Nam (19:00 UTC) trên môi trường TEST
+  schedule:
+    - cron: '0 19 * * *'
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      TEST_ENV: test
+      UI_LANG: en
+      # Bí mật lấy từ GitHub Secrets (Settings > Secrets and variables > Actions). Không ghi giá trị vào file này.
+      BASE_URL: ${{ secrets.BASE_URL }}
+      OPS_USER: ${{ secrets.OPS_USER }}
+      OPS_PASS: ${{ secrets.OPS_PASS }}
+      OPS_NAME: ${{ secrets.OPS_NAME }}
+      SALES_USER: ${{ secrets.SALES_USER }}
+      SALES_PASS: ${{ secrets.SALES_PASS }}
+      SALES_NAME: ${{ secrets.SALES_NAME }}
+      MANAGER_USER: ${{ secrets.MANAGER_USER }}
+      MANAGER_PASS: ${{ secrets.MANAGER_PASS }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Install dependencies
+      run: npm ci
+    - name: Typecheck
+      run: npm run typecheck
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps chromium
+    - name: Run Playwright tests
+      run: npx playwright test
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30

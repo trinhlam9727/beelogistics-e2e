@@ -1,0 +1,1379 @@
+{
+  "version": 1,
+  "language": "en",
+  "source": "Sinh bởi tools/harvest-labels.ts ngày 2026-11-21 trên TEST",
+  "screens": {
+    "Dashboard": {
+      "url": "/dashboard",
+      "elements": [
+        {
+          "name": "Branch",
+          "component": "dropdown"
+        },
+        {
+          "name": "Service",
+          "component": "dropdown"
+        },
+        {
+          "name": "Date Target",
+          "component": "label"
+        },
+        {
+          "name": "Create Inquiry",
+          "component": "nút"
+        },
+        {
+          "name": "Create Quotation",
+          "component": "nút"
+        },
+        {
+          "name": "Create Order",
+          "component": "nút"
+        },
+        {
+          "name": "Create Booking Confirmation",
+          "component": "nút"
+        },
+        {
+          "name": "Create Carrier Booking",
+          "component": "nút"
+        },
+        {
+          "name": "Create Shipment",
+          "component": "nút"
+        },
+        {
+          "name": "Create Consol",
+          "component": "nút"
+        },
+        {
+          "name": "Create Freight Job",
+          "component": "nút"
+        },
+        {
+          "name": "Reset",
+          "component": "nút"
+        },
+        {
+          "name": "Apply",
+          "component": "nút"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown"
+        },
+        {
+          "name": "Dashboard",
+          "component": "link"
+        },
+        {
+          "name": "Severity",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Exception Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Entity",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Assign User",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Responsible User",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Due date",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Action",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Shipment ID",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks"
+        },
+        {
+          "name": "Customer",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks"
+        },
+        {
+          "name": "Route (POL - POD)",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks"
+        },
+        {
+          "name": "Shipment Status",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks"
+        },
+        {
+          "name": "Last Update",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks"
+        }
+      ],
+      "options": {}
+    },
+    "Partner Search": {
+      "url": "/partner-management",
+      "elements": [
+        {
+          "name": "Partner Code",
+          "component": "input text"
+        },
+        {
+          "name": "Partner Name",
+          "component": "input text"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown"
+        },
+        {
+          "name": "Tax Code",
+          "component": "input text"
+        },
+        {
+          "name": "Company Type",
+          "component": "dropdown"
+        },
+        {
+          "name": "Create a new Partner",
+          "component": "nút"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Show/Hide column",
+          "component": "nút"
+        },
+        {
+          "name": "View Detail",
+          "component": "nút"
+        },
+        {
+          "name": "View Activity",
+          "component": "nút"
+        },
+        {
+          "name": "Edit Partner",
+          "component": "nút"
+        },
+        {
+          "name": "Change Status",
+          "component": "nút"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown"
+        },
+        {
+          "name": "Partner Management",
+          "component": "link"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Name",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Tax Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Business Reg. Number",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Company Type",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Address",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Create on",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Create by",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "All",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "stt",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Partner Code",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Partner Name",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Tax Code",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Business Reg. Number",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Company Type",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Status",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Partner Address",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Create on",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Create by",
+          "component": "checkbox",
+          "scope": "Show/Hide column"
+        },
+        {
+          "name": "Active",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        },
+        {
+          "name": "Inactive",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        },
+        {
+          "name": "Blacklisted",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        }
+      ],
+      "options": {
+        "Status": [
+          "Active",
+          "Blacklisted",
+          "Inactive"
+        ],
+        "Company Type": [
+          "Corporation",
+          "LLC"
+        ],
+        "Per page": [
+          "10",
+          "20",
+          "30",
+          "40",
+          "50"
+        ],
+        "Change Status": [
+          "Active",
+          "Inactive",
+          "Blacklisted"
+        ]
+      }
+    },
+    "Partner Detail": {
+      "url": "/partner-management/partner-detail/P_2610_0001",
+      "elements": [
+        {
+          "name": "Partner Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner Name",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner Address",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Address Name",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Country",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "City",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "State",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Zip Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Company Type",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Tax Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Business Registration Number",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Website",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Authority",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Person in charge",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner System Role",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Status",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Reference",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút",
+          "scope": "General Info"
+        },
+        {
+          "name": "Show/Hide column",
+          "component": "nút",
+          "scope": "General Info"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "scope": "General Info"
+        },
+        {
+          "name": "View Partner Detail",
+          "component": "link",
+          "scope": "General Info"
+        },
+        {
+          "name": "General Info",
+          "component": "tab"
+        },
+        {
+          "name": "Address",
+          "component": "tab"
+        },
+        {
+          "name": "Contact",
+          "component": "tab"
+        },
+        {
+          "name": "Financial Profile",
+          "component": "tab"
+        },
+        {
+          "name": "Operation Config",
+          "component": "tab"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "General Info"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Partner Role",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Saleman/CS",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Carrier Name",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Field",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Value",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "Address"
+        },
+        {
+          "name": "Address Type",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Address Name",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "City",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Zip Code",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "State",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Contact Person",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "Contact"
+        },
+        {
+          "name": "Contact ID",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Contact Name",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Contact Type",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Department",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Position",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Mobile Number",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Language",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Tax profile",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "AR configuration",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "AP configuration",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Credit control",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Tax ID",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Tax Residency",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "VAT / GST Rate",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Billing Address",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Default Tax ID",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Tax Exemption Certificate",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Tax ID",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Tax Residency",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "VAT / GST Rate",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Billing Address",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Default Tax ID",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Tax Exemption Certificate",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Credit Limit",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Payment Method",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "SOA Cycle",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Payment Term",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Auto-generate Debit Note",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Frequency",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Closing Date",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Initial Status",
+          "component": "trường",
+          "scope": "AR configuration"
+        },
+        {
+          "name": "Payment Term",
+          "component": "trường",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "WHT Setting",
+          "component": "trường",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Default Expense Account",
+          "component": "trường",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Agent Profit Share",
+          "component": "trường",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Bank Account Num",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Bank Name",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Payment Currency",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "SWIFT Code",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "AP configuration"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "Description",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "Amount",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "%",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "Visual",
+          "component": "cột",
+          "scope": "Credit control"
+        },
+        {
+          "name": "Contract Information",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Compliance Information",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Relationship",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Network Membership",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Contract Type",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Auto-renewal",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Scanned Document",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Contract Status",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Contract Type",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Auto-renewal",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Scanned Document",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Contract Status",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Sanction Check",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "LLC",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "Insurance Validity",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "Status",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "Verified by",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "Last checked date",
+          "component": "trường",
+          "scope": "Compliance Information"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "License Type",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "License Number",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Issuing Authority",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Issue Date",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Document",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "License Details"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Relationship Type",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Partner ID",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Billing Mode",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Credit Mode",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "End Date",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Parent - Subsidiary"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Association Name",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Membership ID",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Membership Type",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Join Date",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Financial Protection",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Auto SOP Enabled",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Association / Network Membership"
+        }
+      ],
+      "options": {
+        "Per page": [
+          "10",
+          "20",
+          "30",
+          "40",
+          "50"
+        ]
+      }
+    },
+    "Partner Create": {
+      "url": "/partner-management/create",
+      "elements": [
+        {
+          "name": "Partner Code",
+          "component": "input text"
+        },
+        {
+          "name": "Partner Name",
+          "component": "input text"
+        },
+        {
+          "name": "Address Name",
+          "component": "input text"
+        },
+        {
+          "name": "Country",
+          "component": "dropdown"
+        },
+        {
+          "name": "City",
+          "component": "dropdown"
+        },
+        {
+          "name": "State",
+          "component": "input text"
+        },
+        {
+          "name": "Zip Code",
+          "component": "input text"
+        },
+        {
+          "name": "Company Type",
+          "component": "dropdown"
+        },
+        {
+          "name": "Tax Code",
+          "component": "input text"
+        },
+        {
+          "name": "Business Registration Number",
+          "component": "input text"
+        },
+        {
+          "name": "Website",
+          "component": "input text"
+        },
+        {
+          "name": "Authority",
+          "component": "input text"
+        },
+        {
+          "name": "Person in charge",
+          "component": "input text"
+        },
+        {
+          "name": "Partner System Role",
+          "component": "dropdown"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown"
+        },
+        {
+          "name": "Reference",
+          "component": "input text"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút"
+        },
+        {
+          "name": "Add Row",
+          "component": "nút"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown"
+        },
+        {
+          "name": "Previous",
+          "component": "nút"
+        },
+        {
+          "name": "Save",
+          "component": "nút"
+        },
+        {
+          "name": "Create Partner",
+          "component": "link"
+        },
+        {
+          "name": "General Info",
+          "component": "tab"
+        },
+        {
+          "name": "Address",
+          "component": "tab"
+        },
+        {
+          "name": "Contact",
+          "component": "tab"
+        },
+        {
+          "name": "Financial Profile",
+          "component": "tab"
+        },
+        {
+          "name": "Operation Config",
+          "component": "tab"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Partner Role",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Saleman/CS",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Carrier Name",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Field",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Value",
+          "component": "cột",
+          "scope": "Role Detail"
+        }
+      ],
+      "options": {}
+    }
+  }
+}

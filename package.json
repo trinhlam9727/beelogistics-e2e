@@ -1,0 +1,35 @@
+{
+  "name": "beelogistics-e2e",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "suite-matrix": "tsx scripts/suite-matrix.ts",
+    "test": "playwright test",
+    "lint-tc": "tsx tools/lint-tc.ts",
+    "setup:auth": "playwright test --project=setup",
+    "setup:auth:manager": "playwright test --project=setup-manager",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:list": "playwright test --list",
+    "tc:export": "tsx tools/export-tc.ts",
+    "test:tc": "playwright test tests/tc.spec.ts --project=chromium --no-deps",
+    "preview-tc": "tsx tools/preview-tc.ts",
+    "manual-sheet": "tsx tools/export-manual-sheet.ts",
+    "labels:harvest": "tsx tools/harvest-labels.ts",
+    "labels:sheet": "tsx tools/export-label-sheet.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@types/node": "^26.6.6",
+    "dotenv": "^18.0.9",
+    "read-excel-file": "^9.3.20",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "write-excel-file": "^4.1.1"
+  }
+}

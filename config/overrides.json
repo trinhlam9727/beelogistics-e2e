@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "Ngoại lệ tìm phần tử: nhãn không gắn với ô nhập, nút không có tên truy cập. Khóa là (component, name). Selector CSS chỉ dùng ở đây, mỗi mục ghi lý do. Quan sát 2026-11-16 đến 2026-11-21.",
+  "overrides": [
+    {
+      "component": "dropdown",
+      "name": "Status",
+      "selector": "input[name=\"partner_status\"]",
+      "note": "Nhãn Status không gắn với ô (id không khớp for); ô là input role=combobox"
+    },
+    {
+      "component": "dropdown",
+      "name": "Company Type",
+      "selector": "input[name=\"company_type\"]",
+      "note": "Như Status"
+    },
+    {
+      "component": "dropdown",
+      "name": "Per page",
+      "selector": "button[data-slot=\"select-trigger\"]",
+      "first": true,
+      "note": "Nút chọn số dòng không có tên truy cập; nhiều bảng thì lấy bảng đầu tiên",
+      "hasText": "^[0-9]+$"
+    },
+    {
+      "component": "nút",
+      "name": "trang tiếp theo",
+      "selector": "main nav li:last-child button",
+      "note": "Icon, không có tên truy cập"
+    },
+    {
+      "component": "nút",
+      "name": "trang trước",
+      "selector": "main nav li:first-child button",
+      "note": "Icon, không có tên truy cập"
+    },
+    {
+      "component": "nút",
+      "name": "trang đầu",
+      "selector": "main nav button:text-is(\"1\")",
+      "note": "Nút số trang 1"
+    },
+    {
+      "component": "dropdown",
+      "name": "Country",
+      "selector": "input[name=\"country\"]",
+      "note": "Ô tìm mã/tên quốc gia (lookup): gõ rồi chọn dòng gợi ý; nhãn không gắn với ô"
+    },
+    {
+      "component": "dropdown",
+      "name": "City",
+      "selector": "input[name=\"city\"]",
+      "note": "Như Country"
+    },
+    {
+      "component": "dropdown",
+      "name": "Partner System Role",
+      "selector": "input[name=\"partner_system_role\"]",
+      "note": "Như Status"
+    }
+  ]
+}

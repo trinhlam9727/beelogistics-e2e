@@ -1,0 +1,24 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+export interface Override {
+  component: string;
+  name: string;
+  selector: string;
+  /** Chỉ lấy phần tử có văn bản khớp biểu thức chính quy này */
+  hasText?: string;
+  first?: boolean;
+  note?: string;
+}
+
+let cache: Map<string, Override> | undefined;
+
+/** Ngoại lệ tìm phần tử, đọc từ config/overrides.json. Khóa: "<component>|<name>". */
+export function overrideFor(component: string, name: string): Override | undefined {
+  if (!cache) {
+    const p = process.env.TC_OVERRIDES ?? path.resolve(process.cwd(), 'config/overrides.json');
+    const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as { overrides: Override[] };
+    cache = new Map(raw.overrides.map((o) => [`${o.component}|${o.name}`, o]));
+  }
+  return cache.get(`${component}|${name}`);
+}

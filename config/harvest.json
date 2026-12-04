@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "Danh sách màn hình để công cụ harvest-labels đi qua. kind: page (trang thường), search (có bộ lọc và bảng kết quả), detail (có tab, nhãn là trường), form (biểu mẫu). Chỉ đọc và mở menu/popover, không lưu, không đổi dữ liệu.",
+  "screens": [
+    { "name": "Dashboard", "url": "/dashboard", "kind": "page" },
+    { "name": "Partner Search", "url": "/partner-management", "kind": "search", "interactions": ["searchFirst", "dropdownOptions", "showHide", "changeStatus"] },
+    { "name": "Partner Detail", "url": "/partner-management/partner-detail/P_2610_0001", "kind": "detail", "urlTemplate": "/partner-management/partner-detail/<Partner Code>" },
+    { "name": "Partner Create", "url": "/partner-management/create", "kind": "form" }
+  ]
+}

@@ -1,0 +1,56 @@
+import { defineConfig, devices } from '@playwright/test';
+import { env, authFile } from './utils/env';
+console.log(`▶ Chạy trên môi trường: ${env.name.toUpperCase()} (${env.baseUrl}), giao diện ${env.uiLang.toUpperCase()}`);
+
+/**
+ * Cấu hình Playwright.
+ * - Chỉ Chromium (Constitution: hệ thống nội bộ, một trình duyệt).
+ * - Đăng nhập một lần ở project `setup`, các test dùng lại phiên đã lưu (Operation).
+ * - Biến môi trường nạp trong utils/env.ts, không nạp dotenv ở đây.
+ */
+export default defineConfig({
+  testDir: './tests',
+  /* Test độc lập nên chạy song song được; nhóm cần thứ tự sẽ khai báo serial riêng */
+  fullyParallel: true,
+  /* Báo lỗi trên CI nếu lỡ để test.only trong source */
+  forbidOnly: !!process.env.CI,
+  /* Chạy lại 2 lần trên CI để phân biệt lỗi chập chờn */
+  retries: process.env.CI ? 2 : 0,
+  /* Ít worker để không làm nặng môi trường TEST dùng chung */
+  workers: process.env.CI ? 1 : 2,
+  /* Mỗi môi trường một thư mục report riêng, không ghi đè nhau */
+  reporter: [['html', { outputFolder: `playwright-report/${env.name}`, open: 'never' }], ['list'], ['./runner/report/xlsx-reporter.ts'], ['./runner/report/bug-draft-reporter.ts']],
+  /* Mỗi test chạy tối đa; UAT chậm hơn nên cho thêm thời gian */
+  timeout: env.name === 'uat' ? 120_000 : 90_000,
+  expect: { timeout: env.timeout.medium },
+
+  use: {
+    baseURL: env.baseUrl,
+    locale: 'en-US',
+    testIdAttribute: 'data-testid',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+
+  projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    /* Đăng nhập Manager (operator02), chạy riêng khi cần: npm run setup:auth:manager. Không nằm trong dependencies của project nào */
+    { name: 'setup-manager', testMatch: /manager\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: authFile('ops') },
+      dependencies: ['setup'],
+      /* TC đổi dữ liệu dùng chung (@state-change) chạy riêng bên dưới, không chạy song song với TC khác */
+      grepInvert: /@state-change/,
+    },
+    {
+      name: 'state-change',
+      testMatch: /tc\.spec\.ts/,
+      grep: /@state-change/,
+      use: { ...devices['Desktop Chrome'], storageState: authFile('ops') },
+      /* Chạy sau khi xong các TC thường; trong project này các test chạy lần lượt theo thứ tự trong Excel */
+      dependencies: ['chromium'],
+      fullyParallel: false,
+    },
+  ],
+});
