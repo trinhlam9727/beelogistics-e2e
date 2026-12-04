@@ -11,7 +11,8 @@ import { AppApi, ShipmentStatusPage, ConsolListPage } from '@pages/fms/StatusPag
  * Bước không đảo lại được chỉ chạy khi truyền mã dùng một lần:
  *   STATUS_CLOSE_CONSOL=<CSL_ DRAFT AUTO_>     – Close Consol
  *   STATUS_CANCEL_SHIPMENT=<id:SHP_ AUTO_>      – Cancel Shipment, ví dụ 79:SHP_2612_0030
- * Chạy: npx playwright test tests/status --project=chromium --no-deps
+ * Chạy: npx playwright test tests/status --project=chromium --no-deps --workers=1
+ * (các test dùng chung SHP_2612_0017 và CSL_2612_0006 nên chạy một worker; mỗi test độc lập, một test đỏ không chặn test sau)
  *
  * Test đỏ khi app lệch quy tắc nghiệp vụ; mã lỗi ghi trong thông báo expect (docs/bugs/2026-12-04-status-transitions.md).
  */
@@ -19,7 +20,7 @@ const SHP = { id: Number(process.env.STATUS_SHIPMENT_ID ?? 66), code: process.en
 const CONSOL = process.env.STATUS_CONSOL ?? 'CSL_2612_0006';
 const today = () => new Date().toISOString().slice(0, 10);
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test.describe('Task (Pending ⇄ Completed)', { tag: ['@status', '@task'] }, () => {
   test('ST-TSK-01..03 Task chỉ có PENDING/COMPLETED, đổi hai chiều, deadline = ngày tạo + 2', async ({ as }) => {
@@ -52,6 +53,21 @@ test.describe('Task (Pending ⇄ Completed)', { tag: ['@status', '@task'] }, () 
   });
 });
 
+test.describe('Task qua API (không cần mở tab)', { tag: ['@status', '@task'] }, () => {
+  test('ST-TSK-02A..03A Task PENDING ⇄ COMPLETED qua API task/update', async ({ as }) => {
+    const page = await as('ops');
+    const api = new AppApi(page);
+    await new ShipmentStatusPage(page).open(SHP.code);
+    const task = (await api.tasks(SHP.id))[1];
+    const from = task.task_status as 'PENDING' | 'COMPLETED';
+    const to = from === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
+    expect((await api.updateTask(SHP.id, SHP.code, task, to)).code).toBe('success');
+    expect((await api.tasks(SHP.id)).find((t) => t.job_task_id === task.job_task_id)?.task_status).toBe(to);
+    expect((await api.updateTask(SHP.id, SHP.code, task, from)).code).toBe('success');
+    expect((await api.tasks(SHP.id)).find((t) => t.job_task_id === task.job_task_id)?.task_status).toBe(from);
+  });
+});
+
 test.describe('Event và Milestone của Shipment', { tag: ['@status', '@event'] }, () => {
   test('ST-EVT-01..03 Event NEW → PENDING → COMPLETED → NEW, milestone chính đi theo event', async ({ as }) => {
     const page = await as('ops');
@@ -76,10 +92,22 @@ test.describe('Event và Milestone của Shipment', { tag: ['@status', '@event']
     }
   });
 
+  test('ST-EVT-01A..03A Event NEW → PENDING → COMPLETED → NEW qua API, milestone đi theo', async ({ as }) => {
+    const page = await as('ops');
+    const api = new AppApi(page);
+    await new ShipmentStatusPage(page).open(SHP.code);
+    for (const s of ['PENDING', 'COMPLETED', 'NEW'] as const) {
+      const ev = (await api.events(SHP.id)).find((e) => e.event_code === 'EVENT_1019')!;
+      expect((await api.updateEvent(SHP.id, SHP.code, ev, s, s === 'COMPLETED' ? today() : null)).code).toBe('success');
+      expect((await api.events(SHP.id)).find((e) => e.job_event_id === ev.job_event_id)!.event_status).toBe(s);
+      expect((await api.milestones(SHP.id, SHP.code)).find((m) => m.milestone_code === 'EVENT_1019')!.milestone_status, `Milestone theo event → ${s}`).toBe(s);
+    }
+  });
+
   test('ST-EVT-04 Hoàn thành event không có Event date phải bị chặn', async ({ as }) => {
     const page = await as('ops');
     const api = new AppApi(page);
-    await page.goto('/shipment-management/shipments/edit/' + SHP.code);
+    await new ShipmentStatusPage(page).open(SHP.code);
     const ev = (await api.events(SHP.id)).find((e) => e.event_code === 'EVENT_1022')!; // Export customs clearance, phụ
     const r = await api.updateEvent(SHP.id, SHP.code, ev, 'COMPLETED', null);
     const after = (await api.events(SHP.id)).find((e) => e.job_event_id === ev.job_event_id)!;
@@ -90,7 +118,7 @@ test.describe('Event và Milestone của Shipment', { tag: ['@status', '@event']
   test('ST-EVT-05 Đưa event COMPLETED về NEW thì xóa Event date', async ({ as }) => {
     const page = await as('ops');
     const api = new AppApi(page);
-    await page.goto('/shipment-management/shipments/edit/' + SHP.code);
+    await new ShipmentStatusPage(page).open(SHP.code);
     let ev = (await api.events(SHP.id)).find((e) => e.event_code === 'EVENT_1023')!; // Draft b/l sent, phụ
     await api.updateEvent(SHP.id, SHP.code, ev, 'COMPLETED', today());
     ev = (await api.events(SHP.id)).find((e) => e.job_event_id === ev.job_event_id)!;
@@ -105,7 +133,7 @@ test.describe('Shipment và Job do hệ thống cập nhật theo milestone', { 
   test('ST-SHP-01..03 Hoàn thành milestone thì Job (ATD/ATA, milestone) và Shipment (stage) đổi theo', async ({ as }) => {
     const page = await as('ops');
     const api = new AppApi(page);
-    await page.goto('/shipment-management/shipments/edit/' + SHP.code);
+    await new ShipmentStatusPage(page).open(SHP.code);
     const evs = await api.events(SHP.id);
     const primary = evs.filter((e) => e.is_primary === 'Y');
     for (const e of primary) if (e.event_status !== 'COMPLETED') await api.updateEvent(SHP.id, SHP.code, e, 'COMPLETED', today());
@@ -170,6 +198,11 @@ test.describe('Consol (Draft → Lock → Close)', { tag: ['@status', '@consol']
     const api = new AppApi(page);
     await page.goto('/freight/consol/edit/' + CONSOL);
     await expect(page.getByRole('button', { name: 'Update Consol' })).toBeVisible();
+    if ((await api.consol(CONSOL)).status === 'DRAFT') {
+      expect((await api.post('action-process/consol/general/lock', { consol_code: CONSOL })).code).toBe('success');
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Update Consol' })).toBeVisible();
+    }
     expect((await api.consol(CONSOL)).status).toBe('LOCKED');
     const marker = `AUTO_LOCK_${Date.now()}`;
     const field = page.getByRole('textbox', { name: 'Vessel/Voyage No' });
@@ -212,6 +245,7 @@ test.describe('Cancel Shipment', { tag: ['@status', '@shipment'] }, () => {
     const page = await as('ops');
     const api = new AppApi(page);
     await page.goto('/shipment-management/shipments');
+    await api.init();
     const card = page.locator('main').locator('div').filter({ hasText: code }).filter({ has: page.getByRole('button', { name: 'Action' }) }).last();
     await card.getByRole('button', { name: 'Action' }).click();
     await page.getByRole('menuitem', { name: 'Cancel', exact: true }).click();

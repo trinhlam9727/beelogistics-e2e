@@ -14,19 +14,34 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export class AppApi {
   constructor(readonly page: Page) {}
 
-  /** Gọi API của app trong trang (POST JSON). Không ghi token ra log */
+  private base?: string;
+  private token?: string;
+
+  /**
+   * Lấy địa chỉ API và token từ trang (một lần). Chờ trang đã gọi /sloop-admin/ (ngay sau goto thì chưa có).
+   * Sau đó gọi API bằng APIRequestContext, không qua renderer: trang có treo (tab Tasks/Execution, 04/12) vẫn đọc được.
+   */
+  async init() {
+    if (this.base) return;
+    await expect.poll(() => this.page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/sloop-admin/'))),
+      { message: 'Trang chưa gọi API /sloop-admin/', timeout: 30_000 }).toBe(true);
+    const r = await this.page.evaluate(() => ({
+      base: performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/sloop-admin/'))!.split('/sloop-admin/')[0],
+      token: localStorage.getItem('accessToken') ?? '',
+    }));
+    this.base = r.base;
+    this.token = r.token;
+  }
+
+  /** Gọi API của app (POST JSON). Không ghi token ra log */
   async post<T = any>(path: string, body: unknown): Promise<{ status: number; code?: string; message?: any; data: T }> {
-    return this.page.evaluate(async ({ path, body }) => {
-      const base = performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/sloop-admin/'))?.split('/sloop-admin/')[0];
-      if (!base) throw new Error('Chưa thấy request nào tới /sloop-admin/ để lấy địa chỉ API');
-      const r = await fetch(`${base}/sloop-admin/${path}`, {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + localStorage.getItem('accessToken'), 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const j = await r.json().catch(() => null);
-      return { status: r.status, code: j?.code, message: j?.message ?? j?.errorMessage, data: j?.response_data };
-    }, { path, body });
+    await this.init();
+    const r = await this.page.context().request.post(`${this.base}/sloop-admin/${path}`, {
+      headers: { Authorization: 'Bearer ' + this.token, 'Content-Type': 'application/json', Accept: 'application/json' },
+      data: body,
+    });
+    const j = await r.json().catch(() => null);
+    return { status: r.status(), code: j?.code, message: j?.message ?? j?.errorMessage, data: j?.response_data };
   }
 
   async shipment(id: number) {
@@ -53,6 +68,12 @@ export class AppApi {
     const d = (await this.post('search-process/freight-job/detail', { job_id: jobId })).data;
     return { job_status: d.job_status as string, current_milestone: d.general?.current_milestone as string | null, atd: d.general?.atd as string | null, ata: d.general?.ata as string | null };
   }
+  async updateTask(shipmentId: number, shipmentCode: string, t: { job_task_id: number; deadline: string }, status: 'PENDING' | 'COMPLETED', user = 'operator01') {
+    return this.post('action-process/shipment/task/update', {
+      shipment_id: shipmentId, shipment_code: shipmentCode,
+      task: { job_task_id: t.job_task_id, deadline: t.deadline, assign_user: user, task_status: status, task_remark: 'AUTO_STATUS' },
+    });
+  }
   async updateEvent(shipmentId: number, shipmentCode: string, ev: { job_event_id: number; event_name: string; version_num: number }, status: 'NEW' | 'PENDING' | 'COMPLETED', date: string | null) {
     return this.post('action-process/shipment/event/update', {
       shipment_id: shipmentId, shipment_code: shipmentCode,
@@ -76,8 +97,13 @@ export class ShipmentStatusPage {
     await expect(this.page.getByRole('heading', { name: new RegExp('Shipment - ' + code), level: 1 })).toBeVisible();
   }
 
+  /**
+   * Mở tab. Lần chạy 04/12 trên máy Trinh (operator01, 1600x1000): bấm tab Tasks/Execution làm trang treo hẳn
+   * (renderer không phản hồi > 2 phút). Đợi tối đa 20 giây rồi báo rõ thay vì treo tới hết timeout.
+   */
   async tab(name: 'Tasks' | 'Execution') {
-    await this.page.getByRole('tab', { name, exact: true }).click();
+    await this.page.getByRole('tab', { name, exact: true }).click({ timeout: 20_000 })
+      .catch((e) => { throw new Error(`BUG-STS-09 (cần xác nhận): bấm tab ${name} của Shipment làm trang treo / không phản hồi. ${String(e).split('\n')[0]}`); });
     await expect(this.panel.getByRole('button', { name: 'Edit', exact: true }).first()).toBeVisible();
   }
 
@@ -107,20 +133,32 @@ export class ConsolListPage {
   constructor(readonly page: Page) {}
   readonly actions = ['Generate SI', 'Submit SI', 'Lock', 'Unlock', 'Edit Consol', 'Close Consol'] as const;
 
+  private async search() {
+    const resp = this.page.waitForResponse((r) => r.url().includes('/consol/general/search'));
+    await this.page.locator('main').getByRole('button', { name: 'Search', exact: true }).click();
+    await resp;
+    await this.page.waitForTimeout(500); // lưới vẽ lại sau khi nhận kết quả
+  }
+
   async open() {
     await this.page.goto('/freight/consol');
-    await this.page.locator('main').getByRole('button', { name: 'Search', exact: true }).click();
+    await this.search();
   }
 
   /** Chọn đúng một dòng Consol (lọc theo mã) */
   async select(code: string) {
     const main = this.page.locator('main');
     await main.getByText('Consol No', { exact: true }).first().locator('xpath=ancestor::div[1]').locator('input').fill(code);
-    await main.getByRole('button', { name: 'Search', exact: true }).click();
+    await this.search();
     const row = main.getByRole('row').filter({ hasText: code });
     await expect(row).toHaveCount(1);
-    await row.getByRole('checkbox').click();
-    await expect(row.getByRole('checkbox')).toHaveAttribute('data-state', 'checked');
+    // Lưới có thể nạp lại sau cú bấm đầu và mất chọn: bấm lại tới khi giữ được trạng thái checked
+    await expect(async () => {
+      const cb = row.getByRole('checkbox');
+      if ((await cb.getAttribute('data-state')) !== 'checked') await cb.click();
+      await this.page.waitForTimeout(500);
+      await expect(cb).toHaveAttribute('data-state', 'checked', { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
     return row;
   }
 
