@@ -162,6 +162,7 @@ Mỗi quyết định về kế hoạch, phạm vi hoặc quy tắc nghiệp v�
 | 04/12/2026 | Receive Order không tự tạo Booking confirm; Ops nhấn Create để tạo BC (BR-BKG-01, thay quyết định trước cùng ngày) | Trinh | Thread smoke E2E, 04/12 15:40 |
 | 04/12/2026 | Lưới AR/AP không có Lock/Unlock; thay bằng Mark Billable (BR-ARAP-05) | Trinh | Thread smoke E2E, 04/12 15:40 |
 | 04/12/2026 | Smoke E2E chỉ chạy trên máy Trinh; CI GitHub chỉ chạy typecheck. Bước Costing của smoke dùng tài khoản test1 | Trinh | Thẻ quyết định và thread smoke E2E, 04/12 |
+| 04/12/2026 | Booking confirm tạo bằng Create ra ở Draft; nhấn Confirm thì Booking confirm và Order cùng chuyển Confirmed (BR-BKG-01) | Trinh | Thread smoke E2E, 04/12 15:58 |
 | 04/12/2026 | Môi trường TEST vào được từ bên ngoài, nên CI chạy trên GitHub Actions | Trinh | Thread QA release |
 | 04/12/2026 | CI dùng repo private mới trinhlam9727/beelogistics-e2e, chạy hằng đêm 02:00 và mỗi lần push; mật khẩu chỉ nằm trong GitHub Secrets | Trinh | Thẻ quyết định 04/12 |
 | 04/12/2026 | Bộ testcase cũ chỉ dùng tham khảo; dùng Inquiry v2 và Quotation 2; viết lại Booking Confirm và Carrier Booking | Trinh, Claude đề xuất | Bản đánh giá testcase cũ |
