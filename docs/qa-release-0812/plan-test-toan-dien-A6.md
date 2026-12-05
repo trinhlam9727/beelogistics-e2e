@@ -23,7 +23,7 @@ So với đợt khám phá 02/12: Service Job tách thành nhóm riêng; Booking
 | --- | --- | --- | --- | --- | --- |
 | 1 | Booking Management | Order: Search, Create, View, Amend. Booking Confirmation: Search, Create, Split, Merge, Edit, View. Carrier Booking: Search, Create, Edit, View | P1 | E2E, chuyển trạng thái, hủy dây chuyền BR-ORD-04, BR-BKG-05..07 | TC_ORD 16, TC_BKG 14, TC_CBK 6, testcase A5 Split/Merge |
 | 2 | Freight Management | Consol, Consol Schedule, LCL Consol Batch (có Split / Merge Batch), Freight Job | P1 | E2E, W/M, phân bổ Consol, chuyển trạng thái | TC_JOB 15, TC_CSL 23, TC_ALC 2; TC cũ Freight Jobs 293, Master Consol 239 |
-| 3 | Billing & Accounting | Accounts: AR, AP, Summary, SOA. Invoicing: AR Invoice, AP Invoice. Receipts & Payments: Receipt, Payment Proposal*, Payment Voucher* | P1 AR, AP, Summary; P2 Invoicing, Receipt; P3 SOA, Payment* | Tính toán theo sample DN, Mark Billable | TC_ARAP 19; 4 sample của A4 |
+| 3 | Billing & Accounting | Accounts: AR, AP, Summary, SOA. Invoicing: AR Invoice, AP Invoice. Receipts & Payments: Receipt, Payment Proposal*, Payment Voucher* | P1 AR, AP, Summary, Invoicing, Receipt (Trinh chốt 05/12, vai A4); P3 SOA, Payment* | Tính toán theo sample DN, Mark Billable | TC_ARAP 19; 4 sample của A4 |
 | 4 | Shipment | Search, Create, Edit, View (Task, Event, milestone, Documents) | P1 | E2E, chuyển trạng thái, truy vết BR-ORD-05 | TC_SHP 5; ma trận A3 |
 | 5 | Service Job | Search, Create, Edit, View | P1 phần tự sinh và AR/AP; P2 còn lại | E2E nhiều service, Owner, AR/AP | TC_SVC 2; TC cũ Service Jobs 107 |
 | 6 | Sales & Quotation | Lead; Inquiry (Search, Create, Edit, View, Reviewing, Manual Reviewing); Quotation (Search, Create, Edit, View) | P1 Inquiry, Quotation; P3 Lead | E2E, Costing/Pricing, margin, version, Accept | TC_INQ 1, TC_QUO 14; TC cũ Inquiry v2 276, Quotation 2 553 |
@@ -86,7 +86,7 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 | 13 | Carrier Booking | Chưa test | A6 | 6 case |
 | 14 | Shipment, Freight Job, Service Job (module) | Chưa test | A6 | 22 case |
 | 15 | Consol, Schedule, Batch (module) | Đang test | A1, A3 | 23 case TC_CSL chưa chạy riêng |
-| 16 | AR/AP invoice, Debit note | Chưa test | A4 | |
+| 16 | AR/AP invoice, Debit note, Receipt | Chưa test | A4 | Trong release 08/12 (Trinh chốt 05/12) |
 | 17 | Partner | Đã test có lỗi | A6 | 02/12: 6 lỗi; QC-18 |
 | 18 | Approval Management | Chưa test | A6 | |
 | 19 | Phân quyền theo vai | Đã test có lỗi | A6 | Thiếu mật khẩu operator02 |
@@ -113,7 +113,7 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 - Chưa có build release và giờ code freeze chưa được dev xác nhận.
 - Khoảng 70 case module P1 chưa có người chạy.
 - Tài khoản test thiếu quyền (sale01, operator01), thiếu mật khẩu operator02.
-- Câu hỏi: Invoicing và Receipts có trong release 08/12 không? Document Workspace và các màn duyệt tài liệu có thuộc release không? Sau Merge Consol Batch, batch gốc còn tồn tại không?
+- Đã chốt 05/12: Invoicing và Receipt trong release, giao A4. Vai mới: A7 Booking, A8 Freight/Shipment, A9 Sales/Partner/Approval; A6 giữ smoke P2 và ma trận phủ. Câu hỏi còn: Document Workspace và các màn duyệt tài liệu có thuộc release không? Sau Merge Consol Batch, batch gốc còn tồn tại không?
 
 ## Phụ lục: 118 mục menu thực tế (test1, 13:40 05/12)
 
