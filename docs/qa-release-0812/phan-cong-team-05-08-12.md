@@ -30,11 +30,12 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 | Vai | Member | Phạm vi | Đầu vào | Tiêu chí xong |
 | --- | --- | --- | --- | --- |
 | A0 Lead | Trinh | Trả lời blocker, triage, cập nhật Jira, quyết Go/No-Go | Báo cáo 17:30 | Go/No-Go 14:00 08/12 |
-| A1 Smoke và Automation | Agent Claude (thread mới) | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
+| A1 Smoke và Automation | Agent Claude (thread Chạy smoke và automation) | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
 | A2 Jira retest | Agent Claude (thread Kiểm tra lỗi đã raise và fix trên Jira) | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
 | A3 Chuyển trạng thái | Agent Claude (thread Kiểm tra chuyển trạng thái) | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
 | A4 Chi phí và AR/AP | Agent Claude (thread Kiểm tra lại tính đúng của chi phí) | 4 sample C00001193, C00001224, C00001240, C00001266; retest 16 lỗi; W/M, By CBM, Mark Billable | `chi-phi-ky-vong.md` (PR 3), sample trên máy Trinh | Số Job/AR/AP khớp DN hoặc có mã bug |
-| A5 Air và Split/Merge | Agent Claude (thread mới) | E2E Air import/export không cần dev (Cargo Acceptance trước khi Accept Inquiry; sân bay đích USIND thay USCMH vì TEST không có USCMH, số kỳ vọng không đổi); Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
+| A5 Air và Split/Merge | Agent Claude (thread Test luồng Air và Split/Merge) | E2E Air import/export không cần dev (Cargo Acceptance trước khi Accept Inquiry; sân bay đích USIND thay USCMH vì TEST không có USCMH, số kỳ vọng không đổi); Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
+| A6 Plan toàn diện các module khác | Agent Claude (thread Viết plan test toàn diện FMS) | Danh sách toàn bộ module, chức năng trên TEST ngoài hai luồng ưu tiên; xếp ưu tiên, đề xuất cách phủ; module chưa có vai chia thành A7 trở đi | Menu trên TEST, bộ testcase cũ 27 file | Mọi module có ưu tiên, testcase nguồn và vai phụ trách |
 | Điều phối | Claude | Giao việc, gom báo cáo, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Tổng hợp 17:30 mỗi ngày; đề xuất 12:00 08/12 |
 
 Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có member riêng); Trinh là Lead. Chủ nhật 06/12 là ngày dự phòng.
@@ -50,6 +51,8 @@ Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có membe
 | 5 | Mở đường Air không cần dev: Cargo Acceptance cho Inquiry Air rồi mới Accept (hết INQUIRY_NOT_READY); sân bay đích USIND thay USCMH | A5 | 12:00 T7 05/12 | Chưa bắt đầu | Thay cho nhờ dev (Trinh, 05/12). Tài khoản test thiếu quyền Cargo Acceptance thì báo Lead |
 | 6 | Sửa kỳ vọng phân bổ, chạy lại smoke LCL | A1 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 7 | Viết testcase Air và Split/Merge | A5 | 17:00 T7 05/12 | Chưa bắt đầu | |
+| 7a | Danh sách toàn bộ module, chức năng trên TEST và plan phủ | A6 | 17:00 T7 05/12 | Đang làm | Trinh yêu cầu test thêm module khác, 05/12 |
+| 7b | Chia module chưa có vai thành vai mới A7 trở đi | Claude | 18:00 T7 05/12 | Chưa bắt đầu | Sau việc 7a |
 | 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
 | 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Chưa bắt đầu | Đã gỡ chặn 05/12 |
 | 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
