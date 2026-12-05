@@ -51,8 +51,8 @@ Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có membe
 | 5 | Mở đường Air không cần dev: Cargo Acceptance cho Inquiry Air rồi mới Accept (hết INQUIRY_NOT_READY); sân bay đích USIND thay USCMH | A5 | 12:00 T7 05/12 | Chưa bắt đầu | Thay cho nhờ dev (Trinh, 05/12). Tài khoản test thiếu quyền Cargo Acceptance thì báo Lead |
 | 6 | Sửa kỳ vọng phân bổ, chạy lại smoke LCL | A1 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 7 | Viết testcase Air và Split/Merge | A5 | 17:00 T7 05/12 | Chưa bắt đầu | |
-| 7a | Danh sách toàn bộ module, chức năng trên TEST và plan phủ | A6 | 17:00 T7 05/12 | Đang làm | Trinh yêu cầu test thêm module khác, 05/12 |
-| 7b | Chia module chưa có vai thành vai mới A7 trở đi | Claude | 18:00 T7 05/12 | Chưa bắt đầu | Sau việc 7a |
+| 7a | Danh sách toàn bộ module, chức năng trên TEST và plan phủ | A6 | 15:00 T7 05/12 | Đang làm | Trinh yêu cầu test thêm module khác, 05/12 |
+| 7b | Chia module chưa có vai thành vai mới A7 trở đi | Claude | 16:00 T7 05/12 | Chưa bắt đầu | Sau việc 7a |
 | 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
 | 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Chưa bắt đầu | Đã gỡ chặn 05/12 |
 | 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
