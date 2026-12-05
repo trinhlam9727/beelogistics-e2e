@@ -77,7 +77,7 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 ### Cần BA xác nhận
 
 - Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
-- Version Quotation chỉ tạo khi Request Adjustment/Rework; Send to Customer và Mark as Sent không tạo version (testcase TC_QUO_010/011 đang kỳ vọng có).
+- Đã chốt (Trinh 05/12): version Quotation chỉ tạo khi Request Adjustment; Send to Customer và Mark as Sent không tạo version. Không phải lỗi.
 - Phản hồi khách chỉ có Accept / Request Adjustment / Reject; không có Recheck (TC_QUO_014).
 - Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
 
