@@ -2,7 +2,7 @@
 
 Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS – Quy trình QA/QC và kế hoạch test release 08/12](https://claude.ai/artifact/A6vqAbgQB49e16zacLCNGe) (nguồn chính). Cập nhật 05/12/2026.
 
-Đến 17:00 thứ Hai 07/12, 5 vai test (A1–A5) phải có đủ kết quả để Trinh quyết Go/No-Go lúc 14:00 thứ Ba 08/12. Với kết quả 04/12, release đang nghiêng No-Go. Claude điều phối: giao việc, gom báo cáo 12:00 và 17:00, giữ bảng theo dõi và nhật ký quyết định.
+Đến 17:00 thứ Hai 07/12, 5 vai test (A1–A5) phải có đủ kết quả để Trinh quyết Go/No-Go lúc 14:00 thứ Ba 08/12. Với kết quả 04/12, release đang nghiêng No-Go. Claude điều phối: giao việc, nhận báo cáo ngay khi mỗi việc xong và chuyển cho Trinh, giữ bảng theo dõi và nhật ký quyết định.
 
 ## Tình hình đầu vào (kết quả 04/12)
 
@@ -21,7 +21,7 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 1. **Nhận việc**: member và agent Claude của vai nhận việc từ bảng theo dõi. Đổi hạn hay phạm vi thì Claude ghi vào nhật ký quyết định.
 2. **Chạy**: agent chạy trên máy Trinh qua Remote Control (cloud không vào được TEST), dữ liệu tiền tố `AUTO_`. Member chạy tay phần agent không làm được và xác nhận kết quả agent báo.
 3. **Ghi kết quả**: Pass, Fail, Blocked, Not run. Fail và Blocked phải có mã bug và ảnh hoặc video.
-4. **Báo cáo 12:00 và 17:00** theo mẫu cuối file. 17:30 Claude gửi Trinh bản tổng hợp.
+4. **Báo cáo ngay khi xong**: xong việc nào, vai đó báo ngay theo mẫu cuối file, không đợi mốc giờ. Claude cập nhật bảng theo dõi và báo Trinh liền (Trinh đổi 05/12).
 5. **Lỗi mới**: ghi vào `docs/bugs`, báo Lead. Trinh và team cập nhật Jira; Claude không cập nhật Jira.
 6. **Bị chặn quá 2 giờ**: báo ngay; Claude đưa vào mục Blocker.
 
@@ -39,7 +39,7 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 | A7 Module Booking | Agent Claude (thread mới) | Order, Booking confirm, Carrier Booking ở mức module | TC_ORD 16, TC_BKG 14, TC_CBK 6 (plan A6) | 36 case có kết quả; Fail có mã bug |
 | A8 Module Freight và Shipment | Agent Claude (thread mới) | Shipment, Freight Job, Service Job, Consol Schedule/Batch/Consol | TC_SHP 5, TC_JOB 15, TC_SVC 2, TC_CSL 23; TC cũ Service Jobs | 45 case có kết quả; Fail có mã bug |
 | A9 Sales, Partner, Approval | Agent Claude (thread mới) | Inquiry, Quotation mức module; Partner (tạo khách, kiểm trùng); Approval Mgmt | TC_INQ 1, TC_QUO 14, TC_PAR 3; TC cũ Inquiry v2, Quotation 2, Partner; Approval viết mới | Case P1 có kết quả; Approval có bộ case được Lead duyệt |
-| Điều phối | Claude | Giao việc, gom báo cáo, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Tổng hợp 17:30 mỗi ngày; đề xuất 12:00 08/12 |
+| Điều phối | Claude | Giao việc, nhận báo cáo khi mỗi việc xong, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Báo Trinh ngay khi mỗi việc xong; đề xuất 12:00 08/12 |
 
 Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có member riêng); Trinh là Lead. Chủ nhật 06/12 là ngày dự phòng.
 
@@ -65,7 +65,7 @@ Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có membe
 | 12 | Smoke FCL và LCL trên build mới | A1 | 17:00 T2 07/12 | Chưa bắt đầu | |
 | 13 | Chạy E2E Air và Split/Merge | A5 | 17:00 T2 07/12 | Chưa bắt đầu | Air làm sau việc 5 |
 | 14 | Code freeze, build release lên TEST | Dev | 18:00 T2 07/12 | Bị chặn | Chưa có dev xác nhận |
-| 15 | Bản tổng hợp tiến độ hằng ngày | Claude | 17:30 mỗi ngày | Đang làm | |
+| 15 | Báo Trinh ngay khi mỗi việc xong | Claude | Liên tục | Đang làm | |
 | 16 | Smoke, retest P1 trên build cuối; đề xuất Go/No-Go | A1–A5, Claude | 12:00 T3 08/12 | Chưa bắt đầu | |
 | 17 | Quyết Go/No-Go | A0 | 14:00 T3 08/12 | Chưa bắt đầu | |
 
