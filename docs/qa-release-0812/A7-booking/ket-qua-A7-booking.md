@@ -51,10 +51,10 @@ Trạng thái: Pass / Fail / Blocked / Not run / Covered A5.
 | TC_BKG_005 | Popup chọn Booking có Customer, ETD/ETA | Pass (ghi chú) | Popup có cột BC No, Customer ID, POL, POD, ETD, ETA, Status, Linked Shipment; lọc theo FASGARBHA đúng. Popup vẫn cho Select BC đã link (được chặn khi lưu) | |
 | TC_BKG_006 | Đổi chuyến bằng Revise | Pass (khác tên nút) | BC_2612_0062 | Không có nút Revise; BC CONFIRMED vẫn mở Edit BC → đổi Vessel 002W → 003E → Update. Lưu được, BC vẫn CONFIRMED, Order vẫn Confirmed |
 | TC_BKG_007..014 | Split/Merge | Covered A5 | | Xem testcase A5 (PR 5) |
-| TC_CBK_001 | Tạo Carrier Booking không cần Order | Blocked (chờ file) | Form không có trường Order No (đạt). Nhập ONE, FCL, 1x40HC, ETD 10/12, ETA, Ref AUTO_A7_CBK01 → Save bị chặn vì Attach files bắt buộc. Cần Trinh gắn 1 file trên form để lưu | Q-A7-03 |
+| TC_CBK_001 | Tạo Carrier Booking không cần Order | Pass (có câu hỏi) | CBN_2612_0004 (id 49), Ref AUTO_A7_CBK01 | Form không có trường Order No. ONE, FCL, 1x40HC, ETD 11/12, ETA 01/01/2027, Trinh gắn file → Save thành công, trạng thái Pending. Attach files bắt buộc | Q-A7-03 |
 | TC_CBK_002 | Full return date sau ETD bị chặn | Fail | Không có trường Full return date trên form tạo/xem (cả trong dòng Equipment) | BUG-A7-04 |
 | TC_CBK_003 | Full return date = ETD được lưu | Fail | Như CBK_002, thiếu trường | BUG-A7-04 |
-| TC_CBK_004 | Lưu khi trống mọi cut-off | Blocked (chờ file) | Để trống 4 cut-off, Save chỉ báo lỗi Attach files (cut-off không bắt buộc). Chốt Pass khi lưu được | Q-A7-03 |
+| TC_CBK_004 | Lưu khi trống mọi cut-off | Pass | CBN_2612_0004 | Cargo/Doc/VGM Cutoff và Get in Date đều trống, lưu thành công | |
 | TC_CBK_005 | Nhãn cut-off đúng thuật ngữ | Fail (nhẹ) | Nhãn: Cargo Cutoff, Doc Cutoff, VGM Cutoff, "Get in Date". Kỳ vọng Gate-in, không có "Get in". Không thấy CY/Port cut-off (đạt) | BUG-A7-05 |
 | TC_CBK_006 | Hủy Carrier Booking không hủy Booking khách | Fail | Không có thao tác Cancel: list chỉ View/Edit/Delete, detail chỉ Edit; trạng thái chỉ Pending/Confirm/Rejected, không có Cancelled | BUG-A7-06 |
 
@@ -76,6 +76,7 @@ Trạng thái: Pass / Fail / Blocked / Not run / Covered A5.
 - 05/12 15:20: TEST vẫn 503 / tải không xong. Dừng thử tự động; chạy tiếp khi Trinh báo TEST lên lại.
 - 05/12 chiều: Trinh báo TEST lên lại và đăng nhập lại test1. Chạy TC_ORD, TC_BKG_001..006 trên ORD_2612_0049 (nhiều vòng Submit → Receive → Create BC → Confirm → thao tác).
 - 05/12 16:30: chạy TC_CBK. Form tạo Carrier Booking bắt buộc Attach files; auto mode chặn việc tự gắn file giả bằng script, nên CBK_001/004 chờ Trinh gắn file. Form tạo nháp còn mở trên tab của trình duyệt.
+- 05/12 17:16: Trinh gắn file BKG ONEYSGNE66931900.pdf, Claude bấm Save → CBN_2612_0004 Pending. CBK_001, CBK_004 Pass.
 
 ## Tổng kết
 
