@@ -39,6 +39,7 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 | A7 Module Booking | Agent Claude (thread mới) | Order, Booking confirm, Carrier Booking ở mức module | TC_ORD 16, TC_BKG 14, TC_CBK 6 (plan A6) | 36 case có kết quả; Fail có mã bug |
 | A8 Module Freight và Shipment | Agent Claude (thread mới) | Shipment, Freight Job, Service Job, Consol Schedule/Batch/Consol | TC_SHP 5, TC_JOB 15, TC_SVC 2, TC_CSL 23; TC cũ Service Jobs | 45 case có kết quả; Fail có mã bug |
 | A9 Sales, Partner, Approval | Agent Claude (thread mới) | Inquiry, Quotation mức module; Partner (tạo khách, kiểm trùng); Approval Mgmt | TC_INQ 1, TC_QUO 14, TC_PAR 3; TC cũ Inquiry v2, Quotation 2, Partner; Approval viết mới | Case P1 có kết quả; Approval có bộ case được Lead duyệt |
+| A10 Document | Agent Claude (thread mới) | Document Workspace (upload tối đa 10 file, mặc định Unspecified, xem, tải, tab Documents trên Shipment/Job); Pending Document Approval; Unlock Request Approval; Transfer Ownership; Document Config làm điều kiện | TC cũ Document (202, mới chạy 7), Document-Config; inventory A6 mục 10, 11 | ~40 case P1 có kết quả, đủ 4 màn; Fail có mã bug |
 | Điều phối | Claude | Giao việc, nhận báo cáo khi mỗi việc xong, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Báo Trinh ngay khi mỗi việc xong; đề xuất 12:00 08/12 |
 
 Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có member riêng); Trinh là Lead. Chủ nhật 06/12 là ngày dự phòng.
@@ -57,7 +58,8 @@ Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có membe
 | 7a | Danh sách toàn bộ module, chức năng trên TEST và plan phủ | A6 | 15:00 T7 05/12 | Xong | Trinh yêu cầu test thêm module khác, 05/12 |
 | 7b | Chia module chưa có vai thành vai mới A7 trở đi | Claude | 16:00 T7 05/12 | Xong | Xong 13:47: chia A7, A8, A9 theo đề xuất A6 |
 | 7c | Chạy module P1: A7 Booking, A8 Freight/Shipment, A9 Sales/Partner/Approval | A7, A8, A9 | 17:00 T2 07/12 | Chưa bắt đầu | TEST chập chờn 13:38–13:50 05/12 (503, 500) |
-| 7d | Smoke module P2 (Rate & Cost, Document, System Admin, Dashboard) và ma trận phủ | A6 | 17:00 T2 07/12 | Chưa bắt đầu | P3 không chạy đợt này |
+| 7d | Smoke module P2 (Rate & Cost, System Admin, Dashboard) và ma trận phủ | A6 | 17:00 T2 07/12 | Chưa bắt đầu | P3 không chạy đợt này |
+| 7e | Chọn ~40 case P1 Document và chạy 4 màn Document | A10 | 17:00 T2 07/12 | Chưa bắt đầu | Trinh xác nhận Document thuộc release 05/12 |
 | 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
 | 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Chưa bắt đầu | Đã gỡ chặn 05/12 |
 | 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
