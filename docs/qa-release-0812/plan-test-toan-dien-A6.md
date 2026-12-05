@@ -30,7 +30,7 @@ So với đợt khám phá 02/12: Service Job tách thành nhóm riêng; Booking
 | 7 | Partner Management | Search, Create, Edit, View | P1 tạo khách, kiểm trùng; P2 còn lại | Validation, BR-PAR-01..05 | TC_PAR 3; TC cũ Partner 129 |
 | 8 | Approval Management | Task Approval Management | P1 | Duyệt margin, Incidental | Chưa có |
 | 9 | Rate & Cost Management | Tariff; Rate & Cost (Cost Search, Manage Cost); Commission | P2 Rate & Cost; P3 Tariff, Commission | Smoke, tra giá dùng trong Quotation | TC cũ Rate & Cost, Tariff, Commission |
-| 10 | Document Management | Document Workspace, Pending Document Approval, Unlock Request Approval, Transfer Ownership | P1 (Trinh chốt 05/12: thuộc release) | Chức năng: upload, luồng duyệt, mở khóa, chuyển quyền sở hữu, phân quyền duyệt | TC cũ Document 202 |
+| 10 | Document Management | Document Workspace, Pending Document Approval, Unlock Request Approval, Transfer Ownership | P1 (Trinh chốt 05/12: thuộc release), vai A10 | Chức năng: upload, luồng duyệt, mở khóa, chuyển quyền sở hữu, phân quyền duyệt | TC cũ Document 202 |
 | 11 | System Administration | User Portal; Staff, Role, Approval Role, User Approver, Action Permission; Sales Config (Lead Score, Cargo Acceptance); Document Config; OCR; Transaction Log | P2 phân quyền, người duyệt, Cargo Acceptance; P3 còn lại | Phân quyền, cấu hình ảnh hưởng luồng | TC cũ Document-Config |
 | 12 | Dashboard | Quick actions, 5 thẻ số, Exceptions, My Work Queue, Notes, Recent Shipments | P2 | Smoke, đối chiếu số thẻ | Chưa có |
 | 13 | Activity | Search Interaction, Create Interaction | P3 | Smoke | TC cũ Communication & Log |
@@ -113,7 +113,7 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 - Chưa có build release và giờ code freeze chưa được dev xác nhận.
 - Khoảng 70 case module P1 chưa có người chạy.
 - Tài khoản test thiếu quyền (sale01, operator01), thiếu mật khẩu operator02.
-- Đã chốt 05/12: Invoicing và Receipt trong release, giao A4. Vai mới: A7 Booking, A8 Freight/Shipment, A9 Sales/Partner/Approval; A6 giữ smoke P2 và ma trận phủ. Trinh chốt 05/12 17:17: Document Management thuộc release (P1, A6); phân mức P1/P2/P3 được duyệt. Câu hỏi còn: Sau Merge Consol Batch, batch gốc còn tồn tại không?
+- Đã chốt 05/12: Invoicing và Receipt trong release, giao A4. Vai mới: A7 Booking, A8 Freight/Shipment, A9 Sales/Partner/Approval; A6 giữ smoke P2 và ma trận phủ. Trinh chốt 05/12 17:17: Document Management thuộc release (P1, vai A10); phân mức P1/P2/P3 được duyệt. Câu hỏi còn: Sau Merge Consol Batch, batch gốc còn tồn tại không?
 
 ## Phụ lục: 118 mục menu thực tế (test1, 13:40 05/12)
 
