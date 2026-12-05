@@ -44,14 +44,14 @@ Chủ nhật 06/12 là ngày dự phòng.
 | # | Việc | Vai | Hạn | Trạng thái 05/12 | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Điền tên member cho A1–A5 | A0 | 10:00 T7 05/12 | Chưa bắt đầu | |
-| 2 | Trả lời 4 câu về chuyển trạng thái | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
-| 3 | Đồng ý ghi đè 2 file `tests/status` trên máy Trinh | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
-| 4 | Duyệt kỳ vọng phân bổ 1.198,30 / 2.056,70 USD (PR 3) | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 6 |
+| 2 | Trả lời 4 câu về chuyển trạng thái | A0 | 12:00 T7 05/12 | Xong | Claude chốt theo ủy quyền của Trinh 05/12, đã ghi nhật ký |
+| 3 | Đồng ý ghi đè 2 file `tests/status` trên máy Trinh | A0 | 12:00 T7 05/12 | Xong | Đã đồng ý 05/12; chờ máy Trinh chạy lại |
+| 4 | Duyệt kỳ vọng phân bổ 1.198,30 / 2.056,70 USD (PR 3) | A0 | 12:00 T7 05/12 | Xong | Đã chốt 05/12; PR 3 chờ merge |
 | 5 | Mở đường Air không cần dev: Cargo Acceptance cho Inquiry Air rồi mới Accept (hết INQUIRY_NOT_READY); sân bay đích USIND thay USCMH | A5 | 12:00 T7 05/12 | Chưa bắt đầu | Thay cho nhờ dev (Trinh, 05/12). Tài khoản test thiếu quyền Cargo Acceptance thì báo Lead |
 | 6 | Sửa kỳ vọng phân bổ, chạy lại smoke LCL | A1 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 7 | Viết testcase Air và Split/Merge | A5 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
-| 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Bị chặn | Chờ việc 2, 3 |
+| 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Chưa bắt đầu | Đã gỡ chặn 05/12 |
 | 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
 | 11 | Retest 16 lỗi chi phí trên 4 sample | A4 | 17:00 T2 07/12 | Chưa bắt đầu | |
 | 12 | Smoke FCL và LCL trên build mới | A1 | 17:00 T2 07/12 | Chưa bắt đầu | |
