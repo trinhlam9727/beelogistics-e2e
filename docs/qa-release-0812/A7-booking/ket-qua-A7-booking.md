@@ -80,5 +80,5 @@ Trạng thái: Pass / Fail / Blocked / Not run / Covered A5.
 
 ## Tổng kết
 
-- 36 case: 16 Pass (một số có ghi chú), 1 Fail nhẹ BC, 4 Fail Carrier Booking, 7 Blocked (5 thiếu tài khoản, 2 chờ file), 8 Covered A5.
+- 36 case: 18 Pass (một số có ghi chú), 1 Fail nhẹ BC, 4 Fail Carrier Booking, 5 Blocked (thiếu tài khoản), 8 Covered A5.
 - Bug và câu hỏi: `docs/bugs/2026-12-05-A7-booking.md`.
