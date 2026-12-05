@@ -26,8 +26,8 @@ Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261.
 | COR-278 Tự sinh Service Job | Ready for UAT | Đạt | Tạo shipment từ BC sinh CUS-2612-0011..0015, TRK-0009..0011, WHS-0008/0009; CUS-2612-0015 nối SHP_2612_0035 / BC_2612_0039 / Q-2612-0051 |
 | COR-246 Nhiệt độ âm ở Inquiry | Ready for Testing | Đạt | Create Inquiry, cargo dòng 1, Request Temperature nhận "-18" (không lưu) |
 | COR-234 Export Terminal lookup | Done | Đạt | Q-2612-0045: Export Terminal là ô lookup, giá trị "VNBHA - Cảng ICD Biên Hòa" |
-| COR-282 Phí customs ở Service Job | Ready for UAT | Chưa kết luận | CUS-2612-0015 có 1 dòng AR QUALITY_TEST 96 USD (MANUAL). Chưa mở được CUS-2612-0013/0014 của SHP_2612_0029 để so |
-| COR-285 Quy đổi W/M | Ready for UAT | Chưa test được | Chưa tìm được báo giá Sea LCL có dòng W/M; Q-2612-0045 là Air |
+| COR-282 Phí customs ở Service Job | Ready for UAT | Đạt với dữ liệu mới; dữ liệu cũ vẫn sai | Test lại 05/12. Dữ liệu mới: CUS-2612-0015 có AR QUALITY_TEST 96 USD, VAT 8%, khớp đúng mục Customs của Q-2612-0051, nên đạt. Dữ liệu cũ SHP_2612_0029 (tạo trước khi fix) vẫn sai: CUS-2612-0013 (Export) nhận cả 3 dòng customs của Q-2612-0041 (2 dòng CUSTOMS_CLEARANCE 1.200.000 và 1 dòng INSPECTION 600.000), còn CUS-2612-0014 (Import) không có phí nào. Chưa có shipment mới có cả customs Export và Import để kiểm cách chia phí |
+| COR-285 Quy đổi W/M | Ready for UAT | Đạt một phần | Test lại 05/12, mới kiểm được một phần. Q-2612-0041 (Sea LCL, hàng 200 KG và 1,00 CBM) có dòng HANDLING đơn vị W/M với Qty 1, đúng; lỗi cũ sẽ ra 1000. Chưa test với số lẻ như trong issue (5482 KG, 20.8 CBM) |
 | COR-256 Search Rate hiện tên | Ready for Testing | Chưa test được | Rate & Cost > Customs: card báo 3 rate hợp lệ nhưng lưới ra "No results found" sau khi bấm Search (cần xem thêm) |
 | COR-262, 263, 264 (xoá dòng, search rate, calc code) | Ready for UAT | Chưa test được | Chỉ thao tác được ở chế độ sửa, cần lưu dữ liệu |
 | COR-274 Validity Date | Ready for UAT | Chưa test được | Issue không có mô tả; báo giá đang có Validity Date 2027-01-04 |
@@ -39,6 +39,12 @@ Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261.
 - AIR-2612-0007 có ETD 2026-12-02 sau ETA 2026-11-30, đã lưu được. Trùng COR-287 đang In Progress.
 
 **Đề xuất cho team (Claude không tự làm trên Jira):** reopen COR-245, COR-185, COR-261, COR-260. Bổ sung mô tả cho COR-274. Ghi comment kết quả test vào các issue Ready for UAT, vì lần chuyển trạng thái chiều nay không có comment nào.
+
+**Còn lại cho lần test tiếp theo (dừng chiều 05/12 theo Trinh):**
+
+- COR-285: tạo một báo giá Sea LCL với hàng có số lẻ (ví dụ 5482 KG và 20.8 CBM) rồi kiểm Qty của dòng W/M phải ra 20.8.
+- COR-282: cần một shipment mới có cả customs Export và Import để kiểm phí có chia đúng sang từng Service Job không.
+- COR-256, COR-262, COR-263, COR-264: test ở màn Create Order (tab Quotation Info, Costing) mà không lưu. Nếu cần lưu thì dùng Order AUTO_ riêng. Không dùng AUTCUSSGN-ORD_2612_0039 vì một luồng test khác đang dùng Order này (đã có 14 dòng buying và gắn Q-2612-0057).
 
 ## Lần 1: Tóm tắt
 
