@@ -40,6 +40,13 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 
 ## Quotation
 
+### BUG-APR-05 (Low): Thông báo kiểm tra Create Tariff không nhất quán
+
+- Bước: Create Tariff, Tariff Type Standard, có 1 rate line, không Condition, không Commodity → Submit; sau đó thêm Commodity "Hàng thường" → Submit.
+- Thực tế: lần 1 báo "With Standard tariff type, at least one condition or commodity is required"; lần 2 (đã có Commodity) báo "At least one condition required".
+- Mong đợi: một quy tắc duy nhất, thông báo đúng quy tắc.
+- Ghi chú: sau khi thêm Condition POL = VNSGN, Submit tạo task "Tao tariff" Pending b46e0240-6893-42b8-8d82-f3bff40280c1, nhưng không duyệt được vì BUG-APR-01 → Tariff kẹt Pending.
+
 ### BUG-QUO-01 (High): Suggest Rate thêm dòng cost thiếu Charge Code, Unit, sai số lượng
 
 - Bước: Q-2612-0062 có 2 dòng Equipment 1x20GP. Tab Costing → Suggest Rate → HUTIMEX Corporation (COST_2612_0014, Ocean Freight 20GP 800 USD) → Add to Buying Rate.
@@ -60,9 +67,18 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Mong đợi: Calculate luôn tính commission hiện có.
 - Ảnh hưởng: có thể chốt giá với margin sai, lọt qua bước duyệt.
 
+### BUG-QUO-04 (Low): Popup Record customer response không reset
+
+- Bước: Q-2612-0062 v1 ghi Request Adjustment (Reason Code PRICE_HIGH, Note). Sau khi đi lại luồng v2, Mark as Sent → Record Customer Response.
+- Thực tế: popup mở sẵn Request Adjustment, Reason Code và Note cũ.
+- Mong đợi: popup mở trống, mặc định Accept như lần đầu.
+- Ảnh hưởng: dễ ghi nhầm phản hồi khách.
+
 ### Cần BA xác nhận
 
 - Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
+- Version Quotation chỉ tạo khi Request Adjustment/Rework; Send to Customer và Mark as Sent không tạo version (testcase TC_QUO_010/011 đang kỳ vọng có).
+- Phản hồi khách chỉ có Accept / Request Adjustment / Reject; không có Recheck (TC_QUO_014).
 - Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
 
 ## Partner
