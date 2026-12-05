@@ -6,7 +6,7 @@ Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfx
 
 Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261..266, 268, 273, 274, 281, 200) từ Selected sang [SIT] Test Done rồi Ready for UAT. Các chuyển trạng thái này không có comment nào. Test trên TEST bằng tài khoản test1, chỉ xem và nhập thử, không lưu dữ liệu. Claude không cập nhật Jira.
 
-**Kết quả: 12 đạt, 1 đạt một phần (COR-277), 4 không đạt và nên reopen (COR-245, 185, 261, 260). COR-282, 285, 256, 262, 263, 264, 274 chưa test được; 6 issue cần dữ liệu mới chưa test lần này.**
+**Kết quả: 11 đạt, 1 đạt một phần (COR-277), 4 không đạt và nên reopen (COR-245, 185, 261, 260). COR-268 (chỉ mới kiểm một phần), 282, 285, 256, 262, 263, 264, 274 chưa test được; 6 issue cần dữ liệu mới chưa test lần này.**
 
 | Issue | Trạng thái Jira | Kết quả | Bằng chứng |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261.
 | COR-260 Quotation Builder tên phí | Ready for UAT | **Không đạt, nên reopen** | Cùng order: Quotation Builder chỉ có mã phí, Charge Name trống |
 | COR-266 Costing kho | Ready for UAT | Đạt | Costing có Warehouse/Facility/Storage/Calc/Unit |
 | COR-265 Costing hải quan | Ready for UAT | Đạt | Costing có Customs charge/Clearance/Declaration |
-| COR-268 Currency header | Ready for UAT | Đạt | Header Currency = USD khớp báo giá |
+| COR-268 Currency ở Order | Ready for UAT | Chưa kết luận | Mới thấy Currency = USD khớp báo giá; chưa đổi currency để kiểm 5 chỗ phải tính theo currency (cập nhật 05/12) |
 | COR-273, COR-281 Unit hàng | Ready for UAT | Đạt | Order Info cargo Unit = CTN |
 | COR-200 Target Margin | Ready for UAT | Đạt (xem) | Target Margin 20 khớp margin các dòng |
 | COR-278 Tự sinh Service Job | Ready for UAT | Đạt | Tạo shipment từ BC sinh CUS-2612-0011..0015, TRK-0009..0011, WHS-0008/0009; CUS-2612-0015 nối SHP_2612_0035 / BC_2612_0039 / Q-2612-0051 |
