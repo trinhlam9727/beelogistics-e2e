@@ -34,7 +34,7 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 | A2 Jira retest | [điền tên] | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
 | A3 Chuyển trạng thái | [điền tên] | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
 | A4 Chi phí và AR/AP | [điền tên] | 4 sample C00001193, C00001224, C00001240, C00001266; retest 16 lỗi; W/M, By CBM, Mark Billable | `chi-phi-ky-vong.md` (PR 3), sample trên máy Trinh | Số Job/AR/AP khớp DN hoặc có mã bug |
-| A5 Air và Split/Merge | [điền tên] | E2E Air import/export; Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
+| A5 Air và Split/Merge | [điền tên] | E2E Air import/export không cần dev (Cargo Acceptance trước khi Accept Inquiry; sân bay đích USIND thay USCMH vì TEST không có USCMH, số kỳ vọng không đổi); Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
 | Điều phối | Claude | Giao việc, gom báo cáo, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Tổng hợp 17:30 mỗi ngày; đề xuất 12:00 08/12 |
 
 Chủ nhật 06/12 là ngày dự phòng.
@@ -47,7 +47,7 @@ Chủ nhật 06/12 là ngày dự phòng.
 | 2 | Trả lời 4 câu về chuyển trạng thái | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
 | 3 | Đồng ý ghi đè 2 file `tests/status` trên máy Trinh | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
 | 4 | Duyệt kỳ vọng phân bổ 1.198,30 / 2.056,70 USD (PR 3) | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 6 |
-| 5 | Mở Inquiry Air (INQUIRY_NOT_READY), thêm sân bay USCMH | A0 + dev | 12:00 T7 05/12 | Bị chặn | Chặn việc 13 |
+| 5 | Mở đường Air không cần dev: Cargo Acceptance cho Inquiry Air rồi mới Accept (hết INQUIRY_NOT_READY); sân bay đích USIND thay USCMH | A5 | 12:00 T7 05/12 | Chưa bắt đầu | Thay cho nhờ dev (Trinh, 05/12). Tài khoản test thiếu quyền Cargo Acceptance thì báo Lead |
 | 6 | Sửa kỳ vọng phân bổ, chạy lại smoke LCL | A1 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 7 | Viết testcase Air và Split/Merge | A5 | 17:00 T7 05/12 | Chưa bắt đầu | |
 | 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
@@ -55,7 +55,7 @@ Chủ nhật 06/12 là ngày dự phòng.
 | 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
 | 11 | Retest 16 lỗi chi phí trên 4 sample | A4 | 17:00 T2 07/12 | Chưa bắt đầu | |
 | 12 | Smoke FCL và LCL trên build mới | A1 | 17:00 T2 07/12 | Chưa bắt đầu | |
-| 13 | Chạy E2E Air và Split/Merge | A5 | 17:00 T2 07/12 | Chưa bắt đầu | Air chờ việc 5 |
+| 13 | Chạy E2E Air và Split/Merge | A5 | 17:00 T2 07/12 | Chưa bắt đầu | Air làm sau việc 5 |
 | 14 | Code freeze, build release lên TEST | Dev | 18:00 T2 07/12 | Bị chặn | Chưa có dev xác nhận |
 | 15 | Bản tổng hợp tiến độ hằng ngày | Claude | 17:30 mỗi ngày | Đang làm | |
 | 16 | Smoke, retest P1 trên build cuối; đề xuất Go/No-Go | A1–A5, Claude | 12:00 T3 08/12 | Chưa bắt đầu | |
