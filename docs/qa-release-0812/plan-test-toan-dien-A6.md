@@ -90,7 +90,7 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 | 17 | Partner | Đã test có lỗi | A6 | 02/12: 6 lỗi; QC-18 |
 | 18 | Approval Management | Chưa test | A6 | |
 | 19 | Phân quyền theo vai | Đã test có lỗi | A6 | Thiếu mật khẩu operator02 |
-| 20 | Màn P2 | Chưa test | A6 | Chưa test lại từ 02/12 |
+| 20 | Màn P2 | Đã test có lỗi | A6 | Smoke 05/12 17:25: 11 màn mở được; 3 lỗi nhẹ, 1 nghi lỗi |
 | 21 | Màn P3 | Ngoài phạm vi | – | Để sau release |
 
 ## Lịch
@@ -114,6 +114,26 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 - Khoảng 70 case module P1 chưa có người chạy.
 - Tài khoản test thiếu quyền (sale01, operator01), thiếu mật khẩu operator02.
 - Đã chốt 05/12: Invoicing và Receipt trong release, giao A4. Vai mới: A7 Booking, A8 Freight/Shipment, A9 Sales/Partner/Approval; A6 giữ smoke P2 và ma trận phủ. Trinh chốt 05/12 17:17: Document Management thuộc release (P1, vai A10); phân mức P1/P2/P3 được duyệt. Câu hỏi còn: Sau Merge Consol Batch, batch gốc còn tồn tại không?
+
+## Kết quả smoke P2 (05/12 17:25, test1, chỉ đọc)
+
+11 màn P2 mở được, không lỗi 500, 403 hay Network Error; 3 lỗi nhẹ và 1 nghi lỗi, không chặn luồng. Lỗi 500 ở Inquiry Search lúc 13:40 không lặp lại.
+
+| Màn | Kết quả | Ghi chú |
+| --- | --- | --- |
+| Dashboard | Pass | Thẻ: Inquiry 59, Quotation 155, Shipment 92, Booking 123, Revenue 5,94T VND; chưa đối chiếu với màn đích |
+| Cost Search | Pass | Customs 1, Freight 3, Trucking 2, Warehousing 1 |
+| Manage Cost | Pass | |
+| Staff Search | Pass | 18 user |
+| Role Search | Minor | 16 role; tên role viết sai `ACCOUTING` / `Accouting` |
+| Approval Role Assignment | Minor | Tiêu đề, nhãn tiếng Việt trong giao diện English |
+| User Approver Assignment | Minor | Nhãn tiếng Việt (Gán, Gỡ, Lưu) |
+| Role Action Permission | Minor | Nhãn tiếng Việt; route sai chính tả `manage-role-based-scree-permissions` |
+| User Action Permission | Pass | |
+| Cargo Acceptance Rule Config | Pass | 5 rule, có rule AUTO_A5 cho Air |
+| Transaction Log | Nghi lỗi | Chỉ 1 bản ghi dù hôm nay có nhiều thao tác |
+
+Còn lại: đối chiếu số thẻ Dashboard, phân quyền theo vai (cần tài khoản đúng quyền).
 
 ## Phụ lục: 118 mục menu thực tế (test1, 13:40 05/12)
 
