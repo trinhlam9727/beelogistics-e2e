@@ -11,13 +11,13 @@ Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC. Consol + Job LCL:
 | BUG-A8-02 | Cao | Freight Job (Air) → Routing | Thêm chặng 3 báo "Điểm đi chặng 3 (FRCDG) phải trùng điểm đến chặng liền trước (DEFRA)" dù chặng 2 kết thúc ở FRCDG: không thêm được chặng 3 | AIR-2612-0009 | BR-JOB-04 |
 | BUG-A8-03 | Trung bình | Freight Job → Routing | Chặng cuối DEFRA→FRCDG trong khi POD = DEFRA, Save vẫn thành công, không kiểm tra chặng cuối khớp POD / Final Destination | AIR-2612-0009 | BR-JOB-04 |
 | BUG-A8-04 | Thấp | Freight Job | Service note lưu được nhưng không hiện ở header Job | SEA-2612-0042, AIR-2612-0009 | BR-JOB-08 |
-| BUG-A8-05 | Trung bình (BA xác nhận) | Shipment | Shipment không có cargo summary (GW/CBM) lấy từ các Job | SHP_2612_0036 | BR-SHP-02 |
+| ~~BUG-A8-05~~ | Rút lại (Trinh 05/12, BA xác nhận lại) | Shipment | Shipment không có cargo summary (GW/CBM) lấy từ các Job. **Trinh 05/12: Shipment không cần cargo summary**, chờ BA xác nhận | SHP_2612_0036 | BR-SHP-02 |
 | BUG-A8-06 | Cao | Shipment → Attach Job | Attach Job không hỏi đồng bộ / không đồng bộ dữ liệu, lưu ngay, Cancel không hoàn tác; cho gắn Job AIR làm Main thứ hai vào Shipment SEA | SHP_2612_0036, AIR-2612-0009 (đã detach) | BR-JOB-07 |
 | BUG-A8-07 | Trung bình | Consol | KPI "Number of freight jobs" = 0 dù Consol có 2 Job (trùng một phần BUG-SMOKE-09) | CSL_2612_0020, CSL_2612_0021 | |
 | BUG-A8-08 | Cao | Consol → Attach Carrier Booking | Popup cập nhật routing: chọn **Keep current** vẫn xóa Origin, Destination, ETD, ETA và các chặng của Consol, và ghi đè Vessel nhập tay (ONE HAMBURG → ONE OWL). Bảng so sánh luôn hiện cột Current value "—" dù Consol đang có VNSGN / GBSOU / ETD 09/12, và không có dòng Carrier name. **Apply changes** thì đúng (nhận ETD 2026-11-09, ETA 2026-12-08, POL/POD theo CB) | CSL_2612_0021, CBN_2611_0024 (đã detach) | BR-CSL-04 |
 | BUG-A8-09 | Cao | Consol → Attach Carrier Booking | Consol đã gắn CBN_2611_0024, chọn thêm CBN_2611_0023 vẫn vào popup cập nhật routing, không chặn, không yêu cầu Detach CB cũ (đã đóng popup, không gắn) | CSL_2612_0021 | BR-CBK-01 |
 | BUG-A8-10 | Trung bình | LCL Consol Batch | Batch nhận Order đang Draft (ORD_2612_0052 lúc Draft được gắn ngay khi Add). Popup Search Orders liệt kê cả Draft, Submitted, Cancelled và FCL; cột Last Updated hiện 1970-01-01. Order List của Batch giữ trạng thái DRAFT cũ sau khi Order đã Receive. Nút Save của Batch báo "Đã có lỗi xảy ra" (HTTP 400) dù Order đã gắn | BATCH_2612_0015, FASGARBHA-ORD_2612_0052 | BR-CSL-02 |
-| BUG-A8-11 | Cao (có thể chưa làm) | LCL Consol Batch → Split/Merge | Split và Merge Batch chạy được, nhưng Batch không có thao tác Cancel và không có trạng thái CANCELLED (chỉ OPEN / EXPIRED / CONVERTED). Merge để Batch nguồn rỗng vẫn ở OPEN. TC_CSL_022/023 Blocked | BATCH_2612_0015, BATCH_2612_0016 | BR-CSL-07 |
+| BUG-A8-11 | Cao (Trinh 05/12: Cancel Batch thuộc release 08/12) | LCL Consol Batch → Split/Merge | Split và Merge Batch chạy được, nhưng Batch không có thao tác Cancel và không có trạng thái CANCELLED (chỉ OPEN / EXPIRED / CONVERTED). Merge để Batch nguồn rỗng vẫn ở OPEN. TC_CSL_022/023 Blocked | BATCH_2612_0015, BATCH_2612_0016 | BR-CSL-07 |
 | BUG-A8-12 | Trung bình | Consol ↔ Freight Job | Sửa SEA-2612-0048 từ 5 lên 6 CBM: Cargo Summary của Consol thành 9 CBM, không có cảnh báo lệch | CSL_2612_0021 | BR-CSL-05 |
 | BUG-A8-13 | Thấp | Freight Job LCL | Job LCL có tab Consol (CSL_2612_0021) nhưng không có trường Consol mode và không có link Consol batch | SEA-2612-0047 | BR-JOB-05 |
 
@@ -34,5 +34,6 @@ Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC. Consol + Job LCL:
 
 ## Cần BA xác nhận
 - TC_CSL_001–003: Consol Schedule hiện không có ETD/ETA (chỉ lịch lặp + transit time), nên các TC theo ETD/ETA không áp dụng.
-- TC_JOB_002: Job không có cờ "hàng chỉ định".
-- BUG-A8-05: Shipment có cần cargo summary không.
+- TC_JOB_002: đã chốt (Trinh 05/12) Job không cần cờ "hàng chỉ định" → không áp dụng.
+- BUG-A8-05: Trinh 05/12 trả lời Shipment không cần cargo summary (còn dấu hỏi) → rút lại, BA xác nhận.
+- BUG-A8-11: Trinh 05/12 xác nhận Cancel Consol Batch thuộc release 08/12.

@@ -5,12 +5,12 @@ Cập nhật: 05/12/2026 17:45 (giờ VN), đã thêm phần Consol (TC_CSL, TC_
 | TC | Kết quả | Ghi chú / bằng chứng |
 |---|---|---|
 | TC_SHP_001 | Pass | Form Create Shipment không có Direction. (Thẻ danh sách Shipment vẫn hiện "Export" lấy từ Job.) |
-| TC_SHP_002 | Fail | Shipment SHP_2612_0036 không có trường cargo nào (GW/CBM) → không thể hiển thị cargo lấy từ Job. BUG-A8-05 |
+| TC_SHP_002 | Không áp dụng | Shipment không có cargo summary; Trinh 05/12: không cần (BA xác nhận lại). BUG-A8-05 rút lại |
 | TC_SHP_003 | Pass | SHP_2612_0036: Est AR 142,594,041 = Σ 11 dòng AR của 4 Job; Est AP 118,828,368; GP 23,765,673; Margin 16.67% |
 | TC_SHP_004 | Chưa chạy | Cần Shipment có cảng chuyển tải. Ghi nhận: milestone xếp lẫn event Customs/Warehouse trước "Booking confirmed" |
 | TC_SHP_005 | Chưa chạy | Cần Shipment AUTO_A8 riêng để nhập ATD |
 | TC_JOB_001 | Pass | Edit: Shipment No/BC No/Quotation read-only, ETD sửa được |
-| TC_JOB_002 | Blocked | Không có cờ "hàng chỉ định" trên Job (chỉ có nhãn "For Nominated" ở Nominating Agent) – hỏi BA |
+| TC_JOB_002 | Không áp dụng | Trinh 05/12: Job không cần cờ "hàng chỉ định" |
 | TC_JOB_003 | Pass | SEA-2612-0042 lưu được khi Nominating Agent trống, HBL agent có |
 | TC_JOB_004 | Pass | Save báo "This field is required" ở HBL/HAWB Agent. Ghi nhận: Job tự sinh từ BC và màn Create Job không bắt parties, nhưng Edit thì bắt → Job sinh ra không lưu lại được nếu chưa nhập parties |
 | TC_JOB_005 | Fail (nhẹ) | Shipping Line/Airline chọn từ master (Vietnam Airlines) nhưng không hiện mã carrier |
@@ -61,14 +61,14 @@ Cập nhật: 05/12/2026 17:45 (giờ VN), đã thêm phần Consol (TC_CSL, TC_
 - BUG-A8-02 (High): Thêm chặng 3 cho Job Air báo "Điểm đi chặng 3 (FRCDG) phải trùng điểm đến chặng liền trước (DEFRA)" dù chặng 2 kết thúc ở FRCDG.
 - BUG-A8-03 (Medium): Không kiểm tra chặng cuối khớp POD/Final Destination (BR-JOB-04).
 - BUG-A8-04 (Low): Service note không hiển thị ở header Job (BR-JOB-08).
-- BUG-A8-05 (Medium, cần BA xác nhận): Shipment không có cargo summary (BR-SHP-02).
+- ~~BUG-A8-05~~ rút lại: Trinh 05/12 Shipment không cần cargo summary (BA xác nhận lại).
 - BUG-A8-06 (High): Attach Job không hỏi đồng bộ (BR-JOB-07), không hoàn tác bằng Cancel, cho 2 Job Main khác mode.
 - BUG-A8-01 (bổ sung): tái hiện trên dữ liệu sạch CSL_2612_0021: tab Freight Job/House Shipments hiện 5.000 kg/30 CBM và 16.000 kg/100 CBM thay vì 500/3 và 800/5; tab Cargo Summary đúng. Phần lưới Consol trùng BUG-SMOKE-09, phần thẻ danh sách Freight Job là mới.
 - BUG-A8-07 (Medium, trùng BUG-SMOKE-09): KPI "Number of freight jobs" của Consol = 0 dù có 2 Job (CSL_2612_0020, CSL_2612_0021).
 - BUG-A8-08 (High): Gắn Carrier Booking vào Consol: chọn Keep current vẫn xóa POL/POD/ETD/ETA và chặng của Consol, ghi đè Vessel nhập tay; bảng so sánh luôn hiện Current value "—", thiếu Carrier name (BR-CSL-04).
 - BUG-A8-09 (High): Consol đã có Carrier Booking vẫn cho gắn CB thứ hai, không yêu cầu Detach (BR-CBK-01).
 - BUG-A8-10 (Medium): Consol Batch nhận Order Draft (ORD_2612_0052 lúc Draft); popup Search Orders liệt kê cả Draft, Submitted, Cancelled và FCL; Order List của Batch giữ trạng thái DRAFT cũ sau khi Order đã Receive; nút Save của Batch báo "Đã có lỗi xảy ra" (HTTP 400) dù order đã được gắn ngay khi Add.
-- BUG-A8-11 (High, có thể là tính năng chưa làm): Consol Batch không có thao tác Cancel, không có trạng thái CANCELLED → không kiểm được BR-CSL-07.
+- BUG-A8-11 (High, Trinh 05/12: Cancel Batch thuộc release 08/12): Consol Batch không có thao tác Cancel, không có trạng thái CANCELLED → không kiểm được BR-CSL-07.
 - BUG-A8-12 (Medium): Không có cảnh báo lệch cargo giữa Consol và tổng Job (BR-CSL-05).
 - BUG-A8-13 (Low): Job LCL không có trường Consol mode và link Consol batch (BR-JOB-05).
 
