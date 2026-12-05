@@ -148,6 +148,9 @@ test.describe('Shipment và Job do hệ thống cập nhật theo milestone', { 
     expect.soft(job.current_milestone, 'BUG-STS-02: Current milestone của Job kẹt ở MS_EXECUTING').toBe('MS_DELIVERED');
     expect.soft(job.job_status, 'BUG-STS-02: Job vẫn NEW sau khi giao hàng').not.toBe('NEW');
     expect.soft(shp.current_stage, 'BUG-STS-02: Shipment vẫn ở stage CREATED sau khi hoàn thành mọi milestone').not.toBe('CREATED');
+
+    // Dọn: trả các event chính về NEW (ngày còn giữ do BUG-STS-06)
+    for (const e of (await api.events(SHP.id)).filter((x) => x.is_primary === 'Y')) await api.updateEvent(SHP.id, SHP.code, e, 'NEW', null);
   });
 
   test('ST-JOB-01..03 Job có thao tác Close, Reopen, Cancel (BR vòng đời Job)', async ({ as }) => {
@@ -205,6 +208,7 @@ test.describe('Consol (Draft → Lock → Close)', { tag: ['@status', '@consol']
     }
     expect((await api.consol(CONSOL)).status).toBe('LOCKED');
     const marker = `AUTO_LOCK_${Date.now()}`;
+    const before = (await api.consol(CONSOL)).transport_ref;
     const field = page.getByRole('textbox', { name: 'Vessel/Voyage No' });
     const editable = await field.isEditable();
     if (editable) {
@@ -213,6 +217,14 @@ test.describe('Consol (Draft → Lock → Close)', { tag: ['@status', '@consol']
       await page.waitForTimeout(2_000);
     }
     const saved = (await api.consol(CONSOL)).transport_ref;
+    // Dọn: nếu app lưu được marker (BUG-STS-07) thì trả Vessel/Voyage cũ, rồi Unlock về DRAFT
+    if (saved === marker) {
+      await page.reload();
+      await field.fill(before ?? '');
+      await page.getByRole('button', { name: 'Update Consol' }).click();
+      await page.waitForTimeout(2_000);
+    }
+    await api.post('action-process/consol/general/unlock', { consol_code: CONSOL });
     expect.soft(editable, 'BUG-STS-07: Consol LOCKED vẫn mở form Edit cho sửa').toBe(false);
     expect(saved, 'BUG-STS-07: Consol LOCKED vẫn lưu được thay đổi').not.toBe(marker);
   });
