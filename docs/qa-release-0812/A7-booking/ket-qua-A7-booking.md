@@ -82,3 +82,11 @@ Trạng thái: Pass / Fail / Blocked / Not run / Covered A5.
 
 - 36 case: 18 Pass (một số có ghi chú), 1 Fail nhẹ BC, 4 Fail Carrier Booking, 5 Blocked (thiếu tài khoản), 8 Covered A5.
 - Bug và câu hỏi: `docs/bugs/2026-12-05-A7-booking.md`.
+
+## Việc còn lại (dừng 05/12 17:25 theo Trinh, chạy tiếp 06/12)
+
+- TC_ORD_002, 004, 005: cần user role Operator thứ 2 trên TEST. Có user thì chạy lại.
+- TC_ORD_015, 016: cần tài khoản Customer portal của khách.
+- Chờ BA trả lời Q-A7-01, Q-A7-02, Q-A7-03 (xem `docs/bugs/2026-12-05-A7-booking.md`).
+- Retest BUG-A7-04, 05, 06 (Carrier Booking) khi dev sửa.
+- Dữ liệu còn trên TEST: ORD_2612_0049 (có Shipment SHP_2612_0041), CBN_2612_0004 (Pending).
