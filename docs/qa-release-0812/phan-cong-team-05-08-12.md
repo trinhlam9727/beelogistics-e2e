@@ -30,20 +30,20 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 | Vai | Member | Phạm vi | Đầu vào | Tiêu chí xong |
 | --- | --- | --- | --- | --- |
 | A0 Lead | Trinh | Trả lời blocker, triage, cập nhật Jira, quyết Go/No-Go | Báo cáo 17:30 | Go/No-Go 14:00 08/12 |
-| A1 Smoke và Automation | [điền tên] | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
-| A2 Jira retest | [điền tên] | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
-| A3 Chuyển trạng thái | [điền tên] | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
-| A4 Chi phí và AR/AP | [điền tên] | 4 sample C00001193, C00001224, C00001240, C00001266; retest 16 lỗi; W/M, By CBM, Mark Billable | `chi-phi-ky-vong.md` (PR 3), sample trên máy Trinh | Số Job/AR/AP khớp DN hoặc có mã bug |
-| A5 Air và Split/Merge | [điền tên] | E2E Air import/export không cần dev (Cargo Acceptance trước khi Accept Inquiry; sân bay đích USIND thay USCMH vì TEST không có USCMH, số kỳ vọng không đổi); Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
+| A1 Smoke và Automation | Agent Claude (thread mới) | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
+| A2 Jira retest | Agent Claude (thread Kiểm tra lỗi đã raise và fix trên Jira) | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
+| A3 Chuyển trạng thái | Agent Claude (thread Kiểm tra chuyển trạng thái) | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
+| A4 Chi phí và AR/AP | Agent Claude (thread Kiểm tra lại tính đúng của chi phí) | 4 sample C00001193, C00001224, C00001240, C00001266; retest 16 lỗi; W/M, By CBM, Mark Billable | `chi-phi-ky-vong.md` (PR 3), sample trên máy Trinh | Số Job/AR/AP khớp DN hoặc có mã bug |
+| A5 Air và Split/Merge | Agent Claude (thread mới) | E2E Air import/export không cần dev (Cargo Acceptance trước khi Accept Inquiry; sân bay đích USIND thay USCMH vì TEST không có USCMH, số kỳ vọng không đổi); Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
 | Điều phối | Claude | Giao việc, gom báo cáo, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Tổng hợp 17:30 mỗi ngày; đề xuất 12:00 08/12 |
 
-Chủ nhật 06/12 là ngày dự phòng.
+Mỗi vai do một agent Claude phụ trách (Trinh giao 05/12, không có member riêng); Trinh là Lead. Chủ nhật 06/12 là ngày dự phòng.
 
 ## Bảng theo dõi tiến độ
 
 | # | Việc | Vai | Hạn | Trạng thái 05/12 | Ghi chú |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Điền tên member cho A1–A5 | A0 | 10:00 T7 05/12 | Chưa bắt đầu | |
+| 1 | Giao người cho A1–A5: mỗi vai một agent Claude | A0 | 10:00 T7 05/12 | Xong | Trinh giao 05/12: không có member riêng |
 | 2 | Trả lời 4 câu về chuyển trạng thái | A0 | 12:00 T7 05/12 | Xong | Claude chốt theo ủy quyền của Trinh 05/12, đã ghi nhật ký |
 | 3 | Đồng ý ghi đè 2 file `tests/status` trên máy Trinh | A0 | 12:00 T7 05/12 | Xong | Đã đồng ý 05/12; chờ máy Trinh chạy lại |
 | 4 | Duyệt kỳ vọng phân bổ 1.198,30 / 2.056,70 USD (PR 3) | A0 | 12:00 T7 05/12 | Xong | Đã chốt 05/12; PR 3 chờ merge |
