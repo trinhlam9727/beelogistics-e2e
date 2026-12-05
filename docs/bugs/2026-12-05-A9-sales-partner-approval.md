@@ -1,0 +1,74 @@
+# A9: lỗi Sales (Quotation), Partner, Approval Management (05/12)
+
+| Mục | Nội dung |
+|---|---|
+| Ngày | 2026-12-05, 16:05–16:25 (giờ VN) |
+| Môi trường | TEST `https://oxenone-admin.alfinac.com/`, tài khoản test1 (ADMIN) |
+| Người test | Claude (vai A9) |
+| Dữ liệu | Partner `SAINEWSGN` (Saigon Newport AUTO A9), Quotation `Q-2612-0062` (SEA FCL VNSGN → GBSOU, 2x20GP, remark AUTO_A9_QUO 20261205) |
+| Phiếu chạy | `docs/qa-release-0812/testcases/TC-A9-Sales-Partner-Approval.md` |
+
+TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã chạy ổn, không phải lỗi môi trường.
+
+## Approval Management (`/task-management`)
+
+### BUG-APR-01 (High): Task Detail không có nút Approve/Reject
+
+- Bước: mở Approval Management, chọn yêu cầu Pending Approval, bấm View Detail.
+- Thực tế: Task `4644b1be-8891-4213-9952-6ec01e1ee1a0` (Tao tariff, Pending, operator01) và `08967bd6-e727-4374-a4d5-8308409c59c3` (Cap nhat thong tin Job Charges, Pending, test1) không có nút nào trong vùng chính.
+- Mong đợi: người duyệt Approve/Reject được ngay trên Task Detail.
+- Ảnh hưởng: 7 yêu cầu Pending không xử lý được từ màn này.
+
+### BUG-APR-02 (Medium): Task Detail loại Tariff hiện JSON thô
+
+- Thực tế: `/task-management/task-detail/4644b1be-…` hiển thị khối JSON (`ignoreWarning`, `tariff.tariffCode`, `conditions[].rules`…).
+- Mong đợi: form đọc được (mã, tên, hiệu lực, điều kiện).
+
+### BUG-APR-03 (Medium): Task Detail loại Job Charges hiện thông báo của Shipment
+
+- Thực tế: `/task-management/task-detail/08967bd6-…` chỉ có "No revenue information yet. Please save the Shipment before entering selling charges."
+- Mong đợi: hiện dòng phí cần duyệt, số Job/Shipment, người yêu cầu.
+
+### BUG-APR-04 (Low): Phân trang và ngày hiển thị sai
+
+- Footer luôn ghi "Showing 0 to 0 of 0 results" dù lưới có 10/24 dòng; nút trang sau bị khóa.
+- Request Date hiện chuỗi ISO `2026-11-30T17:00:00.000+00:00` (giờ UTC, lệch 1 ngày so với giờ VN).
+
+### Ghi nhận (không phải lỗi, đã báo Lead)
+
+- Yêu cầu duyệt margin Quotation không xuất hiện trong Approval Management; duyệt ngay trên màn Quotation. Lead chọn test Approval theo màn thật (05/12 16:10).
+
+## Quotation
+
+### BUG-QUO-01 (High): Suggest Rate thêm dòng cost thiếu Charge Code, Unit, sai số lượng
+
+- Bước: Q-2612-0062 có 2 dòng Equipment 1x20GP. Tab Costing → Suggest Rate → HUTIMEX Corporation (COST_2612_0014, Ocean Freight 20GP 800 USD) → Add to Buying Rate.
+- Thực tế: dòng mới Charge Code trống, Unit trống, Qty = 1, Amount 800 USD.
+- Mong đợi: Charge Code từ biểu giá, Unit 20GP, Qty = 2 theo Equipment → 1.600 USD.
+- Ảnh hưởng: cost thiếu một nửa, margin bị thổi phồng.
+
+### BUG-QUO-02 (High): Xóa được dòng giá bán kế thừa từ Costing
+
+- Bước: Quotation ở PRICING_PREPARE, tab Pricing Prepare, dòng Seafreight kế thừa (Cost Rate 990). Bấm icon xóa → Confirm.
+- Thực tế: dòng bị xóa và tự lưu ngay (Saved 16:18), tải lại vẫn mất; dòng thêm lại không còn Cost Rate. Sau đó Calculate hiện Selling 0 nhưng Profit +1.980 USD, Margin -100%.
+- Mong đợi (BR-QUO-02): dòng kế thừa không xóa được; Profit khi Selling 0 phải là −1.980.
+
+### BUG-QUO-03 (Medium): Thêm Commission rồi Calculate không tính lại Margin
+
+- Bước: Deduction Adjustment → Add → Employee sale01, Fixed, 100 USD → Calculate (2 lần).
+- Thực tế: Total Commission 100 nhưng thẻ Deduction Adj 0, Commission Summary 0, Margin giữ 34,3%. Chỉ khi sửa một giá bán rồi Calculate thì mới trừ (Net 179,20, Margin 9,1%).
+- Mong đợi: Calculate luôn tính commission hiện có.
+- Ảnh hưởng: có thể chốt giá với margin sai, lọt qua bước duyệt.
+
+### Cần BA xác nhận
+
+- Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
+- Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
+
+## Partner
+
+### BUG-PAR-01 (Medium): Kiểm trùng tên Partner khớp theo từ chung
+
+- Bước: Create Partner, nhập tên rồi rời ô.
+- Thực tế: "SANME Company Limited" → popup khớp DANASGN (DA NA VI SERVICE AND TRADING COMPANY LIMITED) 91%, PACINTHPH 77%, SHASAFSHA 72%. "Saigon Newport AUTO A9" → khớp HANHOASGN (Tân Sơn Nhất TCS) 71%. Tiêu đề popup "Duplicate Lead Detected" trên màn Partner.
+- Mong đợi (BR-PAR-01): chỉ cảnh báo khi tên thật sự gần giống; bỏ các từ chung (Company, Limited, Co., Ltd.) khi so; tiêu đề ghi Partner.
