@@ -29,7 +29,7 @@ Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS �
 
 | Vai | Member | Phạm vi | Đầu vào | Tiêu chí xong |
 | --- | --- | --- | --- | --- |
-| A0 Lead | Trinh | Trả lời blocker, triage, cập nhật Jira, quyết Go/No-Go | Báo cáo 17:30 | Go/No-Go 14:00 08/12 |
+| A0 Lead | Trinh | Trả lời blocker, triage, cập nhật Jira, quyết Go/No-Go | Báo cáo khi mỗi việc xong | Go/No-Go 14:00 08/12 |
 | A1 Smoke và Automation | Agent Claude (thread Chạy smoke và automation) | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
 | A2 Jira retest | Agent Claude (thread Kiểm tra lỗi đã raise và fix trên Jira) | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
 | A3 Chuyển trạng thái | Agent Claude (thread Kiểm tra chuyển trạng thái) | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
