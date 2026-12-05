@@ -22,7 +22,8 @@ Kết quả: Pass / Fail (mã bug) / Blocked (lý do) / Chưa chạy.
 | TC_QUO_011 | Mark as sent không tạo version (Trinh chốt 05/12) | Pass | Mark as Sent → NEGOTIATION, vẫn Version 1. Panel Versions: "A new version is created on Request Adjustment or Rework" |
 | TC_QUO_012 | Accept cho tạo Order | Pass | Record Customer Response = Accept → ACCEPTED, nút Create Order mở form Order điền sẵn Quotation Q-2612-0062, Grand total 2,659.20 USD, khách SAINEWSGN. Không lưu Order |
 | TC_QUO_013 | Need adjustment không tạo Order | Pass | Request Adjustment (Reason Code + Note) → Version 2, về DRAFT, Editable, không có Create Order; Version 1 Archived |
-| TC_QUO_014 | Recheck không tạo Order | Không áp dụng | App chỉ có 3 phản hồi: Accept / Request Adjustment / Reject, không có Recheck. Cần BA xác nhận bỏ case hoặc map sang Reject |
+| TC_QUO_014 | Recheck không tạo Order | Không áp dụng | Trinh chốt 05/12: Recheck đã bỏ khỏi thiết kế. App có Accept / Request Adjustment / Reject |
+| TC_QUO_015 | Requote (Edit/Rework Pricing) tạo version mới (Trinh chốt 05/12) | Chưa chạy | Dùng Q-2612-0066 sau bước Reject/duyệt lại |
 | TC_PAR_001 | Cảnh báo trùng tên Partner | Pass (có nghi lỗi BUG-PAR-01) | Rời ô tên hiện popup 'Duplicate Lead Detected' có link ID (View) và Continues. Nhưng so trùng theo từ chung: 'SANME Company Limited' khớp DANASGN 91%; 'Saigon Newport AUTO A9' khớp TCS 71%. Tiêu đề ghi Lead trên màn Partner |
 | TC_PAR_002 | Partner code tự sinh | Pass | Tên 'Saigon Newport AUTO A9', City HCM → Partner Code SAINEWSGN |
 | TC_PAR_003 | Lưu khi trống Tax code, State, Zip | Pass | Trống Tax code, State, Zip vẫn lưu (Create general info success). Lưu ý: Partner Roles bắt buộc |
@@ -37,7 +38,7 @@ Phạm vi: Approval Management (`/task-management`) gồm yêu cầu Tariff, Com
 | TC_APR_002 | Workflow | Quotation margin dưới 15% phải gửi duyệt | Selling để margin < 15%, Calculate | Hiện "Approval required", Send to Quoting khóa, Submit for Approval mở | P1 | Pass (Q-2612-0062, 9.1%) |
 | TC_APR_003 | Boundary | Margin ≥ 15% không cần duyệt | Margin 34.3%, Calculate | Submit for Approval khóa, Send to Quoting mở | P1 | Pass (lần 2 trên v2: margin 29.3%, đi thẳng QUOTING không cần duyệt) |
 | TC_APR_004 | Workflow | Approve margin Quotation | Người duyệt mở Quotation Pending, Approve | Approval Status Approved, Send to Quoting mở | P1 | Pass (Trinh duyệt Q-2612-0062 → Approved, QUOTING) |
-| TC_APR_005 | Workflow | Reject margin có lý do, Sales sửa lại | Reject kèm lý do; Sales sửa giá, gửi lại | Rejected kèm lý do; mở lại Pricing Prepare | P1 | Chưa chạy (cần một Quotation margin < 15% để Trinh Reject) |
+| TC_APR_005 | Workflow | Reject margin có lý do, Sales sửa lại | Reject kèm lý do; Sales sửa giá, gửi lại | Rejected kèm lý do; mở lại Pricing Prepare | P1 | Chờ Trinh Reject Q-2612-0066 (margin 10%, gửi duyệt 05/12 16:57) |
 | TC_APR_008 | Business | Quotation Pending khóa sửa giá | Mở Quotation Pending | Read-only, Save khóa | P1 | Pass |
 | TC_APR_016 | Permission | Người gửi không tự duyệt Quotation của mình | test1 gửi duyệt rồi mở lại | Approve/Reject khóa với người gửi | P1 | Pass (test1) |
 | TC_APR_020 | Workflow | Tạo Tariff sinh yêu cầu duyệt | Tạo Tariff mới (AUTO_A9), Submit for Approval | Có dòng "Tao tariff" Pending trong Approval Management | P1 | Pass (AUTO_A9_TRF01 → task b46e0240-6893-42b8-8d82-f3bff40280c1 "Tao tariff" Pending; nhưng không duyệt được do BUG-APR-01) |
@@ -70,4 +71,5 @@ Ghi chú Quotation: Minimum Margin trên TEST = 15%. Profit tính trên giá bá
 | BUG-APR-04 | Low | Phân trang ghi "Showing 0 to 0 of 0 results" khi lưới có 10/24 dòng; Request Date hiện chuỗi ISO thô 2026-11-30T17:00:00.000+00:00 (lệch ngày so với giờ VN) | Màn Approval Management |
 | BUG-QUO-04 | Low | Popup Record customer response giữ lại giá trị lần trước (Request Adjustment, Reason Code, Note) khi mở lại → dễ ghi nhầm phản hồi | Q-2612-0062 v2 |
 | BUG-APR-05 | Low | Create Tariff (Standard) báo lỗi không nhất quán: lần 1 "at least one condition or commodity is required", thêm Commodity rồi lại báo "At least one condition required" | AUTO_A9_TRF01 |
+| BUG-QUO-05 | Low | Sau Send to Pricing, tab Pricing Prepare hiện Total Buying Cost 0 và không có dòng Selling; phải tải lại trang mới thấy dòng kế thừa | Q-2612-0066 |
 

@@ -74,11 +74,17 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Mong đợi: popup mở trống, mặc định Accept như lần đầu.
 - Ảnh hưởng: dễ ghi nhầm phản hồi khách.
 
+### BUG-QUO-05 (Low): Pricing Prepare không tải dữ liệu ngay sau Send to Pricing
+
+- Bước: Q-2612-0066, Costing 1 dòng 1.000 USD → Validate Costing → Send to Pricing → Confirm.
+- Thực tế: tab Pricing Prepare hiện Total Buying Cost 0,00 và bảng Selling trống; tải lại trang thì có 1.000 USD và dòng Seafreight kế thừa.
+- Mong đợi: hiện ngay dữ liệu kế thừa, không cần tải lại.
+
 ### Cần BA xác nhận
 
 - Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
 - Đã chốt (Trinh 05/12): version Quotation chỉ tạo khi Request Adjustment; Send to Customer và Mark as Sent không tạo version. Không phải lỗi.
-- Phản hồi khách chỉ có Accept / Request Adjustment / Reject; không có Recheck (TC_QUO_014).
+- Đã chốt (Trinh 05/12): Recheck bỏ khỏi thiết kế; phản hồi khách chỉ có Accept / Request Adjustment / Reject.
 - Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
 
 ## Partner
