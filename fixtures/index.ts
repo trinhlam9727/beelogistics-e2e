@@ -41,11 +41,40 @@ async function openAs(browser: Browser, role: Role): Promise<Page> {
   // Luôn đăng nhập mới: phiên lưu sẵn có thể còn vào được Dashboard nhưng token gọi API đã hết hạn
   // (thấy 04/12: màn đứng ở vòng tải). Phiên mới được lưu lại vào .auth/ cho lần chạy sau.
   // Đăng nhập TEST có lúc đứng ở màn Login không báo gì (thấy 04/12 với sale01): thử lại một lần.
+  let page: Page;
   try {
-    return await login(browser, role, authFile(role));
+    page = await login(browser, role, authFile(role));
   } catch {
-    return login(browser, role, authFile(role));
+    page = await login(browser, role, authFile(role));
   }
+  recordApi(page, role);
+  return page;
+}
+
+/**
+ * RECORD_API_DIR=<thư mục>: lưu request/response JSON của các API nghiệp vụ (sau đăng nhập, không lưu header/token)
+ * để kiểm số liệu (vd kiểm chi phí). Bỏ qua mọi URL login/auth/token.
+ */
+let apiSeq = 0;
+function recordApi(page: Page, role: Role) {
+  const dir = process.env.RECORD_API_DIR;
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  page.on('response', async (r) => {
+    try {
+      const url = new URL(r.url());
+      if (r.request().method() !== 'POST' || /login|logout|token|auth|iam/i.test(url.pathname)) return;
+      if (!/(action-process|\/list|\/detail|preview|search)/.test(url.pathname)) return;
+      const ct = r.headers()['content-type'] ?? '';
+      if (!ct.includes('json')) return;
+      const body = await r.json().catch(() => undefined);
+      let req: unknown = r.request().postData();
+      try { req = JSON.parse(String(req)); } catch { /* giữ chuỗi */ }
+      const n = String(++apiSeq).padStart(4, '0');
+      const name = url.pathname.replace(/^.*action-process\//, '').replace(/^\/+/, '').replace(/[^\w-]+/g, '_').slice(-80);
+      fs.writeFileSync(path.join(dir, `${n}-${role}-${name}.json`), JSON.stringify({ t: new Date().toISOString(), role, url: url.pathname, status: r.status(), request: req, response: body }, null, 1));
+    } catch { /* trang đã đóng */ }
+  });
 }
 
 /** Đăng nhập như tests/setup/*.setup.ts (chọn English trước). Mật khẩu chỉ lấy từ biến môi trường, không ghi log */
