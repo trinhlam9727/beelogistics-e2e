@@ -86,11 +86,18 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Thực tế: báo lỗi "Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trang."; tải lại thì làm tiếp được.
 - Mong đợi: màn tự lấy bản mới sau thao tác của chính người dùng.
 
+### BUG-QUO-07 (High): Khách Reject không cho Requote, báo giá đóng LOST
+
+- Quy tắc (Trinh 05/12): khi khách báo Reject, user ghi nhận trên quotation đã gửi thì mới có Requote, Requote tạo version mới.
+- Bước: Q-2612-0066 (QUOTING → Mark as Sent → NEGOTIATION) → Record Customer Response = Reject, Reason Code PRICE_HIGH, Note → Confirm.
+- Thực tế: chuyển thẳng CLOSED/LOST, Read-only; không có nút Requote hay Rework Pricing (cả tab Quotation Builder); Versions chỉ có Version 1.
+- Mong đợi: sau khi ghi nhận khách Reject có nút Requote, bấm tạo Version 2 để làm lại giá.
+- Ghi chú: code app có nút "Rework Pricing" (API builder/rework) nhưng chỉ hiện khi backend trả can_rework = Y; chưa thấy ở trạng thái nào.
+
 ### Cần BA xác nhận
 
 - Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
 - Đã chốt (Trinh 05/12): version Quotation chỉ tạo khi Request Adjustment; Send to Customer và Mark as Sent không tạo version. Không phải lỗi.
-- Requote: Trinh chốt Requote tạo version mới. Trên TEST, Edit Pricing (QUOTING) không tạo version; nút Rework Pricing không thấy ở QUOTING/NEGOTIATION/ACCEPTED/LOST. Cần xác nhận Requote là nút nào.
 - Lý do Reject margin chỉ lưu trong Audit Trail, không hiện cho Sales trên màn Quotation.
 - Đã chốt (Trinh 05/12): Recheck bỏ khỏi thiết kế; phản hồi khách chỉ có Accept / Request Adjustment / Reject.
 - Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
