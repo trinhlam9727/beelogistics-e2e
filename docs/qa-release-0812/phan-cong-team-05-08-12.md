@@ -1,0 +1,73 @@
+# Phân công test 05–08/12: mỗi member một agent
+
+Bản Markdown của tab "Phân công team 05–08/12" trong tài liệu [FMS – Quy trình QA/QC và kế hoạch test release 08/12](https://claude.ai/artifact/A6vqAbgQB49e16zacLCNGe) (nguồn chính). Cập nhật 05/12/2026.
+
+Đến 17:00 thứ Hai 07/12, 5 vai test (A1–A5) phải có đủ kết quả để Trinh quyết Go/No-Go lúc 14:00 thứ Ba 08/12. Với kết quả 04/12, release đang nghiêng No-Go. Claude điều phối: giao việc, gom báo cáo 12:00 và 17:00, giữ bảng theo dõi và nhật ký quyết định.
+
+## Tình hình đầu vào (kết quả 04/12)
+
+| Mảng | Kết quả 04/12 | Nguồn |
+| --- | --- | --- |
+| Smoke FCL | Chạy hết chuỗi, đạt | repo `tests/smoke` |
+| Smoke LCL | Đỏ: BUG-11 W/M nhân 1.000, BUG-15 phân bổ By CBM thực ra theo KG | `docs/bugs/2026-12-04-smoke-e2e.md` |
+| Chuyển trạng thái | 13/28 lỗi, BUG-STS-01..09 | PR 2 |
+| Chi phí | 7 lỗi cũ còn nguyên, 9 lỗi mới NEW-COST-01..09; Air export C00001266 chưa kiểm được | PR 3 |
+| Jira retest | 12 đạt; đề xuất reopen COR-245, 185, 261, 260; 9 bug chưa test được khi chỉ có quyền đọc | PR 1 |
+| Air, Split/Merge | Chưa phủ | – |
+| API | Tạm gác theo quyết định 04/12 | – |
+
+## Cách vận hành
+
+1. **Nhận việc**: member và agent Claude của vai nhận việc từ bảng theo dõi. Đổi hạn hay phạm vi thì Claude ghi vào nhật ký quyết định.
+2. **Chạy**: agent chạy trên máy Trinh qua Remote Control (cloud không vào được TEST), dữ liệu tiền tố `AUTO_`. Member chạy tay phần agent không làm được và xác nhận kết quả agent báo.
+3. **Ghi kết quả**: Pass, Fail, Blocked, Not run. Fail và Blocked phải có mã bug và ảnh hoặc video.
+4. **Báo cáo 12:00 và 17:00** theo mẫu cuối file. 17:30 Claude gửi Trinh bản tổng hợp.
+5. **Lỗi mới**: ghi vào `docs/bugs`, báo Lead. Trinh và team cập nhật Jira; Claude không cập nhật Jira.
+6. **Bị chặn quá 2 giờ**: báo ngay; Claude đưa vào mục Blocker.
+
+## Phân công
+
+| Vai | Member | Phạm vi | Đầu vào | Tiêu chí xong |
+| --- | --- | --- | --- | --- |
+| A0 Lead | Trinh | Trả lời blocker, triage, cập nhật Jira, quyết Go/No-Go | Báo cáo 17:30 | Go/No-Go 14:00 08/12 |
+| A1 Smoke và Automation | [điền tên] | Chạy lại smoke FCL, LCL mỗi build; sửa kỳ vọng phân bổ sau khi duyệt PR 3; giữ CI typecheck xanh | `tests/smoke`, `docs/bugs/2026-12-04-smoke-e2e.md` | Hai smoke chạy hết chuỗi trên build cuối; mỗi bước đỏ có mã bug |
+| A2 Jira retest | [điền tên] | Retest bug Ready for Testing; chốt 4 bug đề xuất reopen; test 9 bug cần quyền ghi | Rà soát bug Jira, board COR | Mỗi bug P1 có kết quả retest; danh sách reopen gửi Lead |
+| A3 Chuyển trạng thái | [điền tên] | Task/Event, Job, Shipment, Consol; retest BUG-STS-01..09 | `ma-tran-chuyen-trang-thai.md`, `tests/status` (PR 2) | 28/28 có kết quả; 13 case lỗi đã retest |
+| A4 Chi phí và AR/AP | [điền tên] | 4 sample C00001193, C00001224, C00001240, C00001266; retest 16 lỗi; W/M, By CBM, Mark Billable | `chi-phi-ky-vong.md` (PR 3), sample trên máy Trinh | Số Job/AR/AP khớp DN hoặc có mã bug |
+| A5 Air và Split/Merge | [điền tên] | E2E Air import/export; Split/Merge BC và Consol Batch theo BR-BKG-06, BR-BKG-07, BR-CSL-07 | Bức tranh nghiệp vụ, nhật ký quyết định, sample Air | Testcase duyệt 17:00 05/12; chạy xong 17:00 07/12 |
+| Điều phối | Claude | Giao việc, gom báo cáo, bảng theo dõi, nhật ký quyết định, đề xuất Go/No-Go | Báo cáo A1–A5 | Tổng hợp 17:30 mỗi ngày; đề xuất 12:00 08/12 |
+
+Chủ nhật 06/12 là ngày dự phòng.
+
+## Bảng theo dõi tiến độ
+
+| # | Việc | Vai | Hạn | Trạng thái 05/12 | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Điền tên member cho A1–A5 | A0 | 10:00 T7 05/12 | Chưa bắt đầu | |
+| 2 | Trả lời 4 câu về chuyển trạng thái | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
+| 3 | Đồng ý ghi đè 2 file `tests/status` trên máy Trinh | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 9 |
+| 4 | Duyệt kỳ vọng phân bổ 1.198,30 / 2.056,70 USD (PR 3) | A0 | 12:00 T7 05/12 | Chưa bắt đầu | Chặn việc 6 |
+| 5 | Mở Inquiry Air (INQUIRY_NOT_READY), thêm sân bay USCMH | A0 + dev | 12:00 T7 05/12 | Bị chặn | Chặn việc 13 |
+| 6 | Sửa kỳ vọng phân bổ, chạy lại smoke LCL | A1 | 17:00 T7 05/12 | Chưa bắt đầu | |
+| 7 | Viết testcase Air và Split/Merge | A5 | 17:00 T7 05/12 | Chưa bắt đầu | |
+| 8 | Retest bug đã fix, gửi danh sách reopen | A2 | 12:00 T2 07/12 | Chưa bắt đầu | |
+| 9 | Retest BUG-STS-01..09, chạy đủ 28 chuyển trạng thái | A3 | 17:00 T2 07/12 | Bị chặn | Chờ việc 2, 3 |
+| 10 | Test 9 bug Jira cần quyền ghi | A2 | 17:00 T2 07/12 | Bị chặn | Cần tài khoản có quyền ghi |
+| 11 | Retest 16 lỗi chi phí trên 4 sample | A4 | 17:00 T2 07/12 | Chưa bắt đầu | |
+| 12 | Smoke FCL và LCL trên build mới | A1 | 17:00 T2 07/12 | Chưa bắt đầu | |
+| 13 | Chạy E2E Air và Split/Merge | A5 | 17:00 T2 07/12 | Chưa bắt đầu | Air chờ việc 5 |
+| 14 | Code freeze, build release lên TEST | Dev | 18:00 T2 07/12 | Bị chặn | Chưa có dev xác nhận |
+| 15 | Bản tổng hợp tiến độ hằng ngày | Claude | 17:30 mỗi ngày | Đang làm | |
+| 16 | Smoke, retest P1 trên build cuối; đề xuất Go/No-Go | A1–A5, Claude | 12:00 T3 08/12 | Chưa bắt đầu | |
+| 17 | Quyết Go/No-Go | A0 | 14:00 T3 08/12 | Chưa bắt đầu | |
+
+## Mẫu báo cáo
+
+```
+[A3] 05/12 17:00
+Xong: 15/28 chuyển trạng thái (Pass 9, Fail 5, Blocked 1)
+Lỗi mới: BUG-STS-10 (Major) Consol LOCKED vẫn xóa được Job
+Bị chặn: chờ trả lời câu 3 về Job Close
+```
+
+Chỉ Trinh và team cập nhật Jira. Agent không chuyển trạng thái, comment hay tạo issue.
