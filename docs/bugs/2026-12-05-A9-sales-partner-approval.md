@@ -80,10 +80,18 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Thực tế: tab Pricing Prepare hiện Total Buying Cost 0,00 và bảng Selling trống; tải lại trang thì có 1.000 USD và dòng Seafreight kế thừa.
 - Mong đợi: hiện ngay dữ liệu kế thừa, không cần tải lại.
 
+### BUG-QUO-06 (Low): Calculate báo dữ liệu bị người khác cập nhật sau Edit Pricing
+
+- Bước: Q-2612-0066 ở QUOTING → Edit Pricing → Confirm (về PRICING_PREPARE) → Calculate ngay.
+- Thực tế: báo lỗi "Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trang."; tải lại thì làm tiếp được.
+- Mong đợi: màn tự lấy bản mới sau thao tác của chính người dùng.
+
 ### Cần BA xác nhận
 
 - Profit tính trên giá bán đã gồm VAT (OTHC 120 USD x2, tax 8% → 259,20 tính vào Profit).
 - Đã chốt (Trinh 05/12): version Quotation chỉ tạo khi Request Adjustment; Send to Customer và Mark as Sent không tạo version. Không phải lỗi.
+- Requote: Trinh chốt Requote tạo version mới. Trên TEST, Edit Pricing (QUOTING) không tạo version; nút Rework Pricing không thấy ở QUOTING/NEGOTIATION/ACCEPTED/LOST. Cần xác nhận Requote là nút nào.
+- Lý do Reject margin chỉ lưu trong Audit Trail, không hiện cho Sales trên màn Quotation.
 - Đã chốt (Trinh 05/12): Recheck bỏ khỏi thiết kế; phản hồi khách chỉ có Accept / Request Adjustment / Reject.
 - Dòng giá bán mới mặc định tiền tệ VND, Unit "Per Bill of Lading" dù Quotation dùng USD.
 
