@@ -81,3 +81,22 @@ Bị chặn: chờ trả lời câu 3 về Job Close
 ```
 
 Chỉ Trinh và team cập nhật Jira. Agent không chuyển trạng thái, comment hay tạo issue.
+
+## Trạng thái cuối ngày 05/12 và việc 06/12
+
+Cả 10 vai dừng lúc 17:25 05/12 theo yêu cầu của Trinh, đã commit và push hết. TEST sập hai lần (13:38–13:50 và 13:52–15:20); lỗi trong lúc sập không ghi bug. Ghi chú chi tiết từng việc nằm ở cột Ghi chú của bảng theo dõi trong tab (nguồn chính).
+
+| Vai | Đã xong 05/12 | Còn lại 06/12 | PR |
+| --- | --- | --- | --- |
+| A1 Smoke | FCL đạt; LCL chạy hết chuỗi, chỉ đỏ BUG-SMOKE-15 (phân bổ By CBM); BUG-SMOKE-11 W/M đã sửa | Chạy lại FCL, LCL tuần tự trên build mới; retest BUG-SMOKE-15 | main |
+| A2 Jira retest | COR-282 đạt với dữ liệu mới; COR-285 đạt một phần | COR-256, 262, 263, 264; phần còn thiếu của 282, 285; 9 bug cần quyền ghi vẫn bị chặn | 1 |
+| A3 Chuyển trạng thái | 4 câu đã chốt; automation 12 test: 8 đỏ đúng BUG-STS-01..07, 2 pass, 2 skip; rút BUG-STS-09 | Close Consol, Cancel Shipment trên AUTO_; SI_SUBMITTED; tự Lock khi có Arrival notice; Task/Event ở Job; quyền theo vai | 2 |
+| A4 Chi phí, AR/AP, Invoice | Invoice đạt; phiếu thu đúng ở invoice; lỗi AR/AP LCL BUG-FIN-01, 02; SOA không trừ tiền đã thu BUG-FIN-10 | Invoice cho 3 sample còn lại; AP invoice từ Shipment; phía Payment/AP; dọn invoice nháp AUTO_FIN | 3 |
+| A5 Air, Split/Merge | 23/23 case: 17 Pass, 6 Fail; BUG-SPL-01, 02, BUG-AIR-01, 02, BUG-CSL-01 | Retest trên build mới; tắt rule Cargo Acceptance #5 sau khi retest BUG-AIR-02 | 5 |
+| A6 Plan toàn diện | Inventory 117 mục menu, ma trận phủ; smoke 11 màn P2, 4 lỗi nhỏ | Đối chiếu thẻ Dashboard; phân quyền theo vai (thiếu mật khẩu operator02); cập nhật ma trận phủ | 6 |
+| A7 Booking | 36 case: 18 Pass, 5 Fail, 5 Blocked, 8 dẫn A5; câu hỏi BA Q-A7-01..03 | TC_ORD_002/004/005 (cần user Operator thứ 2), 015/016 (cần tài khoản Customer portal); retest BUG-A7-04..06 | 8 |
+| A8 Freight, Shipment | 39/45 case có kết quả; 12 lỗi (6 High) | TC_SHP_004/005, TC_CSL_007, 019, 020, 021; TC_CSL_001–003 chờ BA | 9 |
+| A9 Sales, Partner, Approval | 18/18 case P1: 14 Pass, 1 Fail, 2 cần BA; 13 lỗi (4 High) | TC_APR_023, 024, 025 (sale01) | 7 |
+| A10 Document | Chọn 43 case P1, chạy 8 đạt, 4 lỗi nhẹ | Case không cần file; gom file thật cần Trinh gắn; case cần operator01 | nhánh vnedt9 |
+
+**Cần Trinh cho 06/12:** mật khẩu operator02 và một user Operator thứ 2 (A6, A7, A10), tài khoản Customer portal (A7), tài khoản Jira có quyền ghi (A2), file thật để gắn (A10), BA trả lời Q-A7-01..03 và TC_CSL_001–003, build mới để retest.
