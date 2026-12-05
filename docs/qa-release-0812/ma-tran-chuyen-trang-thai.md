@@ -81,3 +81,7 @@ Chưa chạy: SI_SUBMITTED (Submit SI cần dữ liệu SI đầy đủ), tự L
 | 2 | Event COMPLETED có bắt buộc Event date? | Có. Đặt COMPLETED phải có ngày thực tế; về NEW thì xóa ngày. BUG-STS-05 nâng lên Trung bình | Bức tranh nghiệp vụ: milestone "xanh khi có actual", nghĩa là hoàn thành gắn với mốc thực tế | Giả định, cần BA xác nhận |
 | 3 | Job Close/Reopen/Cancel có trong release 08/12? | Có, là yêu cầu của release: thiếu là lỗi (BUG-STS-04, Cao) | Bảng vòng đời Job trong Bức tranh nghiệp vụ (Close thủ công có confirm, Reopen, Cancel giữ lịch sử); chưa có quyết định nào loại khỏi phạm vi | Trung bình: cần BA/PO xác nhận còn trong 08/12 |
 | 4 | Consol Close từ DRAFT hay LOCKED? | Chỉ từ **LOCKED** (Draft → Lock → Close). App đang ngược: BUG-STS-01 giữ mức Cao | BR-CSL-03 (demo 06/11), bảng vòng đời Consol | Chắc (có BR) |
+
+## Lần chạy automation 05/12 (máy Trinh, operator01)
+
+12 test: 2 PASS (Task, Event qua API), 8 FAIL đúng bug BUG-STS-01..07, 2 SKIP (Close Consol, Cancel Shipment cần mã dùng một lần). Hai test Task/Event qua giao diện treo khi Playwright bấm tab, Trinh mở tay không treo: không phải lỗi app, test đó để fixme.

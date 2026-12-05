@@ -23,7 +23,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 test.describe.configure({ mode: 'default' });
 
 test.describe('Task (Pending ⇄ Completed)', { tag: ['@status', '@task'] }, () => {
-  test('ST-TSK-01..03 Task chỉ có PENDING/COMPLETED, đổi hai chiều, deadline = ngày tạo + 2', async ({ as }) => {
+  // Playwright bấm tab Tasks/Execution làm trang treo, Trinh mở tay thì không (05/12): tạm fixme, kiểm qua API ở ST-TSK-02A / ST-EVT-01A
+  test.fixme('ST-TSK-01..03 Task chỉ có PENDING/COMPLETED, đổi hai chiều, deadline = ngày tạo + 2', async ({ as }) => {
     const page = await as('ops');
     const api = new AppApi(page);
     const ui = new ShipmentStatusPage(page);
@@ -69,7 +70,7 @@ test.describe('Task qua API (không cần mở tab)', { tag: ['@status', '@task'
 });
 
 test.describe('Event và Milestone của Shipment', { tag: ['@status', '@event'] }, () => {
-  test('ST-EVT-01..03 Event NEW → PENDING → COMPLETED → NEW, milestone chính đi theo event', async ({ as }) => {
+  test.fixme('ST-EVT-01..03 Event NEW → PENDING → COMPLETED → NEW, milestone chính đi theo event', async ({ as }) => {
     const page = await as('ops');
     const api = new AppApi(page);
     const ui = new ShipmentStatusPage(page);

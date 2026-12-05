@@ -103,7 +103,7 @@ export class ShipmentStatusPage {
    */
   async tab(name: 'Tasks' | 'Execution') {
     await this.page.getByRole('tab', { name, exact: true }).click({ timeout: 20_000 })
-      .catch((e) => { throw new Error(`BUG-STS-09 (cần xác nhận): bấm tab ${name} của Shipment làm trang treo / không phản hồi. ${String(e).split('\n')[0]}`); });
+      .catch((e) => { throw new Error(`Automation: bấm tab ${name} của Shipment làm trang treo khi chạy Playwright (mở tay không treo, 05/12). ${String(e).split('\n')[0]}`); });
     await expect(this.panel.getByRole('button', { name: 'Edit', exact: true }).first()).toBeVisible();
   }
 
