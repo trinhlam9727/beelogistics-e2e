@@ -73,9 +73,11 @@ Automation: `tests/status/status-transitions.spec.ts` (mã ST-xx dưới đây).
 28 chuyển trạng thái đã chạy: 13 PASS, 13 FAIL (8 lỗi BUG-STS-01..08), 2 ghi nhận chưa có quy tắc.
 Chưa chạy: SI_SUBMITTED (Submit SI cần dữ liệu SI đầy đủ), tự Lock Consol khi phát hành Arrival notice (hàng nhập), Task/Event ở màn Freight Job (cùng API với Shipment, chưa kiểm riêng), quyền theo vai trò (phiên chạy là test1).
 
-## Câu hỏi cần Trinh chốt
+## Quyết định cho 4 câu hỏi (05/12, Claude chốt theo ủy quyền của Trinh)
 
-1. Hủy Shipment có hủy luôn Job, hay chỉ detach như hộp thoại ghi? (Shipment SHP_2612_0011 hủy trước đó cũng còn Job SEA-2612-0015 ở NEW.)
-2. Event COMPLETED có bắt buộc Event date không?
-3. Job Close/Reopen/Cancel còn trong release 08/12 không, hay Job chỉ đổi trạng thái theo hệ thống?
-4. Consol: Close chỉ từ LOCKED (theo BR-CSL-03) hay app đúng (Close từ DRAFT)?
+| # | Câu hỏi | Quyết định | Căn cứ | Độ chắc |
+|---|---|---|---|---|
+| 1 | Hủy Shipment có hủy Job không? | Không hủy Job. Job được **tách khỏi Shipment** (Shipment No. để trống), giữ trạng thái và dữ liệu để gắn lại hoặc xử lý riêng. BUG-STS-08 giữ nguyên (app chưa tách) | Thông báo của chính app trên hộp thoại Cancel ("All attached Jobs will be automatically detached"); BR-ORD-04 chỉ hủy dây chuyền trước khi có Shipment | Giả định, cần BA xác nhận |
+| 2 | Event COMPLETED có bắt buộc Event date? | Có. Đặt COMPLETED phải có ngày thực tế; về NEW thì xóa ngày. BUG-STS-05 nâng lên Trung bình | Bức tranh nghiệp vụ: milestone "xanh khi có actual", nghĩa là hoàn thành gắn với mốc thực tế | Giả định, cần BA xác nhận |
+| 3 | Job Close/Reopen/Cancel có trong release 08/12? | Có, là yêu cầu của release: thiếu là lỗi (BUG-STS-04, Cao) | Bảng vòng đời Job trong Bức tranh nghiệp vụ (Close thủ công có confirm, Reopen, Cancel giữ lịch sử); chưa có quyết định nào loại khỏi phạm vi | Trung bình: cần BA/PO xác nhận còn trong 08/12 |
+| 4 | Consol Close từ DRAFT hay LOCKED? | Chỉ từ **LOCKED** (Draft → Lock → Close). App đang ngược: BUG-STS-01 giữ mức Cao | BR-CSL-03 (demo 06/11), bảng vòng đời Consol | Chắc (có BR) |
