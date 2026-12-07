@@ -32,7 +32,7 @@ Theo tài liệu mapping 07/12 (`docs/qa-release-0812/mapping-stage-inquiry-quot
 
 - Tỷ giá: mọi quy đổi khác loại tiền dùng **Selling** trong master tỷ giá theo ngày chứng từ / Value date (Trinh chốt 07/12), cả thu chéo tiền.
 - Làm tròn (đề xuất cho oracle): quy đổi từng dòng rồi cộng; VND tới đồng, USD tới 0,01; VAT theo dòng.
-- Còn mở: xử lý chênh lệch tỷ giá khi thu chéo tiền (đề xuất override theo Value date chờ Trinh).
+- Chênh lệch tỷ giá khi thu chéo tiền (Trinh duyệt 07/12 23:29): cho override tỷ giá Value date, mặc định khóa, chỉ Accountant sửa, bắt buộc lý do, chỉ ở Draft, chặn lệch quá ±2% so với Selling, ghi audit log.
 
 | Màn hình | Tình trạng trên TEST 07/12 | Sample | Automation |
 | --- | --- | --- | --- |
@@ -60,5 +60,4 @@ Theo tài liệu mapping 07/12 (`docs/qa-release-0812/mapping-stage-inquiry-quot
 2. Role quét menu: test1 ở GĐ1, theo role ở GĐ4.
 3. Vị trí Carrier Booking trong luồng LCL.
 4. Chốt C00001266 là sample Air chuẩn.
-5. Xử lý chênh lệch tỷ giá khi thu chéo tiền.
-6. Ma trận quyền nhóm P2 (Tariff, Document, Rate & Cost, System Admin): chưa có file; nếu không có, GĐ4 dựng nháp từ kết quả quét menu theo role.
+5. Ma trận quyền nhóm P2 (Tariff, Document, Rate & Cost, System Admin): chưa có file; nếu không có, GĐ4 dựng nháp từ kết quả quét menu theo role.
