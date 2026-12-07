@@ -62,6 +62,7 @@ Mục tiêu duy nhất là có kết quả automation cho quyết định Go/No-
 | 0.1 | 08/12 sáng | Chạy `E2E-FCL-01` trên build release (`npx playwright test tests/smoke/e2e-fcl.spec.ts --project=chromium --no-deps`) | Báo cáo HTML, file kết quả | Chạy hết 11 bước hoặc dừng ở bug có BugID | 0,15 |
 | 0.2 | 08/12 sáng | Chạy `E2E-LCL-01` | Báo cáo HTML, file kết quả | Như 0.1 | 0,15 |
 | 0.3 | 08/12 trước 12:00 | Đối chiếu từng bước đỏ với log bug; bug mới thì thêm dòng vào `log-bug-FMS-release-0812.xlsx` | Bảng kết quả 2 smoke trong thread, dòng log bug | Mỗi bước đỏ có BugID | 0,2 |
+| 0.4 | trước khi dùng nút Run cho SUITE-E2E-DYNAMIC | Chặn `ALLOW_IRREVERSIBLE` cho bước Issue AR Invoice (`billing.issueArInvoice`) trong luồng FCL_BILLING (K12, đề xuất 08/12, chờ Trinh chốt) | `actions/billing` | Chạy không đặt biến thì không có chứng từ Issue mới | 0,25 |
 
 **Trinh cần:** báo khi build release đã lên TEST; mở máy và desktop app để phiên Remote Control chạy.
 
@@ -163,7 +164,7 @@ Trinh chốt 08/12: Đợt A (140 TC chỉ đọc trong `04-tc-da-pass-dua-vao-a
 | --- | --- | --- | --- | --- |
 | A.1 | Duyệt danh sách: chọn Đồng ý / Không đưa / Để sau ở cột "Trinh duyệt" | Trinh | Bảng kê đã duyệt | Không còn dòng trống ở Đợt A |
 | A.2 | Thu thập nhãn màn hình (catalog) cho module chưa có. Hiện `config/labels.json` mới có 5 màn Partner; Quotation, Receipt, Booking, Shipment, VAT, Document chưa có | Claude viết, chạy `labels:harvest` trên máy Trinh | `config/labels.json` thêm màn | Mỗi màn có URL, nhãn ô, nút, cột bảng |
-| A.3 | Chuyển TC sang file keyword theo mẫu (TestcaseID, Summary, Priority, Test Steps, Expected, Note `[Auto: Yes]`), mỗi module một file `specs/<module>/TC-*.xlsx` | Claude (script chuyển) | File TC keyword | `npm run lint-tc` không lỗi cấu trúc |
+| A.3 | Chuyển TC sang file keyword theo mẫu (TestcaseID, Summary, Priority, Test Steps, Expected, Note `[Auto: Yes]`), mỗi module một file `specs/workbench/TC-<Module>.xlsx` (đề xuất 08/12), mỗi file một suite | Claude (script chuyển) | File TC keyword | `npm run lint-tc` không lỗi cấu trúc |
 | A.4 | Viết lại Test Steps theo cú pháp `Hành động \| Component \| Tên \| Dữ liệu`, thêm ít nhất một bước Kiểm tra; dùng luồng con trong `flows.json` cho bước lặp | Claude, qua form Workbench phần 2 | Bước keyword | `lint-tc` 0 lỗi; `preview-tc` mọi bước canRun |
 | A.5 | Chốt dữ liệu: chỉ đọc thì dùng bản ghi cố định (ghi mã ở Input Data, ưu tiên bản ghi AUTO_ không bị dọn) | Claude, Trinh xác nhận | Cột Input Data | Bản ghi còn trên TEST |
 | A.6 | Gom thành suite theo module (`SUITE-AUTO-A-<MODULE>`) và đưa vào plan nghiệm thu | Claude, qua Workbench phần 1 | `qa/suites.json`, `qa/plans.json` | `npm run lint-qa` OK |
@@ -176,12 +177,14 @@ Trinh chốt 08/12: Đợt A (140 TC chỉ đọc trong `04-tc-da-pass-dua-vao-a
 
 | Mã | Ngày | Việc | Ngày công |
 | --- | --- | --- | --- |
-| W.1 | 08–09/12 | Workbench phần 1: Test suite, Test plan (`qa/*.json`, lint, API, màn hình), server chỉ mở 127.0.0.1 | 1,5 |
-| W.2 | 10–12/12 | Workbench phần 2: form tạo/sửa TC keyword ghi vào Excel, dropdown từ catalog, lint ngay trên form | 3 |
-| W.3 | 15–17/12 | Workbench phần 3: nút Run theo suite/plan, log trực tiếp, trang kết quả từ `results.json` | 2,5 |
+| W.1 | Xong code 08/12 (PR 17) | Workbench phần 1: Test suite, Test plan (`qa/*.json`, lint, API, màn hình), server chỉ mở 127.0.0.1 | 1,5 |
+| W.2 | Xong code 08/12 (PR 18) | Workbench phần 2: form tạo/sửa TC keyword ghi vào Excel, dropdown từ catalog, lint ngay trên form | 3 |
+| W.3 | Xong code 08/12 (PR 18) | Workbench phần 3: nút Run theo suite/plan, log trực tiếp, trang kết quả từ `results.json` | 2,5 |
+| W.4 | sau khi merge | Nghiệm thu Workbench trên máy Trinh theo testcase TC-WB-S/C/R ở `06-de-xuat-cap-nhat-0812.md` mục 6 | Trinh, Claude sửa lỗi |
+| W.5 | 09–12/12 | Sửa điểm lệch nhất quán K1, K3, K4, K7, K10, K11 (`06-…` mục 3) | 1,25 |
 | A.1 | trước 12/12 | Trinh duyệt bảng kê | Trinh |
-| A.2 | 10–16/12 | Catalog cho Quotation, Receipt, VAT, Booking, Shipment, Document | 1,5 |
+| A.2 | 09–12/12 | Catalog: Quotation trước, rồi Receipt, VAT, Booking, Shipment, Document | 1,5 |
 | A.3–A.6 | 17–30/12 | Chuyển và viết keyword 140 TC theo thứ tự module | 4 |
 | A.7–A.8 | 31/12–08/01 | Chạy 3 lần, sửa, ghi lại | 1,5 |
 
-**Tải:** GĐ0–GĐ4 23,5 ngày + Đợt A ~7 ngày + Workbench 7 ngày ≈ 37,5 ngày, vượt số ngày làm việc tới 09/01. Workbench làm trước để Đợt A nhập qua form; nếu tới GĐ3 thấy trễ, Claude báo để Trinh chọn phần lùi (gợi ý Tariff 3.5 hoặc dashboard 4.3).
+**Tải (cập nhật 08/12):** Workbench W.1–W.3 xong code sớm, còn W.4–W.5 ~1,5 ngày; GĐ0–GĐ4 23,5 ngày + Đợt A ~7 ngày + Workbench ≈ 32,5 ngày, vẫn sát mốc 09/01. Thứ tự ưu tiên và các quyết định còn thiếu: xem `06-de-xuat-cap-nhat-0812.md`. (Bản cũ: 37,5 ngày, vượt số ngày làm việc tới 09/01. ). Workbench làm trước để Đợt A nhập qua form; nếu tới GĐ3 thấy trễ, Claude báo để Trinh chọn phần lùi (gợi ý Tariff 3.5 hoặc dashboard 4.3).
