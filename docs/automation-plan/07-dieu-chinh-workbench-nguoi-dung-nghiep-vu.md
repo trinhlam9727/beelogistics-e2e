@@ -1,6 +1,6 @@
 # Điều chỉnh QA Workbench: lấy người dùng nghiệp vụ làm trọng tâm
 
-Lập 08/12/2026 01:30, gom từ trao đổi giữa Trinh và Claude đêm 07–08/12. Đây là bản kế hoạch để Trinh duyệt; chưa có dòng code nào được sửa theo file này.
+Lập 08/12/2026 01:30, gom từ trao đổi giữa Trinh và Claude đêm 07–08/12. Trinh duyệt các quyết định Q1–Q9 ngày 08/12 01:26; chưa có dòng code nào được sửa theo file này.
 
 ## 1. Mục tiêu
 
@@ -47,12 +47,12 @@ Ngoài code còn cần hai việc:
 | Q1 | Testcase, suite, plan phân theo module; chọn module thì chỉ hiện nhãn và màn hình của module đó | Trinh chốt 08/12 |
 | Q2 | Module chia theo cách của Trinh, có submodule (ví dụ Inquiry và Quotation tách riêng) | Trinh chốt 08/12 |
 | Q3 | Cấu trúc testcase là bộ 16 cột chuẩn: TestcaseID, Function, Coverage Category, Case, Summary, Role, Severity, Priority, Requirement Ref, Precondition, Test Steps, Input Data, Expected Results, Status, Note, BugID | Trinh chốt 08/12 |
-| Q4 | Giữ cột STT ở đầu file Excel, hệ thống tự đánh số, form không hiện | Claude đề xuất, chờ Trinh |
+| Q4 | Giữ cột STT ở đầu file Excel, hệ thống tự đánh số, form không hiện | Trinh chốt 08/12 01:26 (theo đề xuất của Claude) |
 | Q5 | Mỗi submodule một file Excel riêng (Sales có 3 file: Lead, Inquiry, Quotation). Module không có submodule thì một file (Partner chỉ có một file Partner). Trong file, mỗi chức năng (Function) một sheet | Trinh chốt 08/12 01:19 |
-| Q6 | Danh sách Module › Submodule cuối cùng (bản nháp ở mục 6) | Chờ Trinh sửa |
-| Q7 | Thứ tự module làm trước (đề xuất: Partner để thí điểm, rồi Quotation, Inquiry, Billing) | Chờ Trinh |
-| Q8 | Khi nào có QA mới bắt đầu dùng, và ai là người thí điểm | Chờ Trinh |
-| Q9 | Phần nào của kế hoạch cũ lùi lại để nhường chỗ (mục 10) | Chờ Trinh |
+| Q6 | Danh sách Module › Submodule ở mục 6: 12 module, 30 file Excel | Trinh chốt 08/12 01:26 (theo đề xuất của Claude) |
+| Q7 | Thứ tự module: Partner (thí điểm) → Sales › Quotation, Inquiry → Billing › Receipt, Invoice → Booking, Shipment, Freight → Document, Rate & Cost, còn lại | Trinh chốt 08/12 01:26 (theo đề xuất của Claude) |
+| Q8 | Thí điểm từ 21/12 với một QA chưa từng làm automation, đang phụ trách Partner hoặc Sales; trước đó Trinh thử từng đợt. Tên người thí điểm: chờ Trinh chọn | Trinh chốt 08/12 01:26 (theo đề xuất của Claude); còn thiếu tên |
+| Q9 | Giữ mốc 09/01. Lùi sau 09/01: Tariff (việc 3.5); dashboard (việc 4.3) chỉ giữ bản hiện có; Đợt A chỉ làm Quotation và Inquiry (120 TC), 20 TC còn lại để QA mới viết qua Workbench. Giữ trước 09/01: Billing (GĐ3), chạy đêm (GĐ4), U.1–U.14 | Trinh chốt 08/12 01:26 (theo đề xuất của Claude) |
 
 ## 5. Phân vai
 
@@ -90,7 +90,7 @@ Module không có submodule:
 
 **Mã testcase tự sinh:** `TC-<mã module>-<mã submodule>-<số 3 chữ số>`, ví dụ `TC-SALES-QUO-014`; module không có submodule thì `TC-<mã module>-<số>`. Testcase cũ giữ nguyên mã (ví dụ `TC-PRS-UI-001`), không đổi để khỏi lệch với kết quả và bug log đã có.
 
-**Bản nháp danh sách** (dựng từ menu trên TEST, chờ Trinh sửa):
+**Danh sách** (Trinh chốt 08/12 01:26; 12 module, 30 file Excel):
 
 | Module | Submodule | Catalog hiện có |
 | --- | --- | --- |
@@ -98,14 +98,14 @@ Module không có submodule:
 | Sales | Lead, Inquiry, Quotation | Chưa có |
 | Rate & Cost | Tariff, Rate & Cost, Commission | Tariff 3 màn, Cost Search |
 | Booking | Order, Booking Confirmation (gồm Split/Merge), Carrier Booking | Chưa có |
-| Shipment | Shipment, Task, Event | Chưa có |
+| Shipment | (không có submodule; Task, Event là sheet chức năng) | Chưa có |
 | Freight | Freight Job, Consol, Consol Schedule, LCL Consol Batch | Chưa có |
-| Service Job | Service Job | Chưa có |
+| Service Job | (không có submodule) | Chưa có |
 | Document | Workspace, Pending Approval, Unlock Request, Transfer Ownership | 2 màn |
-| Billing | AR/AP, Summary, SOA, AR Invoice, AP Invoice, VAT Invoice, Receipt, Payment Request | 4 màn (mới ở mức danh sách) |
-| Approval | Approval Management | Chưa có |
+| Billing | AR/AP (gồm Summary), SOA, Invoice (AR, AP, VAT), Receipt, Payment Request | 4 màn (mới ở mức danh sách) |
+| Approval | (không có submodule) | Chưa có |
 | System Admin | User/Role/Permission, Sales Config, Document Config | 1 màn |
-| Dashboard | Dashboard, Activity | 1 màn |
+| Dashboard | (không có submodule; Activity là sheet chức năng) | 1 màn |
 
 Catalog mới có 16 trên khoảng 117 màn. Module chưa có catalog thì người dùng chưa viết testcase được, nên Workbench phải hiện rõ trạng thái này (mục 7.3) và việc thu thập catalog đi trước từng module.
 
@@ -251,13 +251,13 @@ Tổng U.1–U.14: khoảng 13 ngày công, chưa tính catalog.
 
 | Đợt | Ngày | Việc | Kết quả Trinh nhận được |
 | --- | --- | --- | --- |
-| 0 | 08/12 | Trinh chốt Q4, Q6–Q9; nghiệm thu Workbench hiện tại trên máy (W.4) | Biết Workbench có chạy được trên máy thật không |
+| 0 | 08/12 | Trinh nghiệm thu Workbench hiện tại trên máy (W.4); chọn người thí điểm | Biết Workbench có chạy được trên máy thật không |
 | 1. Nền an toàn | 09–10/12 | U.3, U.4, U.5 | Bấm đúp là mở được; không còn ghi đè main; người mới không chạy nhầm bước nguy hiểm |
 | 2. Mô hình module | 11–12/12 | U.1, U.2, U.12, catalog Partner rà lại | Dữ liệu cũ nằm đúng module; Partner sẵn sàng thí điểm |
 | 3. Viết testcase | 14–16/12 | U.6, U.7, U.8, catalog Quotation và Inquiry | Người nghiệp vụ viết được testcase bằng câu tiếng Việt |
 | 4. Suite, plan, kết quả | 17–19/12 | U.9, U.10, U.11 | Gom, chạy và đọc kết quả theo module |
 | 5. Thí điểm | 21–23/12 | U.13, U.14 | Một QA mới tự làm trọn vòng trên Partner |
-| 6. Mở rộng | 24/12–09/01 | Catalog các module còn lại theo Q7; Đợt A viết qua form mới | Mỗi module xong catalog là dùng được ngay |
+| 6. Mở rộng | 24/12–09/01 | Catalog các module còn lại theo Q7; Đợt A (Quotation, Inquiry) viết qua form mới; QA mới viết 20 TC còn lại | Mỗi module xong catalog là dùng được ngay |
 
 Mỗi đợt kết thúc bằng một PR và một lần Trinh thử trên máy. Đợt sau chỉ bắt đầu khi đợt trước đã thử xong.
 
@@ -267,7 +267,7 @@ Mỗi đợt kết thúc bằng một PR và một lần Trinh thử trên máy.
 2. Giữ nguyên GĐ3–GĐ4, Đợt A chỉ làm Quotation và Inquiry trước 09/01, các module khác sau.
 3. Giữ tất cả, dời mốc sang khoảng 16/01.
 
-Claude đề xuất cách 1 kết hợp cách 2: Workbench cho người dùng nghiệp vụ là thứ giúp đội tự viết testcase về sau, nên đáng ưu tiên hơn phần Claude tự viết thêm testcase.
+**Trinh chốt 08/12 01:26:** cách 1 kết hợp cách 2, chi tiết ở Q9. Lý do: Workbench cho người dùng nghiệp vụ giúp đội tự viết testcase về sau, nên ưu tiên hơn phần Claude tự viết thêm testcase.
 
 ## 11. Rủi ro
 
@@ -284,8 +284,7 @@ Claude đề xuất cách 1 kết hợp cách 2: Workbench cho người dùng ng
 
 ## 12. Việc Trinh cần làm
 
-1. Chốt Q4 (giữ cột STT tự đánh số).
-2. Sửa bản nháp Module › Submodule ở mục 6 (Q6) và chọn thứ tự module (Q7).
-3. Cho biết ai thí điểm và từ ngày nào (Q8).
-4. Chọn cách xử lý mốc 09/01 (Q9).
-5. Nghiệm thu Workbench hiện tại trên máy: `git pull`, `npm run workbench`, chạy thử SUITE-SMOKE-MENU.
+1. Nghiệm thu Workbench hiện tại trên máy: `git pull`, `npm run workbench`, chạy thử SUITE-SMOKE-MENU. Bước này lỗi thì lịch phải tính lại.
+2. Chọn tên người thí điểm (Q8), trước 21/12.
+3. Bật bảo vệ nhánh main trên GitHub khi tới việc U.4 (Claude gửi hướng dẫn).
+4. Thử trên máy sau mỗi đợt.
