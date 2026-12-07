@@ -76,7 +76,7 @@ if (-not $HealthOk) {
   New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
   $ErrJson = @{
     runId = $RunId
-    build = ($env:APP_BUILD ? $env:APP_BUILD : "unknown")
+    build = $(if ($env:APP_BUILD) { $env:APP_BUILD } else { "unknown" })
     environment = $Env.ToLower()
     environmentStatus = "ENVIRONMENT_ERROR"
     environmentError = "Môi trường lỗi: $HealthErr"

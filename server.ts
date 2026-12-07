@@ -11,9 +11,11 @@ import { describeStep } from './runner/core/describe';
 import { loadCatalog } from './runner/core/catalog';
 import { expandAndValidate, loadFlows } from './runner/core/steps';
 import { buildDashboard } from './tools/build-dashboard';
+import { handleWorkbench } from './workbench/api';
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+// Mặc định chỉ mở trên máy này: Workbench ghi file và gọi Playwright. Muốn mở cho máy khác thì đặt WORKBENCH_HOST.
+const HOST = process.env.WORKBENCH_HOST || '127.0.0.1';
 const ROOT = process.cwd();
 
 const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
@@ -209,6 +211,7 @@ const INDEX_HTML = `<!doctype html>
       <div style="display:flex;gap:10px;margin-top:10px;">
         <button type="button" id="btn-download-zip" class="btn-download">Tải mã nguồn (.zip)</button>
         <a href="/dashboard" target="_blank" class="btn-download" style="background:#1d4ed8;text-decoration:none;">Xem QA Dashboard</a>
+        <a href="/workbench" class="btn-download" style="background:#7c3aed;text-decoration:none;">QA Workbench: Suite &amp; Plan</a>
       </div>
     </div>
 
@@ -413,6 +416,8 @@ const server = http.createServer(async (req, res) => {
   try {
     const reqUrl = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     const pathname = reqUrl.pathname;
+
+    if (await handleWorkbench(req, res, reqUrl)) return;
 
     if (pathname === '/health') {
       return sendJson(res, 200, { ok: true, service: 'beelogistics-e2e' });

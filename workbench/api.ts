@@ -1,0 +1,130 @@
+import type * as http from 'node:http';
+import * as path from 'node:path';
+import { execFile } from 'node:child_process';
+import {
+  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, playwrightArgs, upsertPlan, upsertSuite, type Suite,
+} from './store';
+import { WORKBENCH_HTML } from './ui';
+
+const ROOT = process.cwd();
+
+function send(res: http.ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+async function readBody(req: http.IncomingMessage): Promise<any> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    size += (c as Buffer).length;
+    if (size > 1_000_000) throw new Error('Dữ liệu gửi lên quá lớn');
+    chunks.push(c as Buffer);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+
+/** Liệt kê test mà suite chọn (playwright --list), không chạy test. Cần config/.env.<env> như khi chạy thật. */
+function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: string; file: string; tags: string[] }[]; error?: string; args: string[] }> {
+  const args = playwrightArgs(s);
+  let cli: string;
+  try {
+    cli = require.resolve('@playwright/test/cli', { paths: [ROOT] });
+  } catch {
+    return Promise.resolve({ ok: false, error: 'Chưa cài @playwright/test (npm ci)', args });
+  }
+  return new Promise((resolve) => {
+    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
+      const start = stdout.indexOf('{');
+      if (start < 0) return resolve({ ok: false, error: (stderr || stdout || String(err)).split('\n').slice(0, 6).join('\n'), args });
+      try {
+        const json = JSON.parse(stdout.slice(start));
+        const tests: { title: string; file: string; tags: string[] }[] = [];
+        const seen = new Set<string>();
+        const walk = (suite: any, file: string) => {
+          const f = suite.file ?? file;
+          for (const spec of suite.specs ?? []) {
+            const key = f + '::' + spec.title;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            tests.push({ title: spec.title, file: path.relative(ROOT, path.resolve(ROOT, 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
+          }
+          for (const s2 of suite.suites ?? []) walk(s2, f);
+        };
+        for (const s1 of json.suites ?? []) walk(s1, s1.file ?? '');
+        const loadErrors = (json.errors ?? []).map((e: any) => String(e.message ?? '').split('\n')[0]);
+        resolve({ ok: true, tests, args, ...(loadErrors.length ? { error: loadErrors.join('\n') } : {}) });
+      } catch (e) {
+        resolve({ ok: false, error: 'Không đọc được kết quả --list: ' + String(e), args });
+      }
+    });
+  });
+}
+
+/**
+ * Xử lý các route của QA Workbench. Trả về true nếu đã xử lý.
+ * Route ghi (POST, DELETE) bắt buộc header x-workbench: 1 để trang web khác không gửi thay được.
+ */
+export async function handleWorkbench(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
+  const p = url.pathname;
+  if (p === '/workbench' || p === '/workbench/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(WORKBENCH_HTML);
+    return true;
+  }
+  if (!p.startsWith('/api/qa/')) return false;
+  const method = req.method ?? 'GET';
+  if (method !== 'GET' && req.headers['x-workbench'] !== '1') {
+    send(res, 403, { error: 'Thiếu header x-workbench' });
+    return true;
+  }
+  const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
+  const [kind, id, action] = seg;
+
+  if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
+
+  if (kind === 'suites') {
+    if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites() }), true;
+    if (method === 'GET' && id && action === 'preview') {
+      const s = loadSuites().find((x) => x.id === id);
+      if (!s) return send(res, 404, { error: 'Không có suite này' }), true;
+      return send(res, 200, await listSuiteTests(s)), true;
+    }
+    if (method === 'POST') {
+      const body = await readBody(req);
+      const r = upsertSuite(body, !id);
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+    if (method === 'DELETE' && id) {
+      const r = deleteSuite(id);
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+  }
+
+  if (kind === 'plans') {
+    if (method === 'GET' && !id) return send(res, 200, { plans: loadPlans() }), true;
+    if (method === 'GET' && id && action === 'preview') {
+      const plan = loadPlans().find((x) => x.id === id);
+      if (!plan) return send(res, 404, { error: 'Không có plan này' }), true;
+      const suites = loadSuites();
+      const out = [];
+      for (const sid of plan.suites) {
+        const s = suites.find((x) => x.id === sid);
+        out.push({ suite: sid, ...(s ? await listSuiteTests(s) : { ok: false, error: 'Không có suite', args: [] }) });
+      }
+      return send(res, 200, { plan: plan.id, suites: out }), true;
+    }
+    if (method === 'POST') {
+      const body = await readBody(req);
+      const r = upsertPlan(body, !id);
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+    if (method === 'DELETE' && id) {
+      const r = deletePlan(id);
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+  }
+  send(res, 404, { error: 'Không có route này' });
+  return true;
+}

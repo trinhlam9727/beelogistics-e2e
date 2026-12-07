@@ -152,3 +152,36 @@ Cuối giai đoạn, hồi quy tự chạy mỗi tối và sáng hôm sau dashbo
 | **Tổng** | **29** | **23,5** |
 
 Con số nằm trong khoảng 21–27 ngày công của plan tổng; thời gian chờ TEST và chờ BA chưa tính vào.
+
+## Việc bổ sung 08/12: TC đã Pass vào automation (Đợt A) và QA Workbench
+
+Trinh chốt 08/12: Đợt A (140 TC chỉ đọc trong `04-tc-da-pass-dua-vao-automation.xlsx`) làm song song GĐ3–GĐ4, giữ mốc 09/01; 473 TC còn lại làm sau 09/01. QA Workbench (giao diện tạo TC, Test suite, Test plan, Run) theo hướng mở rộng `server.ts`, giao trước 09/01.
+
+**Một TC đã Pass cần đi qua 8 công đoạn để chạy auto được:**
+
+| Bước | Công đoạn | Ai | Đầu ra | Cách kiểm |
+| --- | --- | --- | --- | --- |
+| A.1 | Duyệt danh sách: chọn Đồng ý / Không đưa / Để sau ở cột "Trinh duyệt" | Trinh | Bảng kê đã duyệt | Không còn dòng trống ở Đợt A |
+| A.2 | Thu thập nhãn màn hình (catalog) cho module chưa có. Hiện `config/labels.json` mới có 5 màn Partner; Quotation, Receipt, Booking, Shipment, VAT, Document chưa có | Claude viết, chạy `labels:harvest` trên máy Trinh | `config/labels.json` thêm màn | Mỗi màn có URL, nhãn ô, nút, cột bảng |
+| A.3 | Chuyển TC sang file keyword theo mẫu (TestcaseID, Summary, Priority, Test Steps, Expected, Note `[Auto: Yes]`), mỗi module một file `specs/<module>/TC-*.xlsx` | Claude (script chuyển) | File TC keyword | `npm run lint-tc` không lỗi cấu trúc |
+| A.4 | Viết lại Test Steps theo cú pháp `Hành động \| Component \| Tên \| Dữ liệu`, thêm ít nhất một bước Kiểm tra; dùng luồng con trong `flows.json` cho bước lặp | Claude, qua form Workbench phần 2 | Bước keyword | `lint-tc` 0 lỗi; `preview-tc` mọi bước canRun |
+| A.5 | Chốt dữ liệu: chỉ đọc thì dùng bản ghi cố định (ghi mã ở Input Data, ưu tiên bản ghi AUTO_ không bị dọn) | Claude, Trinh xác nhận | Cột Input Data | Bản ghi còn trên TEST |
+| A.6 | Gom thành suite theo module (`SUITE-AUTO-A-<MODULE>`) và đưa vào plan nghiệm thu | Claude, qua Workbench phần 1 | `qa/suites.json`, `qa/plans.json` | `npm run lint-qa` OK |
+| A.7 | Chạy trên TEST 3 lần; fail thì sửa TC hoặc gắn BugID nếu là lỗi app | Trinh chạy (nút Run phần 3), Claude sửa | `results.json`, log bug | Xanh 3 lần hoặc fail có BugID |
+| A.8 | Ghi lại: tag [Auto] ở file TC gốc, cột kết quả auto trong bảng kê, PROGRESS.md | Claude | File TC gốc, bảng kê | Số TC [Auto] khớp suite |
+
+**Thứ tự module Đợt A:** Quotation View/Search/Rule Builder (74) → Quotation Costing/Pricing/Create/Edit (46) → Receipt, VAT, Payment Request (8) → Booking, Shipment, Document, Sales, Air (12).
+
+**Lịch đề xuất:**
+
+| Mã | Ngày | Việc | Ngày công |
+| --- | --- | --- | --- |
+| W.1 | 08–09/12 | Workbench phần 1: Test suite, Test plan (`qa/*.json`, lint, API, màn hình), server chỉ mở 127.0.0.1 | 1,5 |
+| W.2 | 10–12/12 | Workbench phần 2: form tạo/sửa TC keyword ghi vào Excel, dropdown từ catalog, lint ngay trên form | 3 |
+| W.3 | 15–17/12 | Workbench phần 3: nút Run theo suite/plan, log trực tiếp, trang kết quả từ `results.json` | 2,5 |
+| A.1 | trước 12/12 | Trinh duyệt bảng kê | Trinh |
+| A.2 | 10–16/12 | Catalog cho Quotation, Receipt, VAT, Booking, Shipment, Document | 1,5 |
+| A.3–A.6 | 17–30/12 | Chuyển và viết keyword 140 TC theo thứ tự module | 4 |
+| A.7–A.8 | 31/12–08/01 | Chạy 3 lần, sửa, ghi lại | 1,5 |
+
+**Tải:** GĐ0–GĐ4 23,5 ngày + Đợt A ~7 ngày + Workbench 7 ngày ≈ 37,5 ngày, vượt số ngày làm việc tới 09/01. Workbench làm trước để Đợt A nhập qua form; nếu tới GĐ3 thấy trễ, Claude báo để Trinh chọn phần lùi (gợi ý Tariff 3.5 hoặc dashboard 4.3).
