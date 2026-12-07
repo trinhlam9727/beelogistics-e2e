@@ -31,7 +31,7 @@ Automation: `tests/status/status-transitions.spec.ts` (mã ST-xx dưới đây).
 | ST-EVT-01 | NEW | Booking confirmed → COMPLETED | Event và milestone COMPLETED | Cả hai COMPLETED | PASS |
 | ST-EVT-02 | NEW | Event chính → COMPLETED có ngày | Milestone COMPLETED, ghi ngày | Departure/Arrival/D/O/Delivered: COMPLETED, event_date 2026-12-04 | PASS |
 | ST-EVT-03 | COMPLETED | Về NEW | Event, milestone về NEW | Về NEW | PASS |
-| ST-EVT-04 | NEW | COMPLETED không nhập Event date | Bị chặn (mốc thực tế cần ngày) | Lưu được, event_date null | FAIL (BUG-STS-05, cần Trinh xác nhận quy tắc) |
+| ST-EVT-04 | NEW | COMPLETED không nhập Event date | Bị chặn (mốc thực tế cần ngày) | Lưu được, event_date null | Không còn là lỗi: COMPLETED không bắt buộc Event date (Trinh 07/12, BUG-STS-05 đã loại) |
 | ST-EVT-05 | COMPLETED | Về NEW, gửi event_date null | Xóa ngày | Vẫn giữ 2026-12-04 | FAIL (BUG-STS-06) |
 | ST-EVT-06 | Arrival NEW | Hoàn thành Cargo delivered trước Arrival | Chặn hoặc cảnh báo thứ tự | Lưu được, không cảnh báo | Ghi nhận (chưa có BR) |
 
@@ -77,9 +77,9 @@ Chưa chạy: SI_SUBMITTED (Submit SI cần dữ liệu SI đầy đủ), tự L
 
 | # | Câu hỏi | Quyết định | Căn cứ | Độ chắc |
 |---|---|---|---|---|
-| 1 | Hủy Shipment có hủy Job không? | Không hủy Job. Job được **tách khỏi Shipment** (Shipment No. để trống), giữ trạng thái và dữ liệu để gắn lại hoặc xử lý riêng. BUG-STS-08 giữ nguyên (app chưa tách) | Thông báo của chính app trên hộp thoại Cancel ("All attached Jobs will be automatically detached"); BR-ORD-04 chỉ hủy dây chuyền trước khi có Shipment | Giả định, cần BA xác nhận |
-| 2 | Event COMPLETED có bắt buộc Event date? | Có. Đặt COMPLETED phải có ngày thực tế; về NEW thì xóa ngày. BUG-STS-05 nâng lên Trung bình | Bức tranh nghiệp vụ: milestone "xanh khi có actual", nghĩa là hoàn thành gắn với mốc thực tế | Giả định, cần BA xác nhận |
-| 3 | Job Close/Reopen/Cancel có trong release 08/12? | Có, là yêu cầu của release: thiếu là lỗi (BUG-STS-04, Cao) | Bảng vòng đời Job trong Bức tranh nghiệp vụ (Close thủ công có confirm, Reopen, Cancel giữ lịch sử); chưa có quyết định nào loại khỏi phạm vi | Trung bình: cần BA/PO xác nhận còn trong 08/12 |
+| 1 | Hủy Shipment có hủy Job không? | Không hủy Job. Job được **tách khỏi Shipment** (Shipment No. để trống), giữ trạng thái và dữ liệu để gắn lại hoặc xử lý riêng. BUG-STS-08 giữ nguyên (app chưa tách) | Thông báo của chính app trên hộp thoại Cancel ("All attached Jobs will be automatically detached"); BR-ORD-04 chỉ hủy dây chuyền trước khi có Shipment | **Đã chốt (Trinh 07/12):** Job được detach, và có thể add vào Shipment khác |
+| 2 | Event COMPLETED có bắt buộc Event date? | **Không** (Trinh chốt 07/12, thay giả định 05/12). BUG-STS-05 chuyển sang Đã loại - gộp | Trinh 07/12 23:26 | Đã chốt |
+| 3 | Job Close/Reopen/Cancel có trong release 08/12? | Có, là yêu cầu của release: thiếu là lỗi (BUG-STS-04, Cao) | Bảng vòng đời Job trong Bức tranh nghiệp vụ (Close thủ công có confirm, Reopen, Cancel giữ lịch sử); chưa có quyết định nào loại khỏi phạm vi | **Đã chốt (Trinh 07/12):** có trong release |
 | 4 | Consol Close từ DRAFT hay LOCKED? | Chỉ từ **LOCKED** (Draft → Lock → Close). App đang ngược: BUG-STS-01 giữ mức Cao | BR-CSL-03 (demo 06/11), bảng vòng đời Consol | Chắc (có BR) |
 
 ## Lần chạy automation 05/12 (máy Trinh, operator01)
