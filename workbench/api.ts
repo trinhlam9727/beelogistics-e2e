@@ -2,9 +2,11 @@ import type * as http from 'node:http';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import {
-  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, playwrightArgs, upsertPlan, upsertSuite, type Suite,
+  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
 } from './store';
 import { WORKBENCH_HTML } from './ui';
+import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
+import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
 
@@ -35,7 +37,7 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
     return Promise.resolve({ ok: false, error: 'Chưa cài @playwright/test (npm ci)', args });
   }
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
       const start = stdout.indexOf('{');
       if (start < 0) return resolve({ ok: false, error: (stderr || stdout || String(err)).split('\n').slice(0, 6).join('\n'), args });
       try {
@@ -83,6 +85,49 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const [kind, id, action] = seg;
 
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
+
+  // W.3: chạy suite/plan và đọc kết quả
+  if (kind === 'run') {
+    if (method === 'GET' && !id) return send(res, 200, runStatus(Number(url.searchParams.get('from')) || 0)), true;
+    if (method === 'GET' && id === 'history') return send(res, 200, { runs: runHistory() }), true;
+    if (method === 'POST' && id === 'stop') { const r = stopRun(); return send(res, r.ok ? 200 : 400, r), true; }
+    if (method === 'POST' && !id) {
+      const body = await readBody(req);
+      const k = body?.kind === 'plan' ? 'plan' : 'suite';
+      const r = startRun(k, String(body?.id ?? '').trim().toUpperCase());
+      return send(res, r.ok ? 200 : 400, r.ok ? { ok: true, id: r.run!.id } : r), true;
+    }
+  }
+  if (kind === 'results' && method === 'GET') {
+    if (!id) return send(res, 200, { results: listResults() }), true;
+    try { return send(res, 200, readResult(id)), true; } catch (e) { return send(res, 404, { error: String((e as Error).message) }), true; }
+  }
+
+  if (kind === 'tc') {
+    try {
+      if (method === 'GET' && id === 'catalog') return send(res, 200, catalogForForm()), true;
+      if (method === 'GET' && id === 'files') return send(res, 200, { files: await listTcFiles() }), true;
+      if (method === 'GET' && id === 'cases') return send(res, 200, { cases: await listCases(url.searchParams.get('file') ?? '') }), true;
+      if (method === 'POST' && id === 'validate') {
+        const b = await readBody(req);
+        return send(res, 200, validateSteps(Array.isArray(b.steps) ? b.steps.map(String) : [], String(b.auto ?? 'No'))), true;
+      }
+      if (method === 'POST' && id === 'save') {
+        const r = await saveCase(await readBody(req));
+        return send(res, r.ok ? 200 : 400, r), true;
+      }
+      if (method === 'POST' && id === 'delete') {
+        const b = await readBody(req);
+        return send(res, 200, await deleteCase(String(b.file), String(b.sheet), String(b.id))), true;
+      }
+      if (method === 'POST' && id === 'new-file') {
+        const b = await readBody(req);
+        return send(res, 200, await createFile(String(b.module ?? ''))), true;
+      }
+    } catch (e) {
+      return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
+    }
+  }
 
   if (kind === 'suites') {
     if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites() }), true;
