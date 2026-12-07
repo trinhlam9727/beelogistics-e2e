@@ -7,6 +7,7 @@ Doc là nguồn sự thật; sửa doc trước rồi cập nhật các file nà
 | --- | --- |
 | [01-ke-hoach-tong.md](01-ke-hoach-tong.md) | Phạm vi, kiến trúc dữ liệu điều khiển, 5 giai đoạn, effort, CI, dashboard, rủi ro, quyết định |
 | [02-chi-tiet-giai-doan.md](02-chi-tiet-giai-doan.md) | Quy trình 9 bước lên testcase, 29 việc GĐ0–GĐ4 với file, cách kiểm, ngày công |
+| [03-dau-vao-automation.md](03-dau-vao-automation.md) | Đầu vào: sample FCL/LCL/Air, luồng LCL, Cargo Acceptance, quy tắc tỷ giá và màn Billing, bảng trạng thái, câu còn chờ |
 
-Quyết định đã chốt (Trinh, 07/12/2026): duyệt plan; chưa có tài khoản automation riêng thì GĐ1 dùng tạm `sale01`, `test1`, `operator01`.
+Quyết định đã chốt (Trinh, 07/12/2026): duyệt plan; chưa có tài khoản automation riêng thì GĐ1 dùng tạm `sale01`, `test1`, `operator01`. Ngày 07/12 Trinh chốt thêm: Cancel Shipment detach Job (add được vào Shipment khác), Event COMPLETED không bắt buộc Event date, Job Close/Reopen/Cancel có trong release.
 Plan này kế tiếp `docs/project/04-implementation-plan.md` (21/11), không thay nó.

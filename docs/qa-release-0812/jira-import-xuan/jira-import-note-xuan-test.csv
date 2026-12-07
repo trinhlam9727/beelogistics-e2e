@@ -1,0 +1,280 @@
+Issue Id,Issue Type,Summary,Description,Priority,Epic Name,Epic Link,Labels,Labels,Labels
+1,Epic,Note chị Xuân test,"Tổng hợp góp ý điều chỉnh 06-12-2026 (chị Xuân test): Tariff, Lead, Partner, Inquiry, Quotation, Freight Job.",Medium,Note chị Xuân test,,NoteXuanTest,,
+2,Task,[Tariff] Bảng search Tariff cho phép multi select để thực hiện action Active / Inactive / Delete,"Bảng search Tariff chưa cho phép multi select để thực hiện action: Active / Inactive / Delete.
+
+Module: Tariff / Search Tariff
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-01",Medium,,Note chị Xuân test,NoteXuanTest,Tariff,P2
+3,Bug,[Tariff] Lỗi trạng thái: Tariff DRAFT không Active được (kiểm tra trạng thái & ngày hiệu lực),"Lỗi trạng thái: DRAFT không active được Tariff (kiểm tra trạng thái & Ngày hiệu lực).
+* Ngày hiệu lực phải thông báo cho chính xác.
+* Lỗi trạng thái: check lại code.
+
+Module: Tariff / Search Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-02",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+4,Bug,"[Tariff] Loại tiền dòng mới mặc định VND dù Đơn vị tiền gốc là USD; đề xuất bỏ ô Đơn vị tiền gốc, copy loại tiền từ dòng trước","Đề xuất bỏ hẳn ô ""Đơn vị tiền gốc"" ở trên và tự động copy loại tiền từ dòng trước xuống dòng sau khi thêm dòng mới.
+* Do ở phần thông tin chung chọn ""Đơn vị tiền gốc"" là USD, nhưng khi thêm dòng mới loại tiền lại mặc định là VND (5 đồng).
+
+(Mục ""Loại tiền tệ mặc định & Mã loại giá"" trong file.)
+
+Module: Tariff / Search Tariff
+Ưu tiên trong file: chưa gán
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-03",,,Note chị Xuân test,NoteXuanTest,Tariff,ChuaGanUuTien
+5,Task,[Tariff] Calc Method / Mã loại giá (Price Type Code) tự lấy từ Master Data theo loại phí,"* Calc Method nên tự động lấy từ Master Data theo loại phí (per unit, flat rate...) thay vì bắt người dùng nhập tay.
+* ""Mã loại giá"" (Price Type Code) nên tự động lấy từ Master Data theo loại phí (building, flat rate...) thay vì bắt người dùng nhập tay.
+
+(Hai dòng này trong file cùng ý nên gộp 1 ticket.)
+
+Module: Tariff / Search Tariff / Tạo Tariff
+Ưu tiên trong file: chưa gán
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-04",,,Note chị Xuân test,NoteXuanTest,Tariff,ChuaGanUuTien
+6,Task,[Tariff] Charge Code: hiển thị thêm mã phí,"Charge Code: sửa hiển thị thêm mã phí.
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-05",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+7,Task,[Tariff] Calculation Config: hiển thị dấu hiệu đã thêm công thức tính,"Calculation Config: khi đã thêm công thức tính, nhưng không hiển thị dấu hiệu để biết là người dùng đã thêm công thức rồi hay chưa.
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-06",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+8,Bug,[Tariff] Submit / xác nhận form Tariff: Frontend dính lỗi mandatory nên không lưu được,"Người dùng submit / xác nhận form, Frontend lỗi dính mandatory nên không lưu được.
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-07",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+9,Task,"[Tariff] Tariff: thiếu thông tin hoặc save lỗi phải hiển thị thông báo, ngoài highlight trường","Chỗ thiếu thông tin hay save lỗi ngoài việc highlight trường, cũng hiển thị thêm thông báo.
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-08",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+10,Task,"[Tariff] Edit Tariff không có nút Save Draft, chỉ có nút Xác nhận (Submit)","Khi Edit không có nút Save Draft mà chỉ có nút Xác nhận (Submit).
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-09",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+11,Bug,[Tariff] Tariff Standard không bắt buộc loại hàng hóa,"Tariff Standard không bắt buộc loại hàng hóa.
+* Hiện tại để trống Hàng hóa báo lỗi ""expected array, received null"" (TF_2612_0002).
+* Quy tắc: Standard chỉ cần ít nhất 1 Condition hoặc Commodity (xem ảnh).
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-10
+Ảnh: TRF-10_1.png, TRF-10_2.png",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+12,Task,"[Tariff] Commodity: bỏ ở thông tin chung, đưa xuống danh mục chi tiết, đổi thành Commodity Type chọn theo HS Code","Commodity: Bỏ khai báo Commodity ở thông tin chung; đưa xuống danh mục chi tiết bên dưới, đổi thành Commodity Type cho phép chọn theo HS Code.
+
+Module: Tariff / Tạo / Edit Tariff
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu TRF-11",High,,Note chị Xuân test,NoteXuanTest,Tariff,P1
+13,Bug,"[Lead] Total revenue cho nhập chữ, sửa thành nhập số (amount theo USD)","Total revenue: hiện tại cho nhập chữ, sửa lại thành nhập số (amount tính theo USD).
+
+Module: Lead / Tạo / Edit Lead
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-01",Medium,,Note chị Xuân test,NoteXuanTest,Lead,P2
+14,Task,"[Lead] Commodity đổi label thành Commodity Type, thêm field Commodity để nhập liệu","Commodity đổi label thành Commodity Type, thêm 1 field Commodity để người dùng nhập liệu thông tin.
+
+Module: Lead / Tạo / Edit Lead
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-02",Medium,,Note chị Xuân test,NoteXuanTest,Lead,P2
+15,Bug,[Lead] Location Đà Nẵng (VNDAD) hiển thị là VNTOU,"Location Đà Nẵng (VNDAD) hệ thống đang hiển thị là VNTOU.
+* Giải thích: danh sách Seaport c.Xuân gửi (xem ảnh đính kèm).
+
+Module: Lead / Tạo / Edit Lead
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-03
+Ảnh: LEAD-03_1.png, LEAD-03_2.png, LEAD-03_3.png",High,,Note chị Xuân test,NoteXuanTest,Lead,P1
+16,Task,"[Lead] Bảng Address / Contact / Service: Status mặc định Active, toast cột mandatory, bỏ cột Select","Bảng Address / Contact / Service:
+* Cột status: mặc định active.
+* Các cột mandatory => show toast để người dùng biết cần phải bổ sung thêm thông tin.
+* Bỏ column ""select"" vì không sử dụng.
+
+Module: Lead / Bảng Address / Contact / Service
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-04",High,,Note chị Xuân test,NoteXuanTest,Lead,P1
+17,Task,"[Lead] Bảng Address: đổi label cột ""Country - City - District"" thành ""Country""","Bảng Address: column ""Country - City - District"" đổi label thành ""Country"".
+
+Module: Lead / Bảng Address
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-05",Medium,,Note chị Xuân test,NoteXuanTest,Lead,P2
+18,Task,"[Lead] Lead: thiếu thông tin hoặc save lỗi phải hiển thị thông báo, ngoài highlight trường","Chỗ thiếu thông tin hay save lỗi ngoài việc highlight trường, cũng hiển thị thêm thông báo.
+
+Module: Lead / Tạo / Edit Lead
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu LEAD-06",High,,Note chị Xuân test,NoteXuanTest,Lead,P1
+19,Bug,[Partner] Check trùng Partner: rà lại data ignore,"Check trùng Partner: Rà lại data ignore của Partner.
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-01",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+20,Task,[Partner] Origin / Destination: cho phép tạo Location (bật trên toàn bộ màn hình),"Origin / Destination: cho phép tạo Location (bật hết toàn bộ màn hình).
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-02",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+21,Bug,[Partner] Địa chỉ: chọn Country VN nhưng City chưa lọc theo VN,"Địa chỉ Country VN -> City chưa lọc theo VN.
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-03",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+22,Task,[Partner] Country / City / Lookup dropdown: Enter tự động chọn option đầu tiên,"Country / City / Lookup / Dropdown: tự động select option đầu tiên (Enter là tự động lấy item đầu tiên).
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-04",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+23,Task,[Partner] Trải nghiệm người dùng không tốt: phải nhấn nút Edit,"Trải nghiệm người dùng không tốt: phải nhấn nút edit …
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-05",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+24,Task,[Partner] Tab Contact: Language cho phép nhập nhiều ngôn ngữ,"Tab Contact - Language cho phép nhập nhiều ngôn ngữ.
+
+Module: Partner / Tab Contact
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-06",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+25,Bug,[Partner] Credit Limit thiếu format số và loại tiền tệ,"Financial Profile - AR Config - Credit Limit: thiếu format số + loại tiền tệ.
+
+Module: Partner / Financial Profile - AR Config
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-07",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+26,Task,[Partner] Đổi nút Next thành nút Save,"Chỉnh nút Next thành nút Save.
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-08",High,,Note chị Xuân test,NoteXuanTest,Partner,P1
+27,Task,[Partner] Payment Term cho phép nhập số ngày,"Payment Term cho phép nhập số theo ngày.
+
+Module: Partner / Financial Profile
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-09",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+28,Task,[Partner] SOA Cycle: chọn ngày trong tháng (1–28) hoặc theo Shipment Date,"SOA Cycle cho phép người dùng chọn ngày (thêm trường chọn ngày nào hoặc dropdown ngày 1-28) trong tháng hoặc Shipment Date (tính theo Onboard Date cho hàng xuất, Arrival Date cho hàng nhập).
+* Chọn Monthly thì chọn từ 1-28.
+
+Module: Partner / Financial Profile
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-10",Medium,,Note chị Xuân test,NoteXuanTest,Partner,P2
+29,Bug,"[Partner] Add 1 dòng Contact, lưu xong ra 3 dòng","Add 1 dòng Contact lưu xong ra 3 dòng.
+
+Module: Partner / Tab Contact
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-11",High,,Note chị Xuân test,NoteXuanTest,Partner,P1
+30,Task,[Partner] Save thành công phải hiển thị thông báo save thành công,"Khi save thành công hệ thống có nổi thông báo save thành công.
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: chưa gán
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-12",,,Note chị Xuân test,NoteXuanTest,Partner,ChuaGanUuTien
+31,Task,"[Partner] Partner: thiếu thông tin hoặc save lỗi phải hiển thị thông báo, ngoài highlight trường","Chỗ thiếu thông tin hay save lỗi ngoài việc highlight trường, cũng hiển thị thêm thông báo.
+
+Module: Partner / Create / Edit Partner
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu PAR-13",High,,Note chị Xuân test,NoteXuanTest,Partner,P1
+32,Bug,[Inquiry] Search Inquiry không tìm thấy Contact (check lại Contact model),"Không Search thấy Contact (Check lại Contact model).
+
+Module: Inquiry / Search Inquiry
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-01",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+33,Task,[Inquiry] Điều kiện search: bỏ bắt buộc Type of Inquiry và Service Type,"Điều kiện Search: Search Type of Inquiry và Service Type bỏ bắt buộc.
+
+Module: Inquiry / Search Inquiry
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-02",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+34,Task,[Inquiry] Created Date cho phép chọn khoảng ngày (From–To),"Created Date cho phép chọn khoảng ngày (From-To).
+
+Module: Inquiry / Search Inquiry
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-03
+Ảnh: INQ-03_1.png",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+35,Task,[Inquiry] Current Stage/Status cho phép search nhiều giá trị (multi select),"Current Stage/Status cho phép Search theo nhiều Status (Multi select).
+
+Module: Inquiry / Search Inquiry
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-04",Medium,,Note chị Xuân test,NoteXuanTest,Inquiry,P2
+36,Task,[Inquiry] Thêm option All cho dropdown search,"Thêm option Search theo All cho Dropdown.
+
+Module: Inquiry / Search Inquiry
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-05",Medium,,Note chị Xuân test,NoteXuanTest,Inquiry,P2
+37,Bug,"[Inquiry] Current Stage chạy theo Pipeline; tạo Quotation không đổi Stage, Inquiry đứng yên, Quotation không lên WON","Current Stage chạy theo Pipeline để dễ theo dõi.
+
+Tạo Quotation từ Inquiry hiện có đổi Current Status (ACCEPTED → PRICING) nhưng không đổi Current Stage (vẫn Reviewing). Sau đó Inquiry đứng yên ở Reviewing/PRICING dù Quotation đi tới ACCEPTED, WON hay EXPIRED, và Quotation không lên WON khi đã có Order + Shipment.
+
+Bảng mapping mong đợi:
+||#||Sự kiện||Quotation (Stage / Status)||(Inquiry status / Stage / Status)||
+|1|Tạo Quotation từ Inquiry ACCEPTED|NEW / DRAFT|Pricing Preparation / COST_REQUESTED|
+|2|Lưu Costing, đang chờ giá mua|PRICING / COSTING|Pricing Preparation / COST_PENDING|
+|3|Validate Costing + Send to Pricing|PRICING / PRICING_PREPARE|Pricing Preparation / COST_RECEIVED|
+|4|Send to Quoting, margin dưới ngưỡng, chờ duyệt|PRICING / PRICING_PREPARE (Approval = Pending)|Quoting / APPROVAL_PENDING|
+|5|Quản lý từ chối giá|PRICING / PRICING_PREPARE (Approval = Rejected)|Quoting / APPROVAL_REJECTED|
+|6|Được duyệt, hoặc không cần duyệt|QUOTATION / QUOTING|Quoting / APPROVED|
+|7|Confirm Quotation, Send to customer / Mark as sent|QUOTATION / QUOTED|Quoting / QUOTED|
+|8|Khách phản hồi, đang đàm phán|NEGOTIATION / NEGOTIATION|Negotiation / NEGOTIATING|
+|9|Khách Accept (Record Customer Response)|NEGOTIATION / ACCEPTED|Negotiation / NEGOTIATING (chưa WON)|
+|10|Khách Request Adjustment hoặc Rework Pricing (version mới)|PRICING / DRAFT, version + 1|Pricing Preparation / COST_UPDATED|
+|11|Shipment đầu tiên được tạo từ Order của Quotation|CLOSED / WON|Negotiation / WON|
+|12|Tạo thêm Shipment từ Quotation đã WON|CLOSED / WON (giữ nguyên)|WON (giữ nguyên)|
+|13|Khách Reject|CLOSED / CUSTOMER_REJECT|Negotiation / LOST|
+|14|Sales đánh dấu Lost (chỉ khi Inquiry ở Quoting/QUOTED hoặc Negotiation/NEGOTIATING)|CLOSED / LOST|giữ stage hiện tại (Quoting hoặc Negotiation) / LOST|
+|15|Quá Validity Date, chưa có Shipment|CLOSED / EXPIRED|Không tự đổi; chờ BA chốt (xem BA-04)|
+|16|Cancel Inquiry (từ NEW, REVIEWING, PRICING, QUOTING)| |giữ stage lúc hủy / CANCELLED|
+
+Module: Inquiry / Inquiry / Quotation
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-06",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+38,Bug,"[Inquiry] Inquiry Reviewing thiếu thông tin Origin, Destination","Inquiry Reviewing: Thiếu thông tin Origin, Destination.
+
+Module: Inquiry / Inquiry Reviewing
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-07",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+39,Task,[Inquiry] Bổ sung nút Manual Reviewing mở màn Manual Reviewing với Inquiry đang chọn,"Bổ sung nút Manual Reviewing => Khi chọn Inquiry ở trạng thái chờ review nhấn vào chuyển sang màn hình Manual Reviewing và hiển thị thông tin Inquiry đang chọn.
+
+Module: Inquiry / Inquiry Management
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-08",High,,Note chị Xuân test,NoteXuanTest,Inquiry,P1
+40,Task,"[Inquiry] Create Quotation: báo yêu cầu review nếu Inquiry chưa review, báo hết hạn nếu Inquiry đã hết hạn","Khi nhấn Create Quotation từ Inquiry, nếu inquiry chưa được review thì hiển thị thông báo yêu cầu chuyển review, nếu inquiry đã hết hạn thì hiển thị thông báo đã hết hạn.
+
+Module: Inquiry / Inquiry Management
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu INQ-09",Medium,,Note chị Xuân test,NoteXuanTest,Inquiry,P2
+41,Task,[Quotation] Trucking: Origin/Destination cho phép nhập tay địa chỉ,"Trucking: Origin/Destination cho phép nhập tay địa chỉ.
+
+Module: Quotation / Trucking
+Ưu tiên trong file: P2
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-01",Medium,,Note chị Xuân test,NoteXuanTest,Quotation,P2
+42,Task,[Quotation] Location của Trucking apply theo City,"Location của Trucking apply theo city.
+
+Module: Quotation / Trucking
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-02
+Ảnh: QUO-02_1.png",High,,Note chị Xuân test,NoteXuanTest,Quotation,P1
+43,Task,[Quotation] Giao diện: thu gọn khoảng cách các phần vừa 1 màn hình,"Giao diện: Thu gọn khoảng cách các phần vừa vặn 1 màn hình.
+
+Module: Quotation / Giao diện
+Ưu tiên trong file: P3
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-03",Low,,Note chị Xuân test,NoteXuanTest,Quotation,P3
+44,Bug,"[Quotation] Tính Total Buying Cost, Price Visualize sai số","Tính Total Buying Cost, Price Visualize sai số.
+
+Module: Quotation / Costing / Pricing
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-04
+Ảnh: QUO-04_1.png",High,,Note chị Xuân test,NoteXuanTest,Quotation,P1
+45,Task,"[Quotation] Partner search đang bắt buộc khớp chính xác, cho phép search like","Partner search đang bắt buộc search chính xác -> cho phép search likes.
+
+Module: Quotation / Quotation
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-05",High,,Note chị Xuân test,NoteXuanTest,Quotation,P1
+46,Bug,[Quotation] Nhập Selling Rate tự nhảy số khác thay vì giữ số người dùng nhập,"Nhập số tiền Selling Rate tự nhảy số khác thay vì giữ nguyên số người dùng nhập (Lỗi do quy về margin %).
+
+Module: Quotation / Pricing
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-06
+Ảnh: QUO-06_1.png",High,,Note chị Xuân test,NoteXuanTest,Quotation,P1
+47,Bug,[Quotation] Tính margin sai: Target margin tổng không bằng trung bình margin các dòng phí khi Calculate,"Tính margin sai: Khi nhấn Calculate tổng Target margin không bằng trung bình cộng của Margin ở các dòng phí.
+
+Module: Quotation / Pricing
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu QUO-07
+Ảnh: QUO-07_1.png",High,,Note chị Xuân test,NoteXuanTest,Quotation,P1
+48,Bug,"[Freight Job] Place of receipt / Final destination đưa cả port/airport và city vào một danh sách, chọn gì cũng được","Chỗ place of receipt và final destination là đưa cả danh sách port/airport và cities vào luôn, chọn cái nào cũng được.
+
+Module: Freight Job / Freight Job
+Ưu tiên trong file: P1
+Nguồn: Tổng hợp điều chỉnh 06-12-2026.docx (Note chị Xuân test), mã tham chiếu FJ-01",High,,Note chị Xuân test,NoteXuanTest,FreightJob,P1
