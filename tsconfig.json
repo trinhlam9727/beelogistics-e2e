@@ -18,7 +18,8 @@
       "@fixtures":  ["./fixtures/index.ts"]
     }
   },
-   "include": ["tests/**/*.ts", "pages/**/*.ts", "api/**/*.ts", "fixtures/**/*.ts",
+   "include": ["server.ts", "tests/**/*.ts", "pages/**/*.ts", "api/**/*.ts", "fixtures/**/*.ts",
+               "actions/**/*.ts", "oracle/**/*.ts",
                "utils/**/*.ts", "config/**/*.ts", "scripts/**/*.ts", "tools/**/*.ts", "runner/**/*.ts",
                "playwright.config.ts"],
   "exclude": ["node_modules", "playwright-report", "test-results"]

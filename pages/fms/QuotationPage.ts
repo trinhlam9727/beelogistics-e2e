@@ -49,7 +49,23 @@ export class QuotationPage {
       const c = (n: number) => grid.getByRole('row').nth(i + 1).getByRole('cell').nth(n);
       // Shipping Type dòng 1 có lúc để trống (thấy 04/12 chiều): chọn lại nếu trống
       if (shippingType && !(await c(2).getByRole('combobox').inputValue().catch(() => ''))) await ui.choose(c(2).getByRole('combobox'), shippingType);
-      await ui.typeAndPick(c(3).getByRole('combobox'), l.code);
+      const query = l.code || l.sampleName;
+      if (l.code) {
+        await ui.typeAndPick(c(3).getByRole('combobox'), l.code);
+      } else {
+        const cb = c(3).getByRole('combobox');
+        await cb.click();
+        await this.page.keyboard.press('Control+A');
+        await this.page.keyboard.type(query, { delay: 60 });
+        const opt = this.page.getByRole('option', { name: new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }).first();
+        const picked = await opt.click({ timeout: 8_000 }).then(() => true, () => false);
+        if (!picked) {
+          await this.page.keyboard.press('ArrowDown');
+          await this.page.keyboard.press('Enter');
+        }
+        const resolved = await cb.inputValue().catch(() => '');
+        console.log(`  · Charge tìm theo "${query}" → chọn được "${resolved}"`);
+      }
       await ui.retypeAndPick(c(7).getByRole('combobox'), origin);
       await ui.retypeAndPick(c(8).getByRole('combobox'), destination);
       await ui.choose(c(9).getByRole('combobox'), l.calcMethod);
@@ -57,11 +73,14 @@ export class QuotationPage {
       if (l.calcMethod !== 'Flat rate') {
         // Chọn Unit trước: chọn W/M thì hệ thống tự tính Qty từ cargo (đang nhân 1.000, BUG-SMOKE-11).
         // Ghi nhận số tự tính bằng expect.soft rồi gõ lại đúng số theo sample.
-        await ui.choose(c(11).getByRole('combobox'), l.unit);
+        if (l.unit) {
+          const unitMatcher = l.unit === 'KG' ? /\bKG\b|Kilogram/i : l.unit;
+          await ui.choose(c(11).getByRole('combobox'), unitMatcher);
+        }
         if (/W\/M/.test(l.unit)) {
           const auto = Number((await c(10).getByRole('textbox').inputValue()).replace(/,/g, ''));
-          console.log(`  · W/M Qty tự tính ${l.code}: ${auto} (kỳ vọng ${l.qty})`);
-          expect.soft(auto, `BUG-SMOKE-11: Qty W/M tự tính cho ${l.code} phải bằng ${l.qty}`).toBe(l.qty);
+          console.log(`  · W/M Qty tự tính ${l.code || l.sampleName}: ${auto} (kỳ vọng ${l.qty})`);
+          expect.soft(auto, `BUG-SMOKE-11: Qty W/M tự tính cho ${l.code || l.sampleName} phải bằng ${l.qty}`).toBe(l.qty);
         }
         const qty = c(10).getByRole('textbox');
         await qty.click();
@@ -104,7 +123,8 @@ export class QuotationPage {
     const grid = panel.getByRole('table').first();
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
-      const row = grid.getByRole('row').filter({ hasText: chargeLabel(l.code) }).first();
+      const byCode = l.code ? grid.getByRole('row').filter({ hasText: chargeLabel(l.code) }).first() : grid.getByRole('row').nth(i + 1);
+      const row = (await byCode.count()) > 0 ? byCode : grid.getByRole('row').filter({ hasText: l.sampleName }).first();
       const c = (n: number) => row.getByRole('cell').nth(n);
       await c(14).getByRole('textbox').fill(String(l.selling));
       if (l.tax) await ui.choose(c(15).getByRole('combobox'), `${l.tax}%`);
@@ -148,6 +168,8 @@ export class QuotationPage {
 /** Tên charge hiển thị trên lưới Pricing (cột Charge chỉ hiện tên, không có mã) */
 const CHARGE_NAMES: Record<string, string> = {
   SEA_FREIGHT: 'Seafreight',
+  AIR_FREIGHT: 'Airfreight',
+  CUSTOMS_CLEARANCE: 'Customs Clearance',
   ESD: 'Entry Summary Declaration',
   OTHC: 'Origin Terminal Handling Charge',
   DOC: 'Documentation Fee',

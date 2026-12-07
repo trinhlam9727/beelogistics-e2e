@@ -19,7 +19,13 @@ export default defineConfig({
   /* Ít worker để không làm nặng môi trường TEST dùng chung */
   workers: process.env.CI ? 1 : 2,
   /* Mỗi môi trường một thư mục report riêng, không ghi đè nhau */
-  reporter: [['html', { outputFolder: `playwright-report/${env.name}`, open: 'never' }], ['list'], ['./runner/report/xlsx-reporter.ts'], ['./runner/report/bug-draft-reporter.ts']],
+  reporter: [
+    ['html', { outputFolder: `playwright-report/${env.name}`, open: 'never' }],
+    ['list'],
+    ['./runner/report/xlsx-reporter.ts'],
+    ['./runner/report/bug-draft-reporter.ts'],
+    ['./runner/report/json-reporter.ts'],
+  ],
   /* Mỗi test chạy tối đa; UAT chậm hơn nên cho thêm thời gian */
   timeout: env.name === 'uat' ? 120_000 : 90_000,
   expect: { timeout: env.timeout.medium },

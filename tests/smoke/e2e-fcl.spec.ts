@@ -4,7 +4,8 @@ import { QuotationPage } from '@pages/fms/QuotationPage';
 import { OrderPages, BookingConfirmPages } from '@pages/fms/BookingPages';
 import { ShipmentPage, FreightJobPage } from '@pages/fms/ShipmentJobPages';
 import { parseVn } from '@pages/fms/ui';
-import { FCL_C00001193 as S, PARTIES as P, smokeTag, dates, vnd } from '@data/smoke-e2e';
+import { PARTIES as P, smokeTag, dates, vnd } from '@data/smoke-e2e';
+import { FCL_SAMPLES } from '@data/e2e-samples';
 
 /**
  * E2E-FCL-01: Inquiry → Reviewing Accept → Quotation (Costing → Pricing → Mark as Sent) → khách Accept
@@ -23,7 +24,8 @@ import { FCL_C00001193 as S, PARTIES as P, smokeTag, dates, vnd } from '@data/sm
  * Quy tắc nghiệp vụ không đạt trên TEST được kiểm bằng expect.soft để test vẫn đỏ, ghi rõ mã BR,
  * nhưng vẫn đi tiếp phần còn lại của luồng (bước thay thế ghi trong annotation "Đi tiếp").
  */
-test('E2E-FCL-01 Luồng FCL từ Inquiry đến Billable AR theo sample C00001193', { tag: ['@smoke', '@e2e', '@fcl'] }, async ({ as }) => {
+for (const S of FCL_SAMPLES) {
+test(`${S.id} Luồng FCL từ Inquiry đến Billable AR theo ${S.sample}`, { tag: ['@smoke', '@e2e', '@fcl'] }, async ({ as }) => {
   test.setTimeout(20 * 60_000);
   const tag = smokeTag('FCL');
   const day = dates();
@@ -238,5 +240,6 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Billable AR theo sample C000011
     note('AR sau Mark Billable', after.map((r) => `${r.charge}=${r.status}`).join(', '));
   });
 
-  console.log('E2E-FCL-01 số chứng từ:', JSON.stringify(docs));
+  console.log(`${S.id} số chứng từ:`, JSON.stringify(docs));
 });
+}

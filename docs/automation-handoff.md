@@ -98,3 +98,35 @@ tsc not recognized · TS5108/TS5102/TS5090 (TS6 tsconfig) · regex tô đỏ (kh
 2. Bật đăng nhập 1 lần (auth.setup.ts + storageState theo `env.name`).
 3. Thí điểm sinh spec cho Consol Charge (mục 6).
 4. Đồng bộ các file `automation-handbook-*.md` trong project với handbook HTML nếu cần.
+
+---
+
+## 8. Cập nhật GĐ0 & GĐ1 (2026-12-07)
+
+### Kiến trúc động mới đã hoàn thành
+1. **Kịch bản E2E dạng Excel (`scenarios/e2e.xlsx`)**:
+   - Đọc/đồng bộ qua `runner/scenario/load.ts` và `runner/scenario/sync.ts`.
+   - Kiểm tra lỗi dữ liệu bằng `npm run lint-scenarios`.
+   - Cách thêm sample mới: mở `scenarios/e2e.xlsx`, thêm 1 dòng vào sheet `Scenarios` (`Auto = Yes`), thêm các dòng phí tương ứng vào `Charges` và đối tác vào `Parties`, chạy `npm run lint-scenarios` rồi chạy `npx playwright test tests/e2e.spec.ts --project=chromium --no-deps`.
+2. **Thư viện Action & Flow (`actions/`, `flows/e2e.json`)**:
+   - FCL 11 bước tách thành handler `(page, ctx) => Promise<void>` trong `actions/fcl.ts`, đăng ký qua `actions/registry.ts`.
+3. **Bộ tính kỳ vọng (`oracle/calc.ts`, `oracle/calc.test.ts`)**:
+   - Đã kiểm thử đơn vị bằng `npm run test:unit` (7/7 PASS): W/M, Air Chargeable Weight 1:6000, phân bổ By CBM `1.198,30 / 2.056,70 USD`, tổng AR/AP sample FCL/Air và quy tắc Override tỷ giá ±2%.
+4. **JSON Reporter (`runner/report/json-reporter.ts`) & Menu Smoke (`tests/smoke/menu-all.spec.ts`)**:
+   - Tự động xuất `results/<runId>/results.json` và `results/latest-results.json`.
+   - Hướng dẫn vận hành đầy đủ nằm trong `README.md` và `docs/HDSD.md`.
+
+---
+
+## 9. Cập nhật GĐ2 (2026-12-07)
+
+1. **Dynamic LCL & Air (`actions/lcl.ts`, `actions/air.ts`, `flows/e2e.json`)**:
+   - Đã hoàn thiện luồng `"LCL"` (8 bước) và `"AIR"` (11 bước) trong `flows/e2e.json`, đăng ký qua `actions/registry.ts`.
+   - LCL `allocateApByCbm` đối chiếu trực tiếp với `allocateByCbm()` từ `oracle/calc.ts` (đánh dấu mềm cho `BUG-SMOKE-15` / `BUG-SMOKE-09`).
+   - Air `checkPreconditions` tự động kiểm tra Cargo Acceptance rule + tiền điều kiện `POL`, `POD`, `Customer`, `Carrier` (tự `test.skip` rõ lý do nếu thiếu dữ liệu như `SCN-AIR-002`).
+2. **Ma trận Trạng thái & Cascade (`rules/state-machine.xlsx`, `tests/rules/state.spec.ts`)**:
+   - Sinh từ `npm run rules:export`, kiểm tra hợp lệ bằng `npm run lint-rules`.
+   - Gồm 3 sheet: `StatusTransitions` (28 dòng `ST-*`), `OrderBCCascade` (6 dòng `TC-CSC-*` cho Order/BC/Split/Merge/Batch) và `InquiryQuotation` (16 sự kiện `TC-IQ-*`, giữ `Auto = No` cho các dòng chờ `BA-xx`).
+   - Các dòng có `BugID` tự động bọc `test.fail` khi chạy thực thi, tránh false-fail trên các ca bị `test.skip`.
+
+

@@ -12,9 +12,12 @@ export interface InquiryInput {
   quantity: number;
   grossWeightKg: number;
   volumeCbm?: number;
-  shippingType: string;
+  /** Bắt buộc với Sea; Air có thể bỏ qua nếu màn tự khóa/điền */
+  shippingType?: string;
   origin: string;
   destination: string;
+  /** Chế độ vận tải: mặc định Sea để giữ tương thích FCL/LCL */
+  transportMode?: 'Sea' | 'Air';
   /** Chỉ với FCL */
   container?: string;
   containerQty?: number;
@@ -48,9 +51,10 @@ export class InquiryCreatePage {
     await cargo.nth(7).getByRole('textbox').fill(String(d.grossWeightKg));
     if (d.volumeCbm) await cargo.nth(10).getByRole('textbox').fill(String(d.volumeCbm));
 
-    await main.getByRole('checkbox', { name: /^Sea/ }).check();
+    const mode = d.transportMode ?? 'Sea';
+    await main.getByRole('checkbox', { name: new RegExp(`^${mode}`) }).check();
     const route = main.getByRole('table').filter({ hasText: 'Shipping Type' }).getByRole('row').nth(1).getByRole('cell');
-    await ui.choose(route.nth(2).getByRole('combobox'), d.shippingType);
+    if (d.shippingType) await ui.choose(route.nth(2).getByRole('combobox'), d.shippingType);
     await ui.typeAndPick(route.nth(3).getByRole('combobox'), d.origin);
     await ui.typeAndPick(route.nth(4).getByRole('combobox'), d.destination);
 
@@ -122,13 +126,30 @@ export class InquirySearchPage {
   }
 
   /** Tick dòng Inquiry và bấm Create Quotation. Trả mã Quotation */
-  async createQuotation(code: string): Promise<{ code: string; status: string; version: number }> {
-    const row = await this.find(code);
+  async createQuotation(code: string, service: string | RegExp = /^Sea/): Promise<{ code: string; status: string; version: number }> {
+    const row = await this.find(code, service);
     await row.getByRole('checkbox').check();
     const resp = this.ui.waitAction('quotation/create-by-inq');
     await this.ui.main.getByRole('button', { name: 'Create Quotation' }).click();
     const d = await Ui.ok<{ quotation_code: string; quotation_status: string; quotation_version: number }>(await resp, 'Create Quotation từ Inquiry');
     await expect(this.page).toHaveURL(new RegExp('/quotation/edit/' + d.quotation_code));
     return { code: d.quotation_code, status: d.quotation_status, version: d.quotation_version };
+  }
+}
+
+/** Màn cấu hình Cargo Acceptance (/sale-management/cargo-acceptance) */
+export class CargoAcceptancePage {
+  readonly ui: Ui;
+  constructor(readonly page: Page) { this.ui = new Ui(page); }
+
+  async open() {
+    await this.page.goto('/sale-management/cargo-acceptance');
+    await expect(this.page.getByRole('heading', { name: /Cargo Acceptance/i, level: 1 })).toBeVisible();
+  }
+
+  /** Kiểm tra đã có rule Air (bắt buộc trước khi Accept Inquiry Air, nếu thiếu báo INQUIRY_NOT_READY) */
+  async expectAirRuleConfigured() {
+    await this.open();
+    await expect(this.ui.main.getByText(/Air/i).first()).toBeVisible();
   }
 }

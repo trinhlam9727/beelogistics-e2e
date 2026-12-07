@@ -2,7 +2,8 @@ import { test, expect } from '@fixtures';
 import { inquiryToReadyOrder } from '@pages/fms/flows';
 import { ConsolScheduleCreatePage, ConsolBatchCreatePage, ConvertBatchPage, ConsolPage } from '@pages/fms/ConsolPages';
 import { FreightJobPage } from '@pages/fms/ShipmentJobPages';
-import { LCL_C00001224 as S, PARTIES as P, smokeTag, dates } from '@data/smoke-e2e';
+import { PARTIES as P, smokeTag, dates } from '@data/smoke-e2e';
+import { LCL_SAMPLES } from '@data/e2e-samples';
 
 /**
  * E2E-LCL-01: 2 Order LCL (FGL 20,8 CBM, Danavi 35,7 CBM) → Consol Schedule → Consol Batch (attach 2 Order)
@@ -12,8 +13,13 @@ import { LCL_C00001224 as S, PARTIES as P, smokeTag, dates } from '@data/smoke-e
  * Tạo dữ liệu thật trên TEST (Trinh duyệt 04/12/2026); mọi bản ghi gắn tiền tố AUTO_SMOKE.
  * Vai trò như E2E-FCL-01 (sales, ops, test1).
  */
-test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample C00001224', { tag: ['@smoke', '@e2e', '@lcl'] }, async ({ as }) => {
+for (const S of LCL_SAMPLES) {
+test(`${S.id} Luồng LCL từ Consol Batch đến Allocation AP theo ${S.sample}`, { tag: ['@smoke', '@e2e', '@lcl'] }, async ({ as }) => {
   test.setTimeout(30 * 60_000);
+  test.info().annotations.push({
+    type: 'Lệch luồng Carrier Booking (BUG-A8-09)',
+    description: 'Trên TEST hiện tại Carrier Booking (/booking/carrier-booking) tạo riêng sau khi có Consol, chưa đứng trước Consol Schedule/Batch.',
+  });
   const tag = smokeTag('LCL');
   const day = dates();
   const docs: Record<string, string> = {};
@@ -205,6 +211,7 @@ test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample 
     }
   });
 });
+}
 
 /** Ngày thứ `dow` (0 = Chủ nhật) kế tiếp, không tính hôm nay */
 function nextWeekday(dow: number, from = new Date()) {
