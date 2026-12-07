@@ -149,3 +149,123 @@ export function dates(base = new Date()) {
 
 /** Định dạng số kiểu Việt Nam như trên màn: 4924314 → "4.924.314" */
 export const vnd = (n: number) => Math.round(n).toLocaleString('de-DE');
+
+/**
+ * Dòng phí Air. `code` chỉ điền khi mã đã thấy trên master TEST; còn lại để rỗng và spec tìm theo `search`
+ * (tên phí gõ vào ô Charge), ghi lại mã thực tế vào results để chốt sau lần chạy đầu.
+ */
+export interface AirChargeLine {
+  /** Mã charge đã đối chiếu trên TEST, '' nếu chưa đối chiếu */
+  code: string;
+  /** Chữ gõ vào ô Charge để tìm khi chưa có mã */
+  search: string;
+  sampleName: string;
+  calcMethod: 'Per Unit' | 'Flat rate';
+  /** 'KG' = Qty tự lấy theo chargeable weight */
+  unit: 'KG' | '';
+  qty: number;
+  currency: 'VND' | 'USD';
+  price: number;
+  /** VAT %; 0 = Zero rated */
+  tax: number;
+  /** Thành tiền chưa VAT theo sample */
+  amount: number;
+}
+
+/** Bên trên sample và partner dùng trên TEST (không tạo master mới). `proxy` = TEST chưa có bên đó, dùng partner thay thế */
+export interface AirParty { sampleName: string; testCode: string; search: string; proxy: boolean }
+
+/**
+ * Air export C00001266 (VNHAN → USCMH, MAWB 006-25303773; DN S00001271/A).
+ * Nguồn: docs/qa-release-0812/chi-phi-ky-vong.md mục 4; chạy tay A5 05/12 (INQ-2612-0048 → Q-2612-0058 → ORD_2612_0047 →
+ * BC_2612_0050 → SHP_2612_0040 → AIR-2612-0008).
+ */
+export const AIR_C00001266 = {
+  sample: 'C00001266 Air export HAN → CMH (DN S00001271/A Asmara Americas)',
+  origin: 'VNHAN',
+  /** USCMH trên TEST chỉ là SEA_PORT; A5 dùng USIND, tests/cost/air-export.spec.ts dùng USJFK */
+  destination: process.env.AIR_DEST ?? 'USIND',
+  sampleDestination: 'USCMH',
+  mawb: '006-25303773',
+  commodityType: 'Hàng thường (General)',
+  commodity: 'GARMENTS',
+  packages: 105,
+  packageUnit: 'CTN',
+  grossWeightKg: 1576.5,
+  volumeCbm: 8.738,
+  /** CW = max(GW; CBM × 1.000.000 / 6.000 = 1.456,33) */
+  chargeableWeightKg: 1576.5,
+  parties: {
+    /** Khách trên sample là Asmara Americas (bên nhận DN); TEST chưa có, A5 dùng DANASGN làm customer của Inquiry */
+    customer: { sampleName: 'Asmara Americas', testCode: 'DANASGN', search: 'DANASGN', proxy: true } as AirParty,
+    airline: { sampleName: 'Airline MAWB 006', testCode: '', search: 'Vietnam Airlines', proxy: true } as AirParty,
+    /** Co-loader nhận AP cước; sample là Bee HAN */
+    coloader: { sampleName: 'Bee HAN', testCode: '', search: 'Bee', proxy: true } as AirParty,
+    /** Đại lý đích (AP USD); sample là Connected */
+    agent: { sampleName: 'Connected', testCode: 'EDGWORMNC', search: 'EDGE WORLDWIDE', proxy: true } as AirParty,
+  },
+  /** AR cho khách: 6 dòng, USD, Zero rated. Tổng 11.514,90 USD */
+  ar: [
+    { code: 'AIR_FREIGHT', search: 'AIR_FREIGHT', sampleName: 'International Freight', calcMethod: 'Per Unit', unit: 'KG', qty: 1576.5, currency: 'USD', price: 6.6, tax: 0, amount: 10_404.9 },
+    { code: '', search: 'Trucking', sampleName: 'Trucking charge', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 475, tax: 0, amount: 475 },
+    { code: '', search: 'Pallet', sampleName: 'Pallet Fee', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 245, tax: 0, amount: 245 },
+    { code: 'CUSTOMS_CLEARANCE', search: 'CUSTOMS_CLEARANCE', sampleName: 'Customs Clearance', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 95, tax: 0, amount: 95 },
+    { code: '', search: 'Import Service', sampleName: 'Import Service Charge', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 230, tax: 0, amount: 230 },
+    { code: 'HANDLING', search: 'HANDLING', sampleName: 'Handling Fee', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 65, tax: 0, amount: 65 },
+  ] as AirChargeLine[],
+  arExpected: { subtotal: 11_514.9, vat: 0, total: 11_514.9, currency: 'USD' },
+  /** AP co-loader (VND). Cước = 6,5 USD × 25.500 = 165.750 VND/KG */
+  ap: [
+    { code: 'AIR_FREIGHT', search: 'AIR_FREIGHT', sampleName: 'Airfreight', calcMethod: 'Per Unit', unit: 'KG', qty: 1576.5, currency: 'VND', price: 165_750, tax: 0, amount: 261_304_875 },
+    { code: '', search: 'XRAY', sampleName: 'XRAY', calcMethod: 'Per Unit', unit: 'KG', qty: 1576.5, currency: 'VND', price: 433.5, tax: 8, amount: 683_413 },
+    { code: '', search: 'AWB', sampleName: 'AWB fee', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'VND', price: 637_500, tax: 8, amount: 637_500 },
+  ] as AirChargeLine[],
+  /** 261.304.875 + 738.086 + 688.500 */
+  apExpected: { total: 262_731_461, currency: 'VND' },
+  /** AP đại lý Connected (USD): Trucking 450 + Handling 65 = 515; hóa đơn đại lý tổng 965,00 USD (gồm phí khác trên DN) */
+  apAgentUsd: [
+    { code: '', search: 'Trucking', sampleName: 'Trucking', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 450, tax: 0, amount: 450 },
+    { code: 'HANDLING', search: 'HANDLING', sampleName: 'Handling', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 65, tax: 0, amount: 65 },
+  ] as AirChargeLine[],
+};
+
+/**
+ * Air import C00001240 (LKCMB → VNSGN, MAWB 738-59136383, HAWB OLEXP0004-24; DN S00001245, S00001245/A).
+ * Nguồn: docs/qa-release-0812/chi-phi-ky-vong.md mục 3. Chưa chạy trên TEST.
+ */
+export const AIR_C00001240 = {
+  sample: 'C00001240 Air import CMB → SGN (DN S00001245 FGL, S00001245/A Power Freight Lanka)',
+  origin: 'LKCMB',
+  destination: 'VNSGN',
+  mawb: '738-59136383',
+  hawb: 'OLEXP0004-24',
+  commodityType: 'Hàng thường (General)',
+  packages: 62,
+  packageUnit: 'PKG',
+  grossWeightKg: 181,
+  chargeableWeightKg: 181,
+  parties: {
+    /** FGL = FASHION GARMENTS 2 trên TEST (FASGARBHA, đã dùng ở LCL) */
+    customer: { sampleName: 'FGL (Fashion Garments)', testCode: 'FASGARBHA', search: 'FASGARBHA', proxy: false } as AirParty,
+    /** Power Freight Lanka chưa có trên TEST; proxy EWL như tests/cost/ar-vat-rounding.spec.ts */
+    agent: { sampleName: 'Power Freight Lanka', testCode: 'EDGWORMNC', search: 'EDGE WORLDWIDE', proxy: true } as AirParty,
+    vendorHandling: { sampleName: 'Vạn Hải', testCode: '', search: 'VAN HAI', proxy: false } as AirParty,
+    vendorTerminal: { sampleName: 'TCS', testCode: '', search: 'TCS', proxy: true } as AirParty,
+  },
+  /** AR khách FGL (VND, VAT 8%): 800.000 + 64.000 = 864.000 */
+  arCustomer: [
+    { code: '', search: 'Delivery Order', sampleName: 'Delivery Order Fee', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'VND', price: 800_000, tax: 8, amount: 800_000 },
+  ] as AirChargeLine[],
+  arCustomerExpected: { subtotal: 800_000, vat: 64_000, total: 864_000, currency: 'VND' },
+  /** AR đại lý (USD, VAT 8%): subtotal 87,97, VAT 7,03 (3,33 + 3,70), tổng 95,00 */
+  arAgent: [
+    { code: '', search: 'Relabeling', sampleName: 'Relabeling', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 41.67, tax: 8, amount: 41.67 },
+    { code: '', search: 'Profit Share', sampleName: 'Profit Share', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'USD', price: 46.3, tax: 8, amount: 46.3 },
+  ] as AirChargeLine[],
+  arAgentExpected: { subtotal: 87.97, vat: 7.03, total: 95, currency: 'USD' },
+  ap: [
+    { code: 'HANDLING', search: 'HANDLING', sampleName: 'Phí dịch vụ làm hàng (Vạn Hải)', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'VND', price: 800_000, tax: 8, amount: 800_000 },
+    { code: '', search: 'HAWB', sampleName: 'Phí tách HAWB (TCS)', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'VND', price: 272_500, tax: 8, amount: 272_500 },
+    { code: '', search: 'TCS', sampleName: 'Phí TCS', calcMethod: 'Flat rate', unit: '', qty: 1, currency: 'VND', price: 186_000, tax: 8, amount: 186_000 },
+  ] as AirChargeLine[],
+};
