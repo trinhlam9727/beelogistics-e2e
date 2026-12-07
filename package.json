@@ -29,7 +29,9 @@
     "preview-tc": "tsx tools/preview-tc.ts",
     "manual-sheet": "tsx tools/export-manual-sheet.ts",
     "labels:harvest": "tsx tools/harvest-labels.ts",
-    "labels:sheet": "tsx tools/export-label-sheet.ts"
+    "labels:sheet": "tsx tools/export-label-sheet.ts",
+    "lint-qa": "tsx tools/lint-qa.ts",
+    "workbench": "tsx server.ts"
   },
   "keywords": [],
   "author": "",
