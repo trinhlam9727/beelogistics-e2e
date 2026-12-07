@@ -10,6 +10,7 @@ Doc là nguồn sự thật; sửa doc trước rồi cập nhật các file nà
 | [04-tc-da-pass-dua-vao-automation.xlsx](04-tc-da-pass-dua-vao-automation.xlsx) | 630 testcase đã Pass (A5, A7, A8, A9, A10, Receipt, VAT, Payment Request, Quotation 2) phân loại để đưa vào automation theo đợt A/B/C; Trinh duyệt ở cột "Trinh duyệt" |
 | [05-qa-workbench.md](05-qa-workbench.md) | QA Workbench: Test suite, Test plan (W.1), Test case (W.2), Chạy và kết quả (W.3) |
 | [06-de-xuat-cap-nhat-0812.md](06-de-xuat-cap-nhat-0812.md) | Đề xuất cập nhật 08/12: hiện trạng, phụ thuộc, 12 điểm lệch nhất quán, thứ tự 10 việc, tiêu chí nghiệm thu và testcase Workbench/Đợt A, rủi ro, 6 quyết định chờ Trinh |
+| [07-dieu-chinh-workbench-nguoi-dung-nghiep-vu.md](07-dieu-chinh-workbench-nguoi-dung-nghiep-vu.md) | Điều chỉnh Workbench cho người dùng nghiệp vụ không có kiến thức IT: mô hình Module › Submodule, 16 cột chuẩn, bước bằng câu tiếng Việt, suite/plan theo module, việc U.1–U.14, lịch 6 đợt, quyết định Q1–Q9 |
 | [03-dau-vao-automation.md](03-dau-vao-automation.md) | Đầu vào: sample FCL/LCL/Air, luồng LCL, Cargo Acceptance, quy tắc tỷ giá và màn Billing, bảng trạng thái, câu còn chờ |
 
 Quyết định đã chốt (Trinh, 07/12/2026): duyệt plan; chưa có tài khoản automation riêng thì GĐ1 dùng tạm `sale01`, `test1`, `operator01`. Ngày 07/12 Trinh chốt thêm: Cancel Shipment detach Job (add được vào Shipment khác), Event COMPLETED không bắt buộc Event date, Job Close/Reopen/Cancel có trong release.
