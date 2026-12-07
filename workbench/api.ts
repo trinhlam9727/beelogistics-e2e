@@ -5,6 +5,7 @@ import {
   deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, playwrightArgs, upsertPlan, upsertSuite, type Suite,
 } from './store';
 import { WORKBENCH_HTML } from './ui';
+import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
 
@@ -83,6 +84,32 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const [kind, id, action] = seg;
 
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
+
+  if (kind === 'tc') {
+    try {
+      if (method === 'GET' && id === 'catalog') return send(res, 200, catalogForForm()), true;
+      if (method === 'GET' && id === 'files') return send(res, 200, { files: await listTcFiles() }), true;
+      if (method === 'GET' && id === 'cases') return send(res, 200, { cases: await listCases(url.searchParams.get('file') ?? '') }), true;
+      if (method === 'POST' && id === 'validate') {
+        const b = await readBody(req);
+        return send(res, 200, validateSteps(Array.isArray(b.steps) ? b.steps.map(String) : [], String(b.auto ?? 'No'))), true;
+      }
+      if (method === 'POST' && id === 'save') {
+        const r = await saveCase(await readBody(req));
+        return send(res, r.ok ? 200 : 400, r), true;
+      }
+      if (method === 'POST' && id === 'delete') {
+        const b = await readBody(req);
+        return send(res, 200, await deleteCase(String(b.file), String(b.sheet), String(b.id))), true;
+      }
+      if (method === 'POST' && id === 'new-file') {
+        const b = await readBody(req);
+        return send(res, 200, await createFile(String(b.module ?? ''))), true;
+      }
+    } catch (e) {
+      return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
+    }
+  }
 
   if (kind === 'suites') {
     if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites() }), true;

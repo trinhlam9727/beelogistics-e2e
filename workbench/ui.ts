@@ -1,4 +1,4 @@
-/** Trang QA Workbench (phần 1: Test suite và Test plan). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
+/** Trang QA Workbench (W.1 Test suite/Test plan, W.2 Test case keyword). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
 export const WORKBENCH_HTML = `<!doctype html>
 <html lang="vi">
 <head>
@@ -40,10 +40,58 @@ export const WORKBENCH_HTML = `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button></nav>
+  <nav><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button></nav>
   <a href="/" style="margin-left:auto">← Test case (Excel)</a>
 </header>
 <main>
+
+  <section id="v-tc" class="hide">
+    <div class="card">
+      <div class="row">
+        <label style="margin:0">File</label><select id="c-file" style="width:auto;min-width:320px"></select>
+        <select id="c-sheet" style="width:auto"></select>
+        <input id="c-search" placeholder="Lọc theo mã hoặc Summary" style="width:220px" />
+        <span style="flex:1"></span>
+        <input id="c-module" placeholder="Module (vd Quotation)" style="width:170px" /><button class="s" id="c-newfile">+ File mới</button>
+        <button class="b" id="c-new">+ TC mới</button>
+      </div>
+      <div id="c-filemsg"></div>
+      <div style="max-height:300px;overflow:auto"><table><thead><tr><th>Mã</th><th>Summary</th><th>Ưu tiên</th><th>Auto</th></tr></thead><tbody id="c-body"></tbody></table></div>
+    </div>
+    <div class="card hide" id="c-form">
+      <strong id="c-title">Test case</strong> <span id="c-ro" class="muted"></span>
+      <div class="grid3">
+        <div><label>TestcaseID *</label><input id="f-TestcaseID" placeholder="TC-QUO-VIEW-001" /></div>
+        <div><label>Function</label><input id="f-Function" /></div>
+        <div><label>Coverage Category</label><input id="f-Coverage Category" /></div>
+        <div><label>Case</label><select id="f-Case"><option></option><option>Positive</option><option>Negative</option><option>Permission</option><option>Boundary</option></select></div>
+        <div><label>Role</label><input id="f-Role" placeholder="Ops / Sales / Pricing / Accountant" /></div>
+        <div><label>Severity</label><select id="f-Severity"><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+        <div><label>Priority</label><select id="f-Priority"><option></option><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div><label>Requirement Ref</label><input id="f-Requirement Ref" /></div>
+        <div><label>Status (kết quả tay)</label><input id="f-Status" placeholder="PASS / FAIL" /></div>
+      </div>
+      <label>Summary *</label><input id="f-Summary" />
+      <div class="grid3">
+        <div><label>Precondition</label><textarea id="f-Precondition"></textarea></div>
+        <div><label>Input Data</label><textarea id="f-Input Data"></textarea></div>
+        <div><label>Expected Results</label><textarea id="f-Expected Results"></textarea></div>
+      </div>
+      <div class="grid3">
+        <div><label>Auto</label><select id="c-auto"><option>Yes</option><option>No</option></select></div>
+        <div><label>BugID</label><input id="f-BugID" placeholder="BUG-XXX-01" /><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="c-bug" style="width:auto" /> Bug-known (test viết theo kỳ vọng đúng, dự kiến fail)</label></div>
+        <div><label>Ghi chú (sau thẻ [Auto])</label><input id="c-note" /></div>
+      </div>
+      <div class="row" style="margin-top:14px"><strong style="flex:1">Test Steps (keyword)</strong><button class="s" id="c-addstep">+ Bước</button><button class="s" id="c-rawtoggle">Dán dạng chữ</button></div>
+      <table id="c-steps"><thead><tr><th>#</th><th style="width:110px">Hành động</th><th style="width:140px">Component</th><th>Tên (nhãn trên màn)</th><th>Dữ liệu</th><th style="width:90px"></th></tr></thead><tbody></tbody></table>
+      <div id="c-rawbox" class="hide"><p class="muted">Mỗi dòng một bước: Hành động | Component | Tên | Dữ liệu. Bấm "Áp dụng" để đổ vào bảng.</p><textarea id="c-raw" style="min-height:140px;font-family:monospace"></textarea><button class="s" id="c-rawapply">Áp dụng</button></div>
+      <datalist id="dl-names"></datalist>
+      <div class="row" style="margin-top:12px"><button class="b" id="c-save">Lưu vào Excel</button><button class="s" id="c-check">Kiểm tra bước</button><button class="s" id="c-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="c-del">Xóa TC</button></div>
+      <div id="c-msg"></div>
+      <div id="c-check-out"></div>
+    </div>
+  </section>
+
   <section id="v-suite">
     <div class="card">
       <div class="row"><strong style="flex:1">Danh sách suite</strong><button class="b" id="s-new">+ Suite mới</button></div>
@@ -105,7 +153,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
-  <p class="muted">Dữ liệu lưu ở <code>qa/suites.json</code> và <code>qa/plans.json</code>. Nhớ commit sau khi sửa. Nút Run và kết quả có ở phần 3.</p>
+  <p class="muted">Suite và plan lưu ở <code>qa/suites.json</code>, <code>qa/plans.json</code>; testcase lưu thẳng vào file Excel trong <code>specs/</code> (sao lưu ở <code>.runner/backup/</code>). Nhớ commit sau khi sửa.</p>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -120,10 +168,11 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['suite', 'plan', 'lint']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['tc', 'suite', 'plan', 'lint']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
+  if (name === 'tc' && !CAT) initTc();
 }
-$('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint');
+$('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint');
 
 function filterText(f) {
   const p = [];
@@ -256,6 +305,135 @@ async function runLint() {
   for (const x of f) out.appendChild(el('div', x.kind + ' ' + x.id + ': ' + x.message, 'msg ' + (x.level === 'error' ? 'err' : 'warn')));
 }
 $('l-run').onclick = runLint;
+
+// ---------- W.2: Test case keyword ----------
+let CAT = null, FILES = [], CASES = [], curCase = null, rawMode = false;
+const FIELDS = ['TestcaseID','Function','Coverage Category','Case','Summary','Role','Severity','Priority','Requirement Ref','Precondition','Input Data','Expected Results','Status','BugID'];
+function opt(sel, values, cur) { sel.innerHTML = ''; for (const v of values) { const o = el('option', v); o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); } }
+async function initTc() {
+  CAT = await api('GET', '/api/qa/tc/catalog');
+  await loadFiles();
+}
+async function loadFiles(selectFile) {
+  FILES = (await api('GET', '/api/qa/tc/files')).files || [];
+  const f = $('c-file'); f.innerHTML = '';
+  for (const x of FILES) { const o = el('option', x.file + '  (' + x.sheets.reduce((a, s) => a + s.cases, 0) + ' TC)'); o.value = x.file; f.appendChild(o); }
+  if (selectFile) f.value = selectFile;
+  await onFile();
+}
+async function onFile() {
+  const file = FILES.find((x) => x.file === $('c-file').value);
+  opt($('c-sheet'), file ? file.sheets.map((s) => s.name) : [], null);
+  msg('c-filemsg');
+  if (!file) return;
+  const ro = file.sheets.filter((s) => !s.editable).map((s) => s.name);
+  if (ro.length) msg('c-filemsg', 'warn', 'Sheet chỉ xem (cột khác bộ chuẩn 17 cột): ' + ro.join(', ') + '. Muốn sửa, chép TC sang file Workbench.');
+  CASES = (await api('GET', '/api/qa/tc/cases?file=' + encodeURIComponent(file.file))).cases || [];
+  renderCases();
+}
+function sheetEditable() { const file = FILES.find((x) => x.file === $('c-file').value); const sh = file && file.sheets.find((s) => s.name === $('c-sheet').value); return !!(sh && sh.editable); }
+function renderCases() {
+  const q = $('c-search').value.toLowerCase(), sheet = $('c-sheet').value;
+  const tb = $('c-body'); tb.innerHTML = '';
+  for (const c of CASES.filter((c) => c.sheet === sheet && (!q || (c.id + ' ' + c.summary).toLowerCase().includes(q)))) {
+    const tr = el('tr'); if (curCase && curCase.id === c.id && curCase.sheet === c.sheet) tr.className = 'sel';
+    tr.appendChild(el('td', c.id)); tr.appendChild(el('td', c.summary)); tr.appendChild(el('td', c.priority));
+    const td = el('td'); td.appendChild(el('span', c.auto || '–', 'st ' + (c.auto === 'Yes' ? 'Done' : 'Draft'))); if (c.bugKnown) td.appendChild(el('span', ' bug', 'muted')); tr.appendChild(td);
+    tr.style.cursor = 'pointer'; tr.onclick = () => openCase(c); tb.appendChild(tr);
+  }
+}
+$('c-file').onchange = onFile; $('c-sheet').onchange = renderCases; $('c-search').oninput = renderCases;
+$('c-newfile').onclick = async () => {
+  const r = await api('POST', '/api/qa/tc/new-file', { module: $('c-module').value });
+  if (!r.ok) return msg('c-filemsg', 'err', r.error || 'Lỗi');
+  await loadFiles(r.file); msg('c-filemsg', 'ok', 'Đã tạo ' + r.file);
+};
+function splitLine(line) {
+  const t = line.replace(/^\\s*\\d+\\.\\s*/, '').trim(); const f = t.split('|').map((x) => x.trim());
+  const action = f[0] || ''; const comps = (CAT.actionComponents[action] || []);
+  if (f[1] !== undefined && comps.includes(f[1])) return { action, component: f[1], name: f[2] || '', data: f.slice(3).join(' | ') };
+  return { action, component: '', name: f[1] || '', data: f.slice(2).join(' | ') };
+}
+function stepRow(st) {
+  const tr = el('tr');
+  const n = el('td', ''); n.className = 'muted';
+  const a = el('select'); opt(a, ['', ...CAT.actions], st.action);
+  const c = el('select');
+  const name = el('input'); name.value = st.name || ''; name.setAttribute('list', 'dl-names');
+  const data = el('input'); data.value = st.data || '';
+  const fillComp = () => { opt(c, ['', ...(CAT.actionComponents[a.value] || [])], st.component || ''); };
+  const fillNames = () => {
+    const dl = $('dl-names'); dl.innerHTML = '';
+    const comp = c.value || (CAT.actionComponents[a.value] || [])[0];
+    for (const v of (CAT.names[comp] || [])) { const o = el('option'); o.value = v; dl.appendChild(o); }
+    if (comp === 'luồng' && CAT.flows[name.value]) { const f = CAT.flows[name.value]; data.placeholder = [...f.params, ...f.optional.map((x) => x + '?')].map((p) => p + ' = …').join('; '); }
+    else if (comp === 'dropdown' && CAT.options[name.value]) data.placeholder = CAT.options[name.value].join(' / ');
+    else data.placeholder = '';
+  };
+  a.onchange = () => { st.component = ''; fillComp(); fillNames(); };
+  c.onchange = fillNames; name.onfocus = fillNames; name.onchange = fillNames;
+  fillComp();
+  const tools = el('td');
+  for (const [lab, fn] of [['↑', () => tr.previousSibling && tr.parentNode.insertBefore(tr, tr.previousSibling)], ['↓', () => tr.nextSibling && tr.parentNode.insertBefore(tr.nextSibling, tr)], ['✕', () => tr.remove()]]) {
+    const b = el('button', lab, 's b'); b.style.padding = '3px 7px'; b.style.marginRight = '3px'; b.onclick = () => { fn(); numberSteps(); }; tools.appendChild(b);
+  }
+  for (const x of [n, a, c, name, data]) { const td = x.tagName === 'TD' ? x : el('td'); if (x.tagName !== 'TD') td.appendChild(x); tr.appendChild(td); }
+  tr.appendChild(tools);
+  tr._get = () => ({ action: a.value, component: c.value, name: name.value.trim(), data: data.value.trim() });
+  return tr;
+}
+function numberSteps() { [...$('c-steps').tBodies[0].rows].forEach((r, i) => { r.cells[0].textContent = String(i + 1); }); }
+function setSteps(lines) { const tb = $('c-steps').tBodies[0]; tb.innerHTML = ''; for (const l of lines) tb.appendChild(stepRow(splitLine(l))); numberSteps(); }
+function getSteps() {
+  if (rawMode) return $('c-raw').value.split(/\\n/).map((x) => x.trim()).filter(Boolean);
+  return [...$('c-steps').tBodies[0].rows].map((r) => r._get()).filter((s) => s.action).map((s) => [s.action, s.component, s.name, s.data].filter((x, i) => i < 3 ? (x !== '' || i === 2) : x !== '').join(' | '));
+}
+$('c-addstep').onclick = () => { $('c-steps').tBodies[0].appendChild(stepRow({ action: '', component: '', name: '', data: '' })); numberSteps(); };
+$('c-rawtoggle').onclick = () => { rawMode = !rawMode; if (rawMode) $('c-raw').value = getStepsFromTable().join('\\n'); $('c-rawbox').classList.toggle('hide', !rawMode); $('c-steps').classList.toggle('hide', rawMode); $('c-rawtoggle').textContent = rawMode ? 'Về dạng bảng' : 'Dán dạng chữ'; if (!rawMode) setSteps($('c-raw').value.split(/\\n/).filter((x) => x.trim())); };
+function getStepsFromTable() { const m = rawMode; rawMode = false; const r = getSteps(); rawMode = m; return r; }
+$('c-rawapply').onclick = () => { setSteps($('c-raw').value.split(/\\n/).filter((x) => x.trim())); rawMode = false; $('c-rawbox').classList.add('hide'); $('c-steps').classList.remove('hide'); $('c-rawtoggle').textContent = 'Dán dạng chữ'; };
+function openCase(c) {
+  curCase = c;
+  $('c-form').classList.remove('hide');
+  $('c-title').textContent = c ? 'Sửa ' + c.id : 'TC mới trong ' + $('c-sheet').value;
+  const f = (c && c.fields) || {};
+  for (const k of FIELDS) { const i = $('f-' + k); if (i) i.value = f[k] || ''; }
+  const note = f.Note || ''; const m = /^\\s*\\[Auto:\\s*(Yes|No)\\s*(\\|\\s*Bug-known)?\\s*\\]\\s*/i.exec(note);
+  $('c-auto').value = c ? (c.auto || 'No') : 'Yes'; $('c-bug').checked = !!(c && c.bugKnown); $('c-note').value = m ? note.slice(m[0].length) : note;
+  setSteps(c ? (f['Test Steps'] || '').split(/\\n/).filter((x) => x.trim()) : ['Mở | màn hình | ', 'Kiểm tra | hiển thị | ']);
+  const editable = sheetEditable();
+  $('c-ro').textContent = editable ? '' : '(sheet chỉ xem)';
+  $('c-save').disabled = !editable; $('c-del').disabled = !editable || !c; $('c-del').classList.toggle('hide', !c);
+  msg('c-msg'); $('c-check-out').innerHTML = ''; renderCases();
+}
+$('c-new').onclick = () => { if (!$('c-sheet').value) return msg('c-filemsg', 'warn', 'Chọn hoặc tạo file trước'); openCase(null); };
+$('c-cancel').onclick = () => { $('c-form').classList.add('hide'); curCase = null; renderCases(); };
+function renderCheck(r) {
+  const b = $('c-check-out'); b.innerHTML = '';
+  if (!r) return;
+  for (const i of r.issues || []) b.appendChild(el('div', (i.line ? 'Bước ' + i.line + ': ' : '') + i.message, 'msg ' + (i.level === 'error' ? 'err' : 'warn')));
+  if (r.ok && !(r.issues || []).length) b.appendChild(el('div', 'Các bước hợp lệ.', 'msg ok'));
+  if (r.steps && r.steps.length) { const ol = el('ol'); ol.className = 'muted'; for (const s of r.steps) ol.appendChild(el('li', (s.viaFlow ? '[' + s.viaFlow + '] ' : '') + s.text)); b.appendChild(el('p', 'Runner sẽ làm:', 'muted')); b.appendChild(ol); }
+}
+$('c-check').onclick = async () => renderCheck(await api('POST', '/api/qa/tc/validate', { steps: getSteps(), auto: $('c-auto').value }));
+$('c-save').onclick = async () => {
+  const fields = {}; for (const k of FIELDS) fields[k] = $('f-' + k).value;
+  const body = { file: $('c-file').value, sheet: $('c-sheet').value, originalId: curCase ? curCase.id : undefined, fields, steps: getSteps(), auto: $('c-auto').value, bugKnown: $('c-bug').checked, noteText: $('c-note').value };
+  const r = await api('POST', '/api/qa/tc/save', body);
+  renderCheck(r.check);
+  if (!r.ok) return msg('c-msg', 'err', (r.errors || [r.error || 'Lỗi']).map((x) => '• ' + x).join('\\n'));
+  const file = $('c-file').value, sheet = $('c-sheet').value;
+  CASES = (await api('GET', '/api/qa/tc/cases?file=' + encodeURIComponent(file))).cases || [];
+  const c = CASES.find((x) => x.sheet === sheet && x.id === r.id); if (c) openCase(c);
+  msg('c-msg', 'ok', 'Đã lưu ' + r.id + ' vào ' + file + '. Bản sao lưu: ' + r.backup + '. Nhớ commit file Excel.');
+};
+$('c-del').onclick = async () => {
+  if (!curCase) return;
+  const r = await api('POST', '/api/qa/tc/delete', { file: $('c-file').value, sheet: curCase.sheet, id: curCase.id });
+  if (!r.ok) return msg('c-msg', 'err', r.error || 'Lỗi');
+  $('c-form').classList.add('hide'); curCase = null; await onFile(); msg('c-filemsg', 'ok', 'Đã xóa. Bản sao lưu: ' + r.backup);
+};
+
 loadAll();
 </script>
 </body>
