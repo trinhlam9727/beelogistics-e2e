@@ -61,3 +61,13 @@ Theo tài liệu mapping 07/12 (`docs/qa-release-0812/mapping-stage-inquiry-quot
 3. Vị trí Carrier Booking trong luồng LCL.
 4. Chốt C00001266 là sample Air chuẩn.
 5. Ma trận quyền nhóm P2 (Tariff, Document, Rate & Cost, System Admin): chưa có file; nếu không có, GĐ4 dựng nháp từ kết quả quét menu theo role.
+
+## 7. Chỗ lấy dữ liệu cho các spec (cập nhật 07/12 23:50)
+
+| Cần cho | Nằm ở | Ghi chú |
+| --- | --- | --- |
+| `e2e-air.spec.ts`: 6 dòng AR + partner của C00001266 | `test-data/smoke-e2e.ts` → `AIR_C00001266` (`ar`, `ap`, `apAgentUsd`, `parties`, `arExpected`) | AR tổng 11.514,90 USD, Zero rated. Mã đã thấy trên TEST: AIR_FREIGHT, HANDLING, CUSTOMS_CLEARANCE; Trucking, Pallet, Import Service để `code: ''`, spec tìm theo `search` và ghi lại mã thật ở lần chạy đầu |
+| `e2e-air.spec.ts`: partner và phí C00001240 | `test-data/smoke-e2e.ts` → `AIR_C00001240` | Khách FASGARBHA; đại lý Power Freight Lanka chưa có trên TEST nên dùng proxy EDGWORMNC (`proxy: true`) |
+| Billing UI | `docs/qa-release-0812/billing-0712/` (TC_RECEIPT-cap-nhat-0712.xlsx, TC-Receipt-VAT-PaymentProposal-Voucher-0712.xlsx, doi-chieu-TC_RECEIPT-vs-TC_RCP.xlsx) và mục 4 ở trên | Đã có trên main |
+| Nhóm P2 (Tariff, Document, Rate & Cost, System Admin) | `docs/qa-release-0812/plan-test-toan-dien-A6.md`, `docs/qa-release-0812/ket-qua-vai/ket-qua-tariff-0712.md` | Chưa có ma trận quyền P2; GĐ4 dựng nháp từ kết quả quét theo role |
+| Known-issue màn hình | `results/menu-baseline-test1.json` | Chỉ có sau lần chạy SMOKE-MENU-01 đầu tiên trên máy Trinh (cloud không vào được TEST). Chạy xong commit file này để Claude duyệt thành known-issue |
