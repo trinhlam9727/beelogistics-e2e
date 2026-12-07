@@ -51,7 +51,9 @@ export function loadCatalog(file?: string): Catalog {
         });
       }
     }
-    for (const [k, v] of Object.entries(def.options ?? {})) options[k] = v;
+    for (const [k, v] of Object.entries(def.options ?? {})) {
+      options[k] = [...new Set([...(options[k] ?? []), ...v])];
+    }
   }
   const byName = new Map<string, Element[]>();
   for (const e of elements) {

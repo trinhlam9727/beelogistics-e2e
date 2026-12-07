@@ -10,6 +10,7 @@ import { prepare } from './runner/core/prepare';
 import { describeStep } from './runner/core/describe';
 import { loadCatalog } from './runner/core/catalog';
 import { expandAndValidate, loadFlows } from './runner/core/steps';
+import { buildDashboard } from './tools/build-dashboard';
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
@@ -195,19 +196,20 @@ const INDEX_HTML = `<!doctype html>
     .steps { margin: 4px 0 0; padding-left: 18px; }
     .steps li { margin-bottom: 2px; }
     code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-    .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .btn-download { display: inline-block; padding: 9px 14px; border-radius: 6px; background: #0f766e; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; }
+    .header-row { margin-bottom: 18px; }
+    .btn-download { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 9px 16px; border-radius: 6px; background: #0f766e; color: #fff; border: none; text-decoration: none; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-download:hover { background: #115e59; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header-row">
-      <div>
-        <h1>beelogistics-e2e</h1>
-        <p class="sub" style="margin-bottom:0">Playwright &amp; Excel Keyword-Driven Test Runner Workspace</p>
+      <h1>beelogistics-e2e</h1>
+      <p class="sub" style="margin-bottom:0">Playwright &amp; Excel Keyword-Driven Test Runner Workspace</p>
+      <div style="display:flex;gap:10px;margin-top:10px;">
+        <button type="button" id="btn-download-zip" class="btn-download">Tải mã nguồn (.zip)</button>
+        <a href="/dashboard" target="_blank" class="btn-download" style="background:#1d4ed8;text-decoration:none;">Xem QA Dashboard</a>
       </div>
-      <a href="/api/export-zip" download="beelogistics-e2e.zip" class="btn-download">Tải mã nguồn (.zip)</a>
     </div>
 
     <div class="grid" id="summary-cards">
@@ -376,6 +378,30 @@ const INDEX_HTML = `<!doctype html>
       clearAndAppend(el('output'), box);
     }
 
+    async function downloadZip() {
+      const btn = el('btn-download-zip');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Đang đóng gói .zip...';
+      try {
+        const res = await fetch('/api/export-zip');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'beelogistics-e2e.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    el('btn-download-zip').addEventListener('click', downloadZip);
     el('btn-preview').addEventListener('click', runPreview);
     el('btn-lint').addEventListener('click', runLint);
     loadMeta();
@@ -390,6 +416,14 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/health') {
       return sendJson(res, 200, { ok: true, service: 'beelogistics-e2e' });
+    }
+
+    if (pathname === '/dashboard') {
+      const { outPath } = await buildDashboard();
+      const html = fs.readFileSync(outPath, 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+      return;
     }
 
     if (pathname === '/api/export-zip') {

@@ -143,3 +143,45 @@ npx playwright test tests/status/inquiry-quotation-mapping.spec.ts --project=chr
    - *Giao diện tự đổi về Tiếng Việt:* Tài khoản bị người khác đăng nhập chọn VNI. Không dùng chung tài khoản automation với người thật; chạy lại `npm run setup:auth`.
    - *Lỗi timeout / ENOENT `test-results`:* Không chạy 2 lệnh Playwright song song cùng lúc trong cùng một thư mục repo.
    - *Lỗi `Missing required env variable`:* Kiểm tra lại `config/.env.test` đã đủ biến và đúng tên chưa.
+
+---
+
+## 9. Chạy GĐ3: Billing (AR/AP, SOA, Receipt, VAT), Tariff & Sổ Dữ Liệu
+
+```bash
+# Chạy suite Billing & kiểm tra sheet Receipts + BugID (BUG-VAT-01/03, BUG-RCV-01)
+npx playwright test tests/billing/billing-e2e.spec.ts --project=chromium --no-deps
+
+# Kiểm tra cú pháp bộ Tariff Keyword
+npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx
+
+# Quét kết quả để lập sổ chứng từ AUTO_* cần dọn (Deactivate / Reverse / Cancel)
+npm run ledger:scan
+```
+
+### Checklist chạy live trên máy TEST để chốt hoàn tất GĐ0–GĐ2
+1. **GĐ0 (0.1–0.3):** chạy `e2e-fcl.spec.ts` (`E2E-FCL-01`) và `e2e-lcl.spec.ts` (`E2E-LCL-01`) trên build release, đối chiếu `docs/qa-release-0812/log-bug-FMS-release-0812.xlsx`.
+2. **1.8 & 2.6:** chạy `tests/e2e.spec.ts` (FCL, LCL, AIR-01) và `tests/rules/state.spec.ts` trên TEST mỗi bộ **3 lần**, gắn `BugID` cho mọi fail.
+3. **Menu Baseline:** chạy `MENU_BASELINE=1 npx playwright test tests/smoke/menu-all.spec.ts --project=chromium --no-deps`, rồi commit `results/menu-baseline-test1.json` để Lead duyệt `config/menu-known-issues.json`.
+4. **Air Charge Codes:** ở lần chạy Air đầu tiên, kiểm log/annotation hoặc `results/resolved-charge-codes.json` để chốt mã thật của `Trucking`, `Pallet`, `Import Service` vào `scenarios/e2e.xlsx` / `test-data/smoke-e2e.ts`.
+
+---
+
+## 9. Chạy GĐ3: Billing (AR/AP, SOA, Receipt, VAT), Tariff & Sổ Dữ Liệu
+
+```bash
+# Chạy suite Billing & kiểm tra sheet Receipts + BugID (BUG-VAT-01/03, BUG-RCV-01)
+npx playwright test tests/billing/billing-e2e.spec.ts --project=chromium --no-deps
+
+# Kiểm tra cú pháp bộ Tariff Keyword
+npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx
+
+# Quét kết quả để lập sổ chứng từ AUTO_* cần dọn (Deactivate / Reverse / Cancel)
+npm run ledger:scan
+```
+
+### Checklist chạy live trên máy TEST để chốt hoàn tất GĐ0–GĐ2
+1. **GĐ0 (0.1–0.3):** chạy `e2e-fcl.spec.ts` (`E2E-FCL-01`) và `e2e-lcl.spec.ts` (`E2E-LCL-01`) trên build release, đối chiếu `docs/qa-release-0812/log-bug-FMS-release-0812.xlsx`.
+2. **1.8 & 2.6:** chạy `tests/e2e.spec.ts` (FCL, LCL, AIR-01) và `tests/rules/state.spec.ts` trên TEST mỗi bộ **3 lần**, gắn `BugID` cho mọi fail.
+3. **Menu Baseline:** chạy `MENU_BASELINE=1 npx playwright test tests/smoke/menu-all.spec.ts --project=chromium --no-deps`, rồi commit `results/menu-baseline-test1.json` để Lead duyệt `config/menu-known-issues.json`.
+4. **Air Charge Codes:** ở lần chạy Air đầu tiên, kiểm log/annotation hoặc `results/resolved-charge-codes.json` để chốt mã thật của `Trucking`, `Pallet`, `Import Service` vào `scenarios/e2e.xlsx` / `test-data/smoke-e2e.ts`.

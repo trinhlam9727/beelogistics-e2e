@@ -29,7 +29,14 @@
     "preview-tc": "tsx tools/preview-tc.ts",
     "manual-sheet": "tsx tools/export-manual-sheet.ts",
     "labels:harvest": "tsx tools/harvest-labels.ts",
-    "labels:sheet": "tsx tools/export-label-sheet.ts"
+    "labels:sheet": "tsx tools/export-label-sheet.ts",
+    "billing:audit": "tsx tools/tag-billing-tcs.ts",
+    "tariff:export": "tsx tools/export-tariff-tc.ts",
+    "ledger:scan": "tsx tools/data-ledger.ts",
+    "permissions:export": "tsx tools/export-permissions.ts",
+    "lint-permissions": "tsx tools/lint-permissions.ts",
+    "p2:export": "tsx tools/export-p2-tc.ts",
+    "dashboard:build": "tsx tools/build-dashboard.ts"
   },
   "keywords": [],
   "author": "",

@@ -127,13 +127,50 @@ async function main() {
     ],
   ];
 
+  const receiptsData: Row[] = [
+    head(['ID', 'Scenario', 'SourceInvoice', 'SourceCurrency', 'ReceiptCurrency', 'Amount', 'SellingRate', 'OverrideRate', 'ExpectedStatus', 'KnownBug', 'Auto']),
+    [
+      { value: 'SCN-RCP-001' }, { value: 'SCN-FCL-001' }, { value: 'AR_VND_FCL' }, { value: 'VND' },
+      { value: 'VND' }, { value: FCL_C00001193.expected.total }, { value: 26_180 }, { value: '' },
+      { value: 'Matched' }, { value: '' }, { value: 'Yes' },
+    ],
+    [
+      { value: 'SCN-RCP-002' }, { value: 'SCN-FCL-001' }, { value: 'AR_VND_FCL' }, { value: 'VND' },
+      { value: 'VND' }, { value: 2_000_000 }, { value: 26_180 }, { value: '' },
+      { value: 'Partial' }, { value: '' }, { value: 'Yes' },
+    ],
+    [
+      { value: 'SCN-RCP-003' }, { value: 'SCN-FCL-001' }, { value: 'UNLINKED_ADVANCE' }, { value: 'VND' },
+      { value: 'VND' }, { value: 1_500_000 }, { value: 26_180 }, { value: '' },
+      { value: 'Unlinked' }, { value: '' }, { value: 'Yes' },
+    ],
+    [
+      { value: 'SCN-RCP-004' }, { value: 'SCN-FCL-001' }, { value: 'AR_VND_FCL' }, { value: 'VND' },
+      { value: 'VND' }, { value: 5_000_000 }, { value: 26_180 }, { value: '' },
+      { value: 'Over' }, { value: '' }, { value: 'Yes' },
+    ],
+    [
+      { value: 'SCN-RCP-005' }, { value: 'SCN-AIR-001' }, { value: 'INV-2611-0007' }, { value: 'USD' },
+      { value: 'VND' }, { value: 59_538_556 }, { value: 26_180 }, { value: '' },
+      { value: 'Matched' }, { value: 'BUG-RCV-01' }, { value: 'Yes' },
+    ],
+    [
+      { value: 'SCN-RCP-006' }, { value: 'SCN-LCL-001' }, { value: 'INV-2612-0002' }, { value: 'VND' },
+      { value: 'USD' }, { value: 100 }, { value: 26_180 }, { value: '' },
+      { value: 'Matched' }, { value: 'BUG-RCV-USD-CORS' }, { value: 'No' },
+    ],
+  ];
+
   await writeXlsxFile([
     { sheet: 'Scenarios', data: scenariosData, columns: Array(20).fill({ width: 18 }) },
     { sheet: 'Charges', data: chargesData, columns: Array(12).fill({ width: 18 }) },
     { sheet: 'Parties', data: partiesData, columns: Array(6).fill({ width: 22 }) },
+    { sheet: 'Receipts', data: receiptsData, columns: Array(11).fill({ width: 18 }) },
   ]).toFile(out);
 
-  console.log(`Đã xuất ${scenariosData.length - 1} kịch bản, ${chargesData.length - 1} dòng phí, ${partiesData.length - 1} bên → ${path.relative(process.cwd(), out)}`);
+  console.log(
+    `Đã xuất ${scenariosData.length - 1} kịch bản, ${chargesData.length - 1} dòng phí, ${partiesData.length - 1} bên, ${receiptsData.length - 1} phiếu thu → ${path.relative(process.cwd(), out)}`,
+  );
 }
 
 main().catch((e) => {

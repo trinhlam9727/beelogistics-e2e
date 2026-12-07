@@ -129,4 +129,24 @@ tsc not recognized · TS5108/TS5102/TS5090 (TS6 tsconfig) · regex tô đỏ (kh
    - Gồm 3 sheet: `StatusTransitions` (28 dòng `ST-*`), `OrderBCCascade` (6 dòng `TC-CSC-*` cho Order/BC/Split/Merge/Batch) và `InquiryQuotation` (16 sự kiện `TC-IQ-*`, giữ `Auto = No` cho các dòng chờ `BA-xx`).
    - Các dòng có `BugID` tự động bọc `test.fail` khi chạy thực thi, tránh false-fail trên các ca bị `test.skip`.
 
+---
+
+## 10. Cập nhật GĐ3 (2026-12-07)
+
+1. **Page Objects & Actions Billing (`pages/fms/BillingPages.ts`, `actions/billing/*.ts`, `flows/e2e.json`)**:
+   - Thêm luồng `"FCL_BILLING"` và các hành động `billing.createArInvoice`, `billing.issueArInvoice`, `billing.createApInvoice`, `billing.createAndConfirmSoa`, `billing.createReceipt`, `billing.checkVatRules`.
+   - Toàn bộ không dùng `waitForTimeout`; bọc `test.fail` cho `BUG-VAT-01` (tỷ giá USD), `BUG-VAT-03` (ngày VAT trước ngày Invoice) và `BUG-RCV-USD-CORS`.
+2. **Sheet `Receipts` & Oracle (`scenarios/e2e.xlsx`, `oracle/calc.ts`, `tests/billing/billing-e2e.spec.ts`)**:
+   - Mở rộng `oracle/calc.ts` với `calcReceiptAllocation()` cho trạng thái `Unlinked`/`Partial`/`Matched`/`Over` và chéo tiền tệ VND ↔ USD theo Selling rate (`TC-ORC-008..010`, tổng 10/10 unit tests PASS).
+3. **Đánh giá bộ Receipt/VAT (`tools/tag-billing-tcs.ts`) & Tariff Keyword (`specs/Tariff-P2-Keyword.xlsx`)**:
+   - Xuất `specs/Billing-Receipt-VAT-Assessment.xlsx` (`TC_RECEIPT`: 54/62 Auto, `VAT`: 13/16 Auto) và `specs/Tariff-P2-Keyword.xlsx` (8/8 TC sạch `lint-tc`, 0 lỗi).
+4. **Sổ dữ liệu (`tools/data-ledger.ts`) & Ghi nhận mã charge Air (`pages/fms/QuotationPage.ts`)**:
+   - `npm run ledger:scan` quét `results/` tạo `results/data-ledger.json` & `.md` liệt kê chứng từ `AUTO_*` cần Deactivate/Reverse/Cancel.
+   - `QuotationPage.fillCosting` tự ghi mã `charge_code` thật (Trucking, Pallet, Import Service) vào annotation và `results/resolved-charge-codes.json`.
+
+### Việc còn thiếu trên máy chạy TEST để đánh dấu "Live-verified Xong"
+- **GĐ0 (0.1–0.3):** Chạy `E2E-FCL-01` & `E2E-LCL-01` trên build release, đối chiếu `log-bug-FMS-release-0812.xlsx`.
+- **1.8 & 2.6:** Chạy `tests/e2e.spec.ts` (FCL, LCL, AIR-01) và `tests/rules/state.spec.ts` mỗi bộ **3 lần** trên TEST, mọi fail gắn BugID.
+- **Menu Baseline:** Chạy `MENU_BASELINE=1 npx playwright test tests/smoke/menu-all.spec.ts --project=chromium --no-deps` và commit `results/menu-baseline-test1.json` (`.gitignore` đã mở ngoại lệ).
+- **Air Charge Codes:** Kiểm tra log/annotation từ lần chạy Air đầu tiên để cập nhật mã thật cho `Trucking`, `Pallet`, `Import Service` nếu không khớp theo tên.
 

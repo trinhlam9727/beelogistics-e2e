@@ -44,13 +44,29 @@ async function main() {
     if (!p.role) errors.push(`Sheet Parties dòng ${p.scenario} thiếu Vai`);
   }
 
+  const seenRcp = new Set<string>();
+  for (const r of bundle.receipts) {
+    if (seenRcp.has(r.id)) errors.push(`Trùng ID phiếu thu ở sheet Receipts: ${r.id}`);
+    seenRcp.add(r.id);
+    if (!seen.has(r.scenario)) errors.push(`Sheet Receipts (${r.id}) tham chiếu Scenario không tồn tại: ${r.scenario}`);
+    if (!r.sourceInvoice) errors.push(`Sheet Receipts (${r.id}) thiếu SourceInvoice`);
+    if (!['VND', 'USD'].includes(r.sourceCurrency)) errors.push(`${r.id}: SourceCurrency "${r.sourceCurrency}" phải là VND hoặc USD`);
+    if (!['VND', 'USD'].includes(r.receiptCurrency)) errors.push(`${r.id}: ReceiptCurrency "${r.receiptCurrency}" phải là VND hoặc USD`);
+    if (r.amount <= 0) errors.push(`${r.id}: Amount phải > 0`);
+    if (!['Unlinked', 'Partial', 'Matched', 'Over'].includes(r.expectedStatus)) {
+      errors.push(`${r.id}: ExpectedStatus "${r.expectedStatus}" phải là Unlinked/Partial/Matched/Over`);
+    }
+  }
+
   if (errors.length > 0) {
     console.error('Lint kịch bản thất bại:\n' + errors.map((e) => `  - ${e}`).join('\n'));
     process.exit(1);
   }
 
   const autoCount = bundle.scenarios.filter((s) => s.auto).length;
-  console.log(`Lint kịch bản OK (${file}): ${bundle.scenarios.length} kịch bản (${autoCount} Auto = Yes), ${bundle.charges.length} dòng phí, ${bundle.parties.length} bên.`);
+  console.log(
+    `Lint kịch bản OK (${file}): ${bundle.scenarios.length} kịch bản (${autoCount} Auto = Yes), ${bundle.charges.length} dòng phí, ${bundle.parties.length} bên, ${bundle.receipts.length} phiếu thu.`,
+  );
 }
 
 main().catch((e) => {

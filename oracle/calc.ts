@@ -76,3 +76,59 @@ export function calcChargesSummary(lines: readonly Pick<ChargeLine, 'qty' | 'sel
 export function calcBillingLines(lines: readonly BillingLineInput[], docCurrency: 'VND' | 'USD', sellingRateVndPerUsd: number) {
   return calculateBillingDocument(lines, docCurrency, sellingRateVndPerUsd);
 }
+
+export type ReceiptMatchStatus = 'Unlinked' | 'Partial' | 'Matched' | 'Over';
+
+export interface ReceiptAllocationInput {
+  invoiceRemaining: number;
+  invoiceCurrency: Currency;
+  receiptAmount: number;
+  receiptCurrency: Currency;
+  sellingRateVndPerUsd: number;
+  overrideRate?: number;
+  linked?: boolean;
+}
+
+export interface ReceiptAllocationResult {
+  rateUsed: number;
+  convertedAmount: number;
+  remainingAfter: number;
+  excessAmount: number;
+  matchStatus: ReceiptMatchStatus;
+}
+
+/** Tính phân bổ phiếu thu vào hóa đơn nguồn và trạng thái khớp Unlinked/Partial/Matched/Over */
+export function calcReceiptAllocation(input: ReceiptAllocationInput): ReceiptAllocationResult {
+  const rateUsed =
+    input.invoiceCurrency === input.receiptCurrency ? 1 : (input.overrideRate ?? input.sellingRateVndPerUsd);
+  const convertedAmount =
+    input.invoiceCurrency === input.receiptCurrency
+      ? roundMoney(input.receiptAmount, input.invoiceCurrency)
+      : convertAmountBySellingRate(input.receiptAmount, input.receiptCurrency, input.invoiceCurrency, rateUsed);
+
+  if (input.linked === false || convertedAmount <= 0) {
+    return {
+      rateUsed,
+      convertedAmount,
+      remainingAfter: roundMoney(input.invoiceRemaining, input.invoiceCurrency),
+      excessAmount: convertedAmount > 0 ? roundMoney(input.receiptAmount, input.receiptCurrency) : 0,
+      matchStatus: 'Unlinked',
+    };
+  }
+
+  const diff = roundMoney(input.invoiceRemaining - convertedAmount, input.invoiceCurrency);
+  if (diff > 0) {
+    return { rateUsed, convertedAmount, remainingAfter: diff, excessAmount: 0, matchStatus: 'Partial' };
+  }
+  if (diff === 0) {
+    return { rateUsed, convertedAmount, remainingAfter: 0, excessAmount: 0, matchStatus: 'Matched' };
+  }
+  return {
+    rateUsed,
+    convertedAmount,
+    remainingAfter: 0,
+    excessAmount: roundMoney(Math.abs(diff), input.invoiceCurrency),
+    matchStatus: 'Over',
+  };
+}
+
