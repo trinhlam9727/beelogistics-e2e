@@ -34,5 +34,23 @@
     { "action": "air.receiveOrderAndCreateBc", "role": "ops", "title": "8. Ops Receive → Create BC → Confirm BC" },
     { "action": "air.convertToShipment", "role": "ops", "title": "9. Convert to Shipment Air → Freight Job" },
     { "action": "air.bindJobAndMarkBillable", "role": "ops", "title": "10. Kiểm Job, Parties, AR/AP & Mark Billable" }
+  ],
+  "FCL_BILLING": [
+    { "action": "fcl.createInquiry", "role": "sales", "title": "1. Sales tạo Inquiry" },
+    { "action": "fcl.manualReviewAccept", "role": "ops", "title": "2. Ops Manual Reviewing → Accept" },
+    { "action": "fcl.createQuotation", "role": "sales", "title": "3. Sales Create Quotation từ Inquiry" },
+    { "action": "fcl.costing", "role": "test1", "title": "4. Costing → Validate → Send to Pricing" },
+    { "action": "fcl.pricing", "role": "test1", "title": "5. Pricing → Calculate → Send to Quoting" },
+    { "action": "fcl.markSentAndAccept", "role": "test1", "title": "6. Mark as Sent → khách Accept" },
+    { "action": "fcl.createOrder", "role": "test1", "title": "7. Create Order từ Quotation → Submit" },
+    { "action": "fcl.receiveOrderAndCreateBc", "role": "ops", "title": "8. Ops Receive → Create BC → Confirm BC" },
+    { "action": "fcl.convertToShipment", "role": "ops", "title": "9. Convert to Shipment → Freight Job" },
+    { "action": "fcl.bindJobAndParties", "role": "ops", "title": "10. Kiểm binding Job, Parties và AR/AP" },
+    { "action": "fcl.markBillable", "role": "ops", "title": "11. Mark Billable dòng phí AR" },
+    { "action": "billing.createArInvoice", "role": "test1", "title": "12. Tạo AR Invoice nháp từ dòng Billable" },
+    { "action": "billing.issueArInvoice", "role": "test1", "title": "13. Issue AR Invoice" },
+    { "action": "billing.createAndConfirmSoa", "role": "test1", "title": "14. Tạo & Confirm SOA" },
+    { "action": "billing.createReceipt", "role": "test1", "title": "15. Kiểm tra & lập Receipt theo tỷ giá Selling" },
+    { "action": "billing.checkVatRules", "role": "test1", "title": "16. Kiểm tra màn VAT Invoice" }
   ]
 }

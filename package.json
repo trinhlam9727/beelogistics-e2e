@@ -31,7 +31,14 @@
     "labels:harvest": "tsx tools/harvest-labels.ts",
     "labels:sheet": "tsx tools/export-label-sheet.ts",
     "lint-qa": "tsx tools/lint-qa.ts",
-    "workbench": "tsx server.ts"
+    "workbench": "tsx server.ts",
+    "billing:audit": "tsx tools/tag-billing-tcs.ts",
+    "tariff:export": "tsx tools/export-tariff-tc.ts",
+    "ledger:scan": "tsx tools/data-ledger.ts",
+    "permissions:export": "tsx tools/export-permissions.ts",
+    "lint-permissions": "tsx tools/lint-permissions.ts",
+    "p2:export": "tsx tools/export-p2-tc.ts",
+    "dashboard:build": "tsx tools/build-dashboard.ts"
   },
   "keywords": [],
   "author": "",

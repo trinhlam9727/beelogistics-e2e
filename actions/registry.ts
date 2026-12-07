@@ -34,6 +34,14 @@ import {
   airPricing,
   airReceiveOrderAndCreateBc,
 } from './air';
+import {
+  billingCreateApInvoice,
+  billingCreateAndConfirmSoa,
+  billingCreateArInvoice,
+  billingIssueArInvoice,
+} from './billing/invoice-soa';
+import { billingCreateReceipt, billingPostUsdReceiptGuard, billingReverseReceiptGuard } from './billing/receipt';
+import { billingCheckVatBackdateBug, billingCheckVatRules, billingCreateVatUsdBugCheck } from './billing/vat';
 import type { ActionHandler } from './types';
 
 export const ACTION_REGISTRY: Record<string, ActionHandler> = {
@@ -69,4 +77,15 @@ export const ACTION_REGISTRY: Record<string, ActionHandler> = {
   'air.receiveOrderAndCreateBc': airReceiveOrderAndCreateBc,
   'air.convertToShipment': airConvertToShipment,
   'air.bindJobAndMarkBillable': airBindJobAndMarkBillable,
+
+  'billing.createArInvoice': billingCreateArInvoice,
+  'billing.issueArInvoice': billingIssueArInvoice,
+  'billing.createApInvoice': billingCreateApInvoice,
+  'billing.createAndConfirmSoa': billingCreateAndConfirmSoa,
+  'billing.createReceipt': billingCreateReceipt,
+  'billing.postUsdReceiptGuard': billingPostUsdReceiptGuard,
+  'billing.reverseReceiptGuard': billingReverseReceiptGuard,
+  'billing.checkVatRules': billingCheckVatRules,
+  'billing.createVatUsdBugCheck': billingCreateVatUsdBugCheck,
+  'billing.checkVatBackdateBug': billingCheckVatBackdateBug,
 };

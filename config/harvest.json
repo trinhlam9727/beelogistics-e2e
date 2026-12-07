@@ -5,6 +5,16 @@
     { "name": "Dashboard", "url": "/dashboard", "kind": "page" },
     { "name": "Partner Search", "url": "/partner-management", "kind": "search", "interactions": ["searchFirst", "dropdownOptions", "showHide", "changeStatus"] },
     { "name": "Partner Detail", "url": "/partner-management/partner-detail/P_2610_0001", "kind": "detail", "urlTemplate": "/partner-management/partner-detail/<Partner Code>" },
-    { "name": "Partner Create", "url": "/partner-management/create", "kind": "form" }
+    { "name": "Partner Create", "url": "/partner-management/create", "kind": "form" },
+    { "name": "Tariff Search", "url": "/rate-cost-management/tariff-management", "kind": "search" },
+    { "name": "Tariff Create", "url": "/rate-cost-management/tariff-management/create-tariff", "kind": "form" },
+    { "name": "AR Invoice Create", "url": "/accounting/ar-invoice/create", "kind": "form" },
+    { "name": "SOA Create", "url": "/accounting/soa/create", "kind": "form" },
+    { "name": "Receipt Search", "url": "/accounting/payment-receipt", "kind": "search" },
+    { "name": "VAT Invoice Search", "url": "/accounting/vat-invoice", "kind": "search" },
+    { "name": "Document Workspace", "url": "/document/doc-management", "kind": "search" },
+    { "name": "Pending Document Approval", "url": "/document/pending-approve-management", "kind": "search" },
+    { "name": "Cost Search", "url": "/rate-cost-management/rate-management", "kind": "search" },
+    { "name": "Cargo Acceptance Rule Config", "url": "/sale-management/cargo-acceptance", "kind": "search" }
   ]
 }

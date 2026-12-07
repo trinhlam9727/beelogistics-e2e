@@ -14,7 +14,9 @@ config/.env.*
 .auth/
 
 # Kết quả chạy runner (bản sao Excel có kết quả, báo cáo, ảnh)
-/results/
+/results/*
+!/results/menu-baseline-*.json
+!/results/menu-baseline-*.md
 docs/reports/
 
 # Excel đang mở tạo file khóa tạm

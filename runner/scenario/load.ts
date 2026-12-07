@@ -51,11 +51,26 @@ export interface ScenarioPartyRow {
   proxy: boolean;
 }
 
+export interface ScenarioReceiptRow {
+  id: string;
+  scenario: string;
+  sourceInvoice: string;
+  sourceCurrency: 'VND' | 'USD';
+  receiptCurrency: 'VND' | 'USD';
+  amount: number;
+  sellingRate: number;
+  overrideRate?: number;
+  expectedStatus: 'Unlinked' | 'Partial' | 'Matched' | 'Over';
+  knownBug: string;
+  auto: boolean;
+}
+
 export interface ScenarioBundle {
   file: string;
   scenarios: ScenarioRow[];
   charges: ScenarioChargeRow[];
   parties: ScenarioPartyRow[];
+  receipts: ScenarioReceiptRow[];
 }
 
 const txt = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
@@ -73,7 +88,7 @@ function indexMap(headers: unknown[]) {
   return (name: string) => m.get(name.toLowerCase()) ?? -1;
 }
 
-/** Đọc scenarios/e2e.xlsx theo tên cột ở 3 sheet: Scenarios, Charges, Parties */
+/** Đọc scenarios/e2e.xlsx theo tên cột ở các sheet: Scenarios, Charges, Parties và Receipts (tùy chọn) */
 export async function loadScenarios(file = 'scenarios/e2e.xlsx'): Promise<ScenarioBundle> {
   const sheets = (await readXlsxFile(file)) as { sheet: string; data: unknown[][] }[];
   const byName = new Map(sheets.map((s) => [s.sheet.trim().toLowerCase(), s.data]));
@@ -81,6 +96,7 @@ export async function loadScenarios(file = 'scenarios/e2e.xlsx'): Promise<Scenar
   const scData = byName.get('scenarios') ?? [];
   const chData = byName.get('charges') ?? [];
   const ptData = byName.get('parties') ?? [];
+  const rcData = byName.get('receipts') ?? [];
 
   const scenarios: ScenarioRow[] = [];
   if (scData.length > 1) {
@@ -161,5 +177,30 @@ export async function loadScenarios(file = 'scenarios/e2e.xlsx'): Promise<Scenar
     }
   }
 
-  return { file, scenarios, charges, parties };
+  const receipts: ScenarioReceiptRow[] = [];
+  if (rcData.length > 1) {
+    const col = indexMap(rcData[0]);
+    for (let r = 1; r < rcData.length; r++) {
+      const row = rcData[r];
+      const id = txt(row[col('ID')]);
+      if (!id) continue;
+      const autoRaw = col('Auto') >= 0 ? txt(row[col('Auto')]).toLowerCase() : '';
+      const ovrRaw = col('OverrideRate') >= 0 ? txt(row[col('OverrideRate')]) : '';
+      receipts.push({
+        id,
+        scenario: txt(row[col('Scenario')]),
+        sourceInvoice: txt(row[col('SourceInvoice')]),
+        sourceCurrency: (txt(row[col('SourceCurrency')]).toUpperCase() || 'VND') as 'VND' | 'USD',
+        receiptCurrency: (txt(row[col('ReceiptCurrency')]).toUpperCase() || 'VND') as 'VND' | 'USD',
+        amount: num(row[col('Amount')]),
+        sellingRate: num(row[col('SellingRate')]),
+        overrideRate: ovrRaw ? num(ovrRaw) : undefined,
+        expectedStatus: (txt(row[col('ExpectedStatus')]) || 'Matched') as ScenarioReceiptRow['expectedStatus'],
+        knownBug: col('KnownBug') >= 0 ? txt(row[col('KnownBug')]) : '',
+        auto: autoRaw === 'yes' || autoRaw === 'y' || autoRaw === 'true',
+      });
+    }
+  }
+
+  return { file, scenarios, charges, parties, receipts };
 }

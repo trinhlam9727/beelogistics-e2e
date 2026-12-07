@@ -29,3 +29,11 @@ jobs:
       run: npm run lint-rules
     - name: Lint QA suite/plan
       run: npm run lint-qa
+    - name: Lint permissions
+      run: npm run permissions:export && npm run lint-permissions
+    - name: Lint Tariff TC
+      run: npm run tariff:export && npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx
+    - name: Lint P2 TC
+      run: npm run p2:export && npm run lint-tc -- specs/P2-Doc-Rate-Admin-Keyword.xlsx
+    - name: Build Dashboard
+      run: npm run dashboard:build

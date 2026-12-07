@@ -1,4 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { Ui } from './ui';
 import type { ChargeLine } from '@data/smoke-e2e';
 
@@ -96,8 +98,29 @@ export class QuotationPage {
     }
     const saved = ui.waitAction('quotation/cost/upsert');
     await this.button('Save').click();
-    const s = await Ui.ok<{ quotation_status: string; total_count: number; items: { quantity: number; unit: string }[] }>(await saved, 'Lưu Costing (quotation/cost/upsert)');
+    const s = await Ui.ok<{
+      quotation_status: string;
+      total_count: number;
+      items: { charge_code?: string; charge_name?: string; quantity: number; unit: string }[];
+    }>(await saved, 'Lưu Costing (quotation/cost/upsert)');
     expect(s.total_count, 'Số dòng Costing đã lưu').toBe(lines.length);
+
+    const unnamed = lines
+      .map((l, idx) => ({
+        query: l.sampleName,
+        presetCode: l.code,
+        resolvedCode: s.items?.[idx]?.charge_code ?? '',
+        resolvedName: s.items?.[idx]?.charge_name ?? '',
+      }))
+      .filter((x) => !x.presetCode && x.resolvedCode);
+    if (unnamed.length > 0) {
+      const summary = unnamed.map((u) => `${u.query}=${u.resolvedCode}`).join(', ');
+      console.log(`  · Mã Charge đã phân giải từ TEST: ${summary}`);
+      test.info().annotations.push({ type: 'Charge code', description: summary });
+      const outFile = path.resolve(process.cwd(), 'results/resolved-charge-codes.json');
+      fs.mkdirSync(path.dirname(outFile), { recursive: true });
+      fs.writeFileSync(outFile, JSON.stringify({ updatedAt: new Date().toISOString(), items: unnamed }, null, 2), 'utf8');
+    }
 
     const validated = ui.waitAction('quotation/cost/validate');
     await this.button('Validate Costing').click();

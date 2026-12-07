@@ -1833,6 +1833,173 @@
           "note": "QC-10, QC-12 (2026-11-30)"
         }
       ]
+    },
+    "Tariff Search": {
+      "url": "/rate-cost-management/tariff-management",
+      "menu": "Rate & Cost Management › Tariff › Tariff Search",
+      "ready": { "component": "nút", "name": "Search" },
+      "elements": [
+        { "name": "Tariff Code", "component": "input text" },
+        { "name": "Tariff Name", "component": "input text" },
+        { "name": "Status", "component": "dropdown" },
+        { "name": "Search", "component": "nút" },
+        { "name": "Create Tariff", "component": "nút" },
+        { "name": "Edit", "component": "nút" },
+        { "name": "View Detail", "component": "nút" },
+        { "name": "Activate", "component": "nút" },
+        { "name": "Deactivate", "component": "nút" },
+        { "name": "Clone", "component": "nút" },
+        { "name": "Delete", "component": "nút" },
+        { "name": "Select row", "component": "checkbox" },
+        { "name": "Tariff Code", "component": "cột", "scope": "Result" },
+        { "name": "Tariff Name", "component": "cột", "scope": "Result" },
+        { "name": "Status", "component": "cột", "scope": "Result" }
+      ],
+      "options": {
+        "Status": ["Draft", "Inactive", "Active"]
+      }
+    },
+    "Tariff Create": {
+      "url": "/rate-cost-management/tariff-management/create-tariff",
+      "menu": "Rate & Cost Management › Tariff › Create Tariff",
+      "ready": { "component": "nút", "name": "Submit" },
+      "elements": [
+        { "name": "Tariff Name", "component": "input text" },
+        { "name": "Tariff Type", "component": "dropdown" },
+        { "name": "POD", "component": "dropdown" },
+        { "name": "Charge Code", "component": "dropdown" },
+        { "name": "Rate", "component": "input number" },
+        { "name": "Currency", "component": "dropdown" },
+        { "name": "Save Draft", "component": "nút" },
+        { "name": "Submit", "component": "nút" }
+      ],
+      "options": {
+        "Tariff Type": ["Standard"],
+        "Currency": ["USD", "VND"]
+      }
+    },
+    "Tariff Edit": {
+      "url": "/rate-cost-management/tariff-management/edit-tariff",
+      "menu": "Rate & Cost Management › Tariff › Edit Tariff",
+      "ready": { "component": "nút", "name": "Submit" },
+      "elements": [
+        { "name": "Submit", "component": "nút" },
+        { "name": "Status", "component": "trường" }
+      ]
+    },
+    "AR Invoice Create": {
+      "url": "/accounting/ar-invoice/create",
+      "menu": "Billing & Accounting › Invoicing › Create AR Invoice",
+      "ready": { "component": "nút", "name": "Search Charges" },
+      "elements": [
+        { "name": "Customer", "component": "input text" },
+        { "name": "Lookup", "component": "nút" },
+        { "name": "Search Charges", "component": "nút" },
+        { "name": "Save Draft", "component": "nút" },
+        { "name": "Issue", "component": "nút" },
+        { "name": "Select row", "component": "checkbox" },
+        { "name": "Job Code", "component": "cột", "scope": "Result" }
+      ]
+    },
+    "SOA Create": {
+      "url": "/accounting/soa/create",
+      "menu": "Billing & Accounting › Accounts › Create SOA",
+      "ready": { "component": "nút", "name": "Load documents" },
+      "elements": [
+        { "name": "Partner", "component": "input text" },
+        { "name": "Load documents", "component": "nút" },
+        { "name": "Confirm create SOA", "component": "nút" },
+        { "name": "Create payment request", "component": "nút" },
+        { "name": "Document No", "component": "cột", "scope": "Result" }
+      ]
+    },
+    "Receipt Search": {
+      "url": "/accounting/payment-receipt",
+      "menu": "Billing & Accounting › Receipts & Payments › Receipt Search",
+      "ready": { "component": "nút", "name": "Create Receipt" },
+      "elements": [
+        { "name": "Create Receipt", "component": "nút" },
+        { "name": "Receipt No", "component": "cột", "scope": "Result" },
+        { "name": "Value Date", "component": "cột", "scope": "Result" },
+        { "name": "Customer", "component": "cột", "scope": "Result" }
+      ]
+    },
+    "VAT Invoice Search": {
+      "url": "/accounting/vat-invoice",
+      "menu": "Billing & Accounting › Invoicing › VAT Invoice Search",
+      "ready": { "component": "nút", "name": "Search" },
+      "elements": [
+        { "name": "Search", "component": "nút" },
+        { "name": "VAT No.", "component": "cột", "scope": "Result" },
+        { "name": "AR Invoice", "component": "cột", "scope": "Result" },
+        { "name": "Payer", "component": "cột", "scope": "Result" }
+      ]
+    },
+    "Document Workspace": {
+      "url": "/document/doc-management",
+      "menu": "Document Management › Document Workspace",
+      "ready": { "component": "nút", "name": "Search" },
+      "elements": [
+        { "name": "Document Code", "component": "input text" },
+        { "name": "Document Type", "component": "dropdown" },
+        { "name": "Status", "component": "dropdown" },
+        { "name": "Search", "component": "nút" },
+        { "name": "Upload Document", "component": "nút" },
+        { "name": "View Detail", "component": "nút" },
+        { "name": "Submit Approval", "component": "nút" },
+        { "name": "Select row", "component": "checkbox" },
+        { "name": "Document Code", "component": "cột", "scope": "Result" },
+        { "name": "Status", "component": "cột", "scope": "Result" }
+      ],
+      "options": {
+        "Status": ["Draft", "Pending", "Approved", "Rejected", "Locked"]
+      }
+    },
+    "Pending Document Approval": {
+      "url": "/document/pending-approve-management",
+      "menu": "Document Management › Pending Document Approval",
+      "ready": { "component": "nút", "name": "Search" },
+      "elements": [
+        { "name": "Document Code", "component": "input text" },
+        { "name": "Search", "component": "nút" },
+        { "name": "Approve", "component": "nút" },
+        { "name": "Reject", "component": "nút" },
+        { "name": "Select row", "component": "checkbox" },
+        { "name": "Document Code", "component": "cột", "scope": "Result" },
+        { "name": "Status", "component": "cột", "scope": "Result" }
+      ]
+    },
+    "Cost Search": {
+      "url": "/rate-cost-management/rate-management",
+      "menu": "Rate & Cost Management › Rate & Cost › Cost Search",
+      "ready": { "component": "nút", "name": "Search" },
+      "elements": [
+        { "name": "Service", "component": "dropdown" },
+        { "name": "Origin", "component": "input text" },
+        { "name": "Destination", "component": "input text" },
+        { "name": "Search", "component": "nút" },
+        { "name": "Rate Code", "component": "cột", "scope": "Result" },
+        { "name": "Carrier", "component": "cột", "scope": "Result" }
+      ],
+      "options": {
+        "Service": ["Customs", "Freight", "Trucking", "Warehousing"]
+      }
+    },
+    "Cargo Acceptance Rule Config": {
+      "url": "/sale-management/cargo-acceptance",
+      "menu": "System Administration › Sales Config › Cargo Acceptance Rule Config",
+      "ready": { "component": "nút", "name": "Create Rule" },
+      "elements": [
+        { "name": "Rule Name", "component": "input text" },
+        { "name": "Service", "component": "dropdown" },
+        { "name": "Search", "component": "nút" },
+        { "name": "Create Rule", "component": "nút" },
+        { "name": "Rule Code", "component": "cột", "scope": "Result" },
+        { "name": "Status", "component": "cột", "scope": "Result" }
+      ],
+      "options": {
+        "Service": ["Sea", "Air"]
+      }
     }
   }
 }

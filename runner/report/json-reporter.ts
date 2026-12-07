@@ -13,6 +13,7 @@ export interface ResultRecord {
   durationMs: number;
   retries: number;
   flaky: boolean;
+  quarantined: boolean;
   bugId: string | null;
   error: string | null;
   screenshots: string[];
@@ -22,6 +23,8 @@ export interface RunResultsReport {
   runId: string;
   build: string;
   environment: string;
+  environmentStatus?: 'OK' | 'ENVIRONMENT_ERROR';
+  environmentError?: string;
   generatedAt: string;
   summary: {
     total: number;
@@ -38,13 +41,25 @@ const ANSI = /\u001b\[[0-9;]*m/g;
 const BUG_RE = /\b(BUG-[A-Z0-9-]+|QC-\d+)\b/;
 const ID_RE = /^((?:TC|E2E|SCN|SMK|ST|COST|FIN)(?:[-_][A-Z0-9]+)+)/;
 
+function loadQuarantinedIds(): Set<string> {
+  try {
+    const p = path.resolve('config/quarantine.json');
+    if (!fs.existsSync(p)) return new Set();
+    const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as { quarantined?: { id: string }[] };
+    return new Set((raw.quarantined ?? []).map((q) => q.id?.trim()).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
 /**
- * GĐ1.6: Bộ ghi kết quả chuẩn hóa ra `results/<runId>/results.json` và `results/latest-results.json`.
+ * GĐ1.6 + GĐ4.3: Bộ ghi kết quả chuẩn hóa ra `results/<runId>/results.json` và `results/latest-results.json`.
  */
 export default class JsonResultsReporter implements Reporter {
   private runId = '';
   private startMs = Date.now();
   private records = new Map<string, ResultRecord>();
+  private quarantinedIds = loadQuarantinedIds();
 
   onBegin(_config: FullConfig, _suite: Suite) {
     this.startMs = Date.now();
@@ -88,6 +103,7 @@ export default class JsonResultsReporter implements Reporter {
       durationMs: result.duration,
       retries: result.retry,
       flaky,
+      quarantined: this.quarantinedIds.has(id),
       bugId,
       error: errorMsg,
       screenshots,
@@ -101,6 +117,7 @@ export default class JsonResultsReporter implements Reporter {
       runId: this.runId,
       build: process.env.APP_BUILD ?? 'unknown',
       environment: (process.env.TEST_ENV ?? 'test').toLowerCase(),
+      environmentStatus: 'OK',
       generatedAt: new Date().toISOString(),
       summary: {
         total: tests.length,

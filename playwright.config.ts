@@ -1,6 +1,28 @@
 import { defineConfig, devices } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { env, authFile } from './utils/env';
 console.log(`▶ Chạy trên môi trường: ${env.name.toUpperCase()} (${env.baseUrl}), giao diện ${env.uiLang.toUpperCase()}`);
+
+interface QuarantineCfg {
+  quarantined?: { id: string; reason?: string }[];
+}
+
+function loadQuarantinedRegexes(): RegExp[] {
+  try {
+    const p = path.resolve(process.cwd(), 'config/quarantine.json');
+    if (!fs.existsSync(p)) return [];
+    const cfg = JSON.parse(fs.readFileSync(p, 'utf8')) as QuarantineCfg;
+    return (cfg.quarantined ?? [])
+      .map((q) => q.id?.trim())
+      .filter((id): id is string => Boolean(id))
+      .map((id) => new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`));
+  } catch {
+    return [];
+  }
+}
+
+const quarantinedRegexes = loadQuarantinedRegexes();
 
 /**
  * Cấu hình Playwright.
@@ -14,8 +36,8 @@ export default defineConfig({
   fullyParallel: true,
   /* Báo lỗi trên CI nếu lỡ để test.only trong source */
   forbidOnly: !!process.env.CI,
-  /* Chạy lại 2 lần trên CI để phân biệt lỗi chập chờn */
-  retries: process.env.CI ? 2 : 0,
+  /* Chạy lại 1 lần ở Nightly/CI để phát hiện test flaky (GĐ4.3) */
+  retries: process.env.CI || process.env.NIGHTLY ? 1 : 0,
   /* Ít worker để không làm nặng môi trường TEST dùng chung */
   workers: process.env.CI ? 1 : 2,
   /* Mỗi môi trường một thư mục report riêng, không ghi đè nhau */
@@ -54,9 +76,18 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], storageState: authFile('ops') },
       dependencies: ['setup'],
-      /* TC đổi dữ liệu dùng chung (@state-change) chạy riêng bên dưới, không chạy song song với TC khác */
-      grepInvert: /@state-change/,
+      /* TC đổi dữ liệu dùng chung (@state-change) & test cách ly (config/quarantine.json) tách khỏi bộ chính */
+      grepInvert: [/@state-change/, ...quarantinedRegexes],
     },
+    ...(quarantinedRegexes.length > 0
+      ? [
+          {
+            name: 'quarantine',
+            use: { ...devices['Desktop Chrome'], storageState: authFile('ops') },
+            grep: quarantinedRegexes,
+          },
+        ]
+      : []),
     {
       name: 'state-change',
       testMatch: /tc\.spec\.ts/,
