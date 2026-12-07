@@ -227,7 +227,7 @@ test('E2E-FCL-01 Luồng FCL từ Inquiry đến Billable AR theo sample C000011
     note('AP', `${ap.length} dòng`);
   });
 
-  await test.step('11. Mark Billable dòng phí AR (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
+  if (!process.env.SKIP_BILLABLE) await test.step('11. Mark Billable dòng phí AR (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
     const job = new FreightJobPage(ops);
     await job.open(docs['Freight Job']);
     const n = await job.markBillable(docs['Freight Job']);

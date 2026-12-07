@@ -60,6 +60,7 @@ export class QuotationPage {
         await ui.choose(c(11).getByRole('combobox'), l.unit);
         if (/W\/M/.test(l.unit)) {
           const auto = Number((await c(10).getByRole('textbox').inputValue()).replace(/,/g, ''));
+          console.log(`  · W/M Qty tự tính ${l.code}: ${auto} (kỳ vọng ${l.qty})`);
           expect.soft(auto, `BUG-SMOKE-11: Qty W/M tự tính cho ${l.code} phải bằng ${l.qty}`).toBe(l.qty);
         }
         const qty = c(10).getByRole('textbox');
