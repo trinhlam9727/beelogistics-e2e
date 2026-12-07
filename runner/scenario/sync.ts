@@ -22,7 +22,8 @@ export function loadScenariosSync(file = SCENARIO_FILE): ScenarioBundle {
   const fresh = (): ScenarioCache | undefined => {
     if (!fs.existsSync(cache)) return undefined;
     const c = JSON.parse(fs.readFileSync(cache, 'utf8')) as ScenarioCache;
-    return c.source === src && c.sourceMtimeMs === mtime ? c : undefined;
+    // Cache cũ (trước GĐ3) thiếu receipts → coi như hết hạn
+    return c.source === src && c.sourceMtimeMs === mtime && Array.isArray(c.bundle?.receipts) ? c : undefined;
   };
 
   let c = fresh();

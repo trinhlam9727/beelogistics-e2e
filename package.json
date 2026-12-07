@@ -30,6 +30,8 @@
     "manual-sheet": "tsx tools/export-manual-sheet.ts",
     "labels:harvest": "tsx tools/harvest-labels.ts",
     "labels:sheet": "tsx tools/export-label-sheet.ts",
+    "lint-qa": "tsx tools/lint-qa.ts",
+    "workbench": "tsx server.ts",
     "billing:audit": "tsx tools/tag-billing-tcs.ts",
     "tariff:export": "tsx tools/export-tariff-tc.ts",
     "ledger:scan": "tsx tools/data-ledger.ts",
