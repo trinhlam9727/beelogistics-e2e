@@ -24,7 +24,7 @@ export const PARTIES = {
 };
 
 /** Tiền tố đánh dấu dữ liệu smoke. Ghi vào Remark/Special requirement/Process note */
-export const SMOKE_PREFIX = 'AUTO_SMOKE';
+export const SMOKE_PREFIX = process.env.SMOKE_PREFIX || 'AUTO_SMOKE';
 
 /** Nhãn duy nhất cho một lần chạy, ví dụ AUTO_SMOKE_FCL_20261204_121530 */
 export function smokeTag(flow: 'FCL' | 'LCL'): string {

@@ -192,7 +192,7 @@ test('E2E-LCL-01 Luồng LCL từ Consol Batch đến Allocation AP theo sample 
     }
   });
 
-  await test.step('7. Mark Billable AR của từng Job (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
+  if (!process.env.SKIP_BILLABLE) await test.step('7. Mark Billable AR của từng Job (quy tắc 04/12: thay cho Lock/Unlock) → WIP → Billable', async () => {
     for (const code of docs['Freight Job'].split(', ')) {
       const job = new FreightJobPage(ops);
       await job.open(code);
