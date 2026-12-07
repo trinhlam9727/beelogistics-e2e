@@ -1,4 +1,4 @@
-/** Trang QA Workbench (W.1 Test suite/Test plan, W.2 Test case keyword). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
+/** Trang QA Workbench (W.1 Test suite/Test plan, W.2 Test case keyword, W.3 chạy và kết quả). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
 export const WORKBENCH_HTML = `<!doctype html>
 <html lang="vi">
 <head>
@@ -40,7 +40,7 @@ export const WORKBENCH_HTML = `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button></nav>
+  <nav><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
   <a href="/" style="margin-left:auto">← Test case (Excel)</a>
 </header>
 <main>
@@ -110,10 +110,10 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
         <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
         <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
-        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>Người phụ trách</label><input id="s-owner" /></div>
+        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (TC_FILE, cho tests/tc.spec.ts)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="specs/workbench/TC-Quotation.xlsx" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
       </div>
       <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
-      <div class="row"><button class="b" id="s-save">Lưu</button><button class="s" id="s-preview">Xem test được chọn</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>
+      <div class="row"><button class="b" id="s-save">Lưu</button><button class="s" id="s-preview">Xem test được chọn</button><button class="b" id="s-run">▶ Chạy suite</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>
       <div id="s-msg"></div>
       <div id="s-list"></div>
     </div>
@@ -144,9 +144,28 @@ export const WORKBENCH_HTML = `<!doctype html>
       </div>
       <label>Tiêu chí đạt (exit criteria)</label><textarea id="p-exit"></textarea>
       <label>Ghi chú</label><textarea id="p-notes"></textarea>
-      <div class="row" style="margin-top:12px"><button class="b" id="p-save">Lưu</button><button class="s" id="p-preview">Xem test trong plan</button><button class="s" id="p-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="p-del">Xóa plan</button></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="p-save">Lưu</button><button class="s" id="p-preview">Xem test trong plan</button><button class="b" id="p-run">▶ Chạy plan</button><button class="s" id="p-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="p-del">Xóa plan</button></div>
       <div id="p-msg"></div>
       <div id="p-list"></div>
+    </div>
+  </section>
+
+
+  <section id="v-run" class="hide">
+    <div class="card">
+      <div class="row"><strong style="flex:1">Lượt chạy hiện tại</strong><span id="r-status" class="muted">Chưa chạy lượt nào từ lúc mở Workbench</span><button class="d" id="r-stop">■ Dừng</button></div>
+      <div id="r-parts"></div>
+      <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:0"></pre>
+      <p class="muted">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
+    </div>
+    <div class="card">
+      <div class="row"><strong style="flex:1">Kết quả các lần chạy (results/&lt;runId&gt;/results.json)</strong><a href="/dashboard" target="_blank">Dashboard tổng</a><button class="s" id="r-reload">Tải lại</button></div>
+      <div style="max-height:260px;overflow:auto"><table><thead><tr><th>Lần chạy</th><th>Lúc</th><th>Môi trường</th><th>Build</th><th>Tổng</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Skip</th><th>Thời gian</th></tr></thead><tbody id="r-body"></tbody></table></div>
+    </div>
+    <div class="card hide" id="r-detail">
+      <div class="row"><strong id="r-dtitle" style="flex:1"></strong><select id="r-filter" style="width:auto"><option value="">Tất cả</option><option value="failed">Fail</option><option value="flaky">Flaky</option><option value="passed">Pass</option><option value="skipped">Skip</option></select><input id="r-q" placeholder="Lọc mã/tiêu đề/bug" style="width:220px" /></div>
+      <div id="r-sum"></div>
+      <table><thead><tr><th>Mã</th><th>Tiêu đề</th><th>Module</th><th>KQ</th><th>Thời gian</th><th>Bug</th></tr></thead><tbody id="r-tests"></tbody></table>
     </div>
   </section>
 
@@ -168,11 +187,12 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['tc', 'suite', 'plan', 'lint']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['tc', 'suite', 'plan', 'lint', 'run']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
   if (name === 'tc' && !CAT) initTc();
+  if (name === 'run') { pollRun(); loadResults(); }
 }
-$('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint');
+$('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
 
 function filterText(f) {
   const p = [];
@@ -213,15 +233,15 @@ function openSuite(s) {
   $('s-name').value = s ? s.name : ''; $('s-module').value = (s && s.module) || ''; $('s-priority').value = (s && s.priority) || '';
   $('s-desc').value = (s && s.description) || ''; $('s-owner').value = (s && s.owner) || '';
   $('s-files').value = (f.files || []).join('\\n'); $('s-tags').value = (f.tags || []).join('\\n'); $('s-tcids').value = (f.tcIds || []).join('\\n');
-  $('s-grep').value = f.grep || ''; $('s-project').value = f.project || '';
-  $('s-del').classList.toggle('hide', !s); $('s-preview').classList.toggle('hide', !s);
+  $('s-grep').value = f.grep || ''; $('s-project').value = f.project || ''; $('s-tcfile').value = f.tcFile || ''; fillTcFiles();
+  $('s-del').classList.toggle('hide', !s); $('s-preview').classList.toggle('hide', !s); $('s-run').classList.toggle('hide', !s);
   msg('s-msg'); $('s-list').innerHTML = ''; loadAll();
 }
 $('s-new').onclick = () => openSuite(null);
 $('s-cancel').onclick = () => { $('s-form').classList.add('hide'); curSuite = null; loadAll(); };
 $('s-save').onclick = async () => {
   const body = { id: $('s-id').value, name: $('s-name').value, module: $('s-module').value, priority: $('s-priority').value, description: $('s-desc').value, owner: $('s-owner').value,
-    filter: { files: lines($('s-files').value), tags: lines($('s-tags').value), tcIds: lines($('s-tcids').value), grep: $('s-grep').value, project: $('s-project').value } };
+    filter: { files: lines($('s-files').value), tags: lines($('s-tags').value), tcIds: lines($('s-tcids').value), grep: $('s-grep').value, project: $('s-project').value, tcFile: $('s-tcfile').value } };
   const r = await api('POST', '/api/qa/suites' + (curSuite ? '/' + encodeURIComponent(curSuite) : ''), body);
   if (!r.ok) return msg('s-msg', 'err', (r.findings || []).map((f) => '• ' + f.message).join('\\n') || r.error || 'Lỗi');
   msg('s-msg', 'ok', 'Đã lưu ' + r.suite.id + ' vào qa/suites.json'); await loadAll(); openSuite(r.suite); msg('s-msg', 'ok', 'Đã lưu ' + r.suite.id);
@@ -263,7 +283,7 @@ function openPlan(p) {
     lab.appendChild(cb); lab.appendChild(el('span', s.id + ' – ' + s.name)); box.appendChild(lab);
   }
   if (!suites.length) box.appendChild(el('div', 'Chưa có suite: tạo suite trước.', 'muted'));
-  $('p-del').classList.toggle('hide', !p); $('p-preview').classList.toggle('hide', !p);
+  $('p-del').classList.toggle('hide', !p); $('p-preview').classList.toggle('hide', !p); $('p-run').classList.toggle('hide', !p);
   msg('p-msg'); $('p-list').innerHTML = ''; loadAll();
 }
 $('p-new').onclick = () => openPlan(null);
@@ -433,6 +453,93 @@ $('c-del').onclick = async () => {
   if (!r.ok) return msg('c-msg', 'err', r.error || 'Lỗi');
   $('c-form').classList.add('hide'); curCase = null; await onFile(); msg('c-filemsg', 'ok', 'Đã xóa. Bản sao lưu: ' + r.backup);
 };
+
+
+// ---------- W.3: Chạy suite/plan và kết quả ----------
+let runFrom = 0, runTimer = null, runId = null;
+async function fillTcFiles() {
+  const dl = $('dl-tcfiles'); if (dl.childElementCount) return;
+  const r = await api('GET', '/api/qa/tc/files');
+  for (const f of r.files || []) { const o = el('option'); o.value = f.file; dl.appendChild(o); }
+}
+async function startRunUi(kind, id, env) {
+  if (!id) return;
+  if (!confirm('Chạy ' + kind + ' ' + id + ' trên máy này?\\nTest sẽ đăng nhập và thao tác trên môi trường ' + (env || 'test') + '.')) return;
+  const r = await api('POST', '/api/qa/run', { kind, id });
+  if (!r.ok) { alert(r.error || 'Không chạy được'); return; }
+  runFrom = 0; $('r-log').textContent = ''; tab('run');
+}
+$('s-run').onclick = () => startRunUi('suite', curSuite, 'test');
+$('p-run').onclick = () => startRunUi('plan', curPlan, $('p-env').value);
+$('r-stop').onclick = async () => { const r = await api('POST', '/api/qa/run/stop', {}); if (!r.ok) alert(r.error); };
+async function pollRun() {
+  clearTimeout(runTimer);
+  const r = await api('GET', '/api/qa/run?from=' + runFrom);
+  const run = r.run;
+  if (!run) { $('r-stop').classList.add('hide'); $('run-dot').textContent = ''; return; }
+  if (runId !== run.id) { runId = run.id; if (runFrom > (r.next || 0)) runFrom = 0; }
+  const logBox = $('r-log'); const atBottom = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 20;
+  if (r.log && r.log.length) { logBox.textContent += r.log.join('\\n') + '\\n'; if (logBox.textContent.length > 400000) logBox.textContent = logBox.textContent.slice(-300000); }
+  runFrom = r.next || runFrom;
+  if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+  const label = { running: 'Đang chạy', passed: 'Đạt', failed: 'Có test fail', stopped: 'Đã dừng', error: 'Lỗi khi chạy', waiting: 'Chờ' };
+  $('r-status').textContent = run.kind + ' ' + run.target + ' · ' + (label[run.status] || run.status) + ' · bắt đầu ' + new Date(run.startedAt).toLocaleTimeString() + (run.endedAt ? ' · xong ' + new Date(run.endedAt).toLocaleTimeString() : '');
+  $('r-stop').classList.toggle('hide', run.status !== 'running');
+  $('run-dot').textContent = run.status === 'running' ? '●' : '';
+  $('run-dot').style.color = '#16a34a';
+  const parts = $('r-parts'); parts.innerHTML = '';
+  for (const p of run.parts) {
+    const sp = el('span', p.suiteId + ': ' + (label[p.status] || p.status), 'tag'); parts.appendChild(sp);
+    if (p.status !== 'running' && p.status !== 'waiting') { const a = el('a', ' xem kết quả'); a.href = '#'; a.onclick = (e) => { e.preventDefault(); openResult(p.runId); }; parts.appendChild(a); }
+    parts.appendChild(document.createTextNode('  '));
+  }
+  if (run.status === 'running') runTimer = setTimeout(pollRun, 1500);
+  else loadResults();
+}
+const dur = (ms) => ms == null ? '' : ms >= 60000 ? Math.round(ms / 60000) + ' ph' : Math.round(ms / 1000) + ' s';
+async function loadResults() {
+  const r = await api('GET', '/api/qa/results');
+  const tb = $('r-body'); tb.innerHTML = '';
+  if (!(r.results || []).length) { const tr = el('tr'); const td = el('td', 'Chưa có results/<runId>/results.json trên máy này.', 'muted'); td.colSpan = 10; tr.appendChild(td); tb.appendChild(tr); return; }
+  for (const x of r.results) {
+    const s = x.summary || {}; const tr = el('tr'); tr.style.cursor = 'pointer'; tr.onclick = () => openResult(x.runId);
+    for (const v of [x.runId, x.generatedAt ? new Date(x.generatedAt).toLocaleString() : '', x.environment + (x.environmentStatus === 'ENVIRONMENT_ERROR' ? ' (lỗi môi trường)' : ''), x.build, s.total, s.passed, s.failed, s.flaky, s.skipped, dur(s.durationMs)]) tr.appendChild(el('td', v == null ? '' : String(v)));
+    if (s.failed) tr.cells[6].style.color = '#b91c1c';
+    tb.appendChild(tr);
+  }
+}
+$('r-reload').onclick = loadResults;
+let RES = null;
+async function openResult(id) {
+  RES = await api('GET', '/api/qa/results/' + encodeURIComponent(id));
+  if (RES.error) { alert(RES.error); return; }
+  $('r-detail').classList.remove('hide');
+  $('r-dtitle').textContent = 'Lần chạy ' + RES.runId + ' · ' + (RES.environment || '') + ' · build ' + (RES.build || '');
+  const s = RES.summary || {};
+  $('r-sum').textContent = 'Tổng ' + s.total + ' · Pass ' + s.passed + ' · Fail ' + s.failed + ' · Flaky ' + s.flaky + ' · Skip ' + s.skipped + ' · ' + dur(s.durationMs) + (RES.environmentError ? ' · Lỗi môi trường: ' + RES.environmentError : '');
+  renderResultTests(); $('r-detail').scrollIntoView({ behavior: 'smooth' });
+}
+function renderResultTests() {
+  if (!RES) return;
+  const f = $('r-filter').value, q = $('r-q').value.toLowerCase();
+  const tb = $('r-tests'); tb.innerHTML = '';
+  const color = { passed: '#16a34a', failed: '#b91c1c', timedOut: '#b91c1c', interrupted: '#b91c1c', flaky: '#d97706', skipped: '#6b7280' };
+  for (const t of RES.tests || []) {
+    const st = t.flaky ? 'flaky' : (t.status === 'timedOut' || t.status === 'interrupted') ? 'failed' : t.status;
+    if (f && st !== f) continue;
+    if (q && !(t.id + ' ' + t.title + ' ' + (t.bugId || '')).toLowerCase().includes(q)) continue;
+    const tr = el('tr');
+    tr.appendChild(el('td', t.id));
+    const tdT = el('td', t.title);
+    if (t.error) { const d = el('details'); d.appendChild(el('summary', 'Lỗi')); const pre = el('pre', t.error); pre.style.whiteSpace = 'pre-wrap'; pre.style.fontSize = '11px'; d.appendChild(pre); for (const sc of t.screenshots || []) d.appendChild(el('div', sc, 'muted')); tdT.appendChild(d); }
+    tr.appendChild(tdT); tr.appendChild(el('td', t.module));
+    const k = el('td', t.status + (t.quarantined ? ' (cách ly)' : '')); k.style.color = color[st] || ''; k.style.fontWeight = '600'; tr.appendChild(k);
+    tr.appendChild(el('td', dur(t.durationMs))); tr.appendChild(el('td', t.bugId || ''));
+    tb.appendChild(tr);
+  }
+}
+$('r-filter').onchange = renderResultTests; $('r-q').oninput = renderResultTests;
+pollRun();
 
 loadAll();
 </script>

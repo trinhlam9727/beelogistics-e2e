@@ -1,4 +1,4 @@
-# QA Workbench (W.1 Test suite/Test plan, W.2 Test case)
+# QA Workbench (W.1 Test suite/Test plan, W.2 Test case, W.3 Chạy và kết quả)
 
 Giao diện cho QA tạo và quản lý Test suite, Test plan ngay trong repo. Dữ liệu là file trong git, không cần công cụ ngoài.
 
@@ -22,7 +22,7 @@ Sửa qua giao diện hoặc sửa tay đều được. Sau khi sửa: `npm run 
 
 Mẫu có sẵn: `SUITE-SMOKE-E2E`, `SUITE-SMOKE-MENU`, `SUITE-E2E-DYNAMIC`, `SUITE-STATE-RULES`; plan `PLAN-GD0-REL-0812`, `PLAN-NGHIEMTHU-GD1-GD2`.
 
-## Chạy một suite bằng dòng lệnh (trước khi có nút Run ở W.3)
+## Chạy một suite bằng dòng lệnh
 
 Mở suite, bấm "Xem test được chọn": dòng "Lệnh" là lệnh Playwright tương ứng, chép ra terminal để chạy.
 
@@ -38,7 +38,16 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - Sheet có cột khác bộ chuẩn chỉ xem được, không sửa.
 - Sau khi lưu: commit file Excel. Chạy riêng file đó: `TC_FILE="specs/workbench/TC-<Module>.xlsx" npx playwright test tests/tc.spec.ts`.
 
+## Chạy và xem kết quả (W.3)
+
+- Mở suite hoặc plan, bấm **▶ Chạy suite** / **▶ Chạy plan**, xác nhận. Workbench chạy Playwright ngay trên máy này với `config/.env.<môi trường>` (plan dùng môi trường và build của plan: `TEST_ENV`, `APP_BUILD`).
+- Mỗi lần chỉ một lượt chạy. Plan chạy lần lượt từng suite; mỗi suite ghi `results/<runId>/results.json` với runId dạng `wb-<plan>-<giờ>-<suite>`.
+- Tab **Chạy & kết quả**: log trực tiếp, nút Dừng (trên Windows dừng cả cây tiến trình), danh sách các lần chạy đọc từ `results/*/results.json`, bấm một dòng để xem từng test (lọc Fail/Flaky/Skip, xem lỗi, BugID). Dashboard tổng vẫn ở `/dashboard`.
+- Suite chạy testcase Excel riêng: điền ô "File testcase Excel" (biến `TC_FILE`) và để `tests/tc.spec.ts` trong danh sách spec.
+- Workbench không tự bật `ALLOW_IRREVERSIBLE`. Bước không đảo ngược (Issue, Post, Cancel…) chỉ chạy khi máy đã đặt biến này; khi đó log có dòng cảnh báo.
+- Lịch sử lượt chạy từ Workbench lưu ở `.runner/workbench-runs.json` (không commit).
+
 ## Các phần tiếp
 
 - W.2: xong (mục Test case ở trên).
-- W.3 (15–17/12): nút Run theo suite/plan, log trực tiếp, trang kết quả từ `results.json`.
+- W.3: xong (mục Chạy và xem kết quả ở trên).

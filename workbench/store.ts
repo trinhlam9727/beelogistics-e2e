@@ -18,6 +18,8 @@ export interface SuiteFilter {
   grep?: string;
   /** Project Playwright, mặc định chromium */
   project?: string;
+  /** File Excel testcase cho tests/tc.spec.ts (biến TC_FILE), ví dụ specs/workbench/TC-Quotation.xlsx */
+  tcFile?: string;
 }
 
 export interface Suite {
@@ -90,6 +92,7 @@ export function normalizeSuite(input: any): Suite {
   if (tcIds.length) filter.tcIds = tcIds;
   if (typeof f.grep === 'string' && f.grep.trim()) filter.grep = f.grep.trim();
   if (typeof f.project === 'string' && f.project.trim()) filter.project = f.project.trim();
+  if (typeof f.tcFile === 'string' && f.tcFile.trim()) filter.tcFile = f.tcFile.trim().replace(/\\/g, '/');
   return {
     id: String(input?.id ?? '').trim().toUpperCase(),
     name: String(input?.name ?? '').trim(),
@@ -131,6 +134,11 @@ export function validateSuite(s: Suite, all: Suite[], isNew: boolean): Finding[]
   for (const file of f.files ?? []) {
     if (!/^tests\/.+\.spec\.ts$/.test(file)) e(`File "${file}" phải là spec trong thư mục tests/`);
     else if (!fs.existsSync(path.join(ROOT, file))) e(`Không thấy file ${file}`);
+  }
+  if (f.tcFile) {
+    if (!/^specs\/.+\.xlsx$/.test(f.tcFile)) e(`File testcase "${f.tcFile}" phải là .xlsx trong thư mục specs/`);
+    else if (!fs.existsSync(path.join(ROOT, f.tcFile))) e(`Không thấy file ${f.tcFile}`);
+    if (f.files?.length && !f.files.includes('tests/tc.spec.ts')) e('Có file testcase Excel nhưng danh sách spec thiếu tests/tc.spec.ts', 'warn');
   }
   if (f.grep) {
     try { new RegExp(f.grep); } catch { e(`Grep "${f.grep}" không phải regex hợp lệ`); }
@@ -216,6 +224,11 @@ export function deletePlan(id: string): { ok: boolean; message?: string } {
   if (next.length === all.length) return { ok: false, message: 'Không có plan này' };
   writeJson(PLANS_FILE, 'plans', next);
   return { ok: true };
+}
+
+/** Biến môi trường riêng của suite khi chạy hoặc liệt kê test */
+export function suiteEnv(s: Suite): Record<string, string> {
+  return s.filter.tcFile ? { TC_FILE: s.filter.tcFile } : {};
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
