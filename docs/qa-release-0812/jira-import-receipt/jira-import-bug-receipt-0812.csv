@@ -1,29 +1,57 @@
 ﻿Issue Id,Issue Type,Summary,Description,Priority,Epic Name,Epic Link,Labels,Labels,Labels
-1,Epic,Bug Receipt 08-12,"Bug màn Phiếu thu (Receipt) và SOA liên quan, test trên TEST 07–08/12/2026 (user test1, dữ liệu AUTO_). Nguồn: log-bug-FMS-release-0812.xlsx, TC_RECEIPT-cap-nhat-0712.xlsx.",Medium,Bug Receipt 08-12,,BugReceipt,,
-2,Bug,"[Receipt] Phiếu thu ngoại tệ: khách trả đủ USD nhưng hóa đơn không tất toán; chênh lệch tỷ giá thành tạm ứng/thiếu, không ghi FX difference","*Màn hình:* Receipt – Create receipt
-*Mức độ (log):* Cao | *Trạng thái log:* Còn lỗi
+1,Epic,Bug Receipt 08-12,"Bug màn Phiếu thu (Receipt) và SOA liên quan, test trên TEST 07–08/12/2026 (user test1, dữ liệu AUTO_). Rule Receipt (chị Trinh 08/12): 1 phiếu thu chỉ 1 loại tiền, chỉ cấn trừ hóa đơn cùng loại tiền; khách trả khác loại tiền thì nhân viên tự quy đổi, hệ thống không quy đổi chéo. Nguồn: log-bug-FMS-release-0812.xlsx, TC_RECEIPT-cap-nhat-0712 - xuong-hang.xlsx.",Medium,Bug Receipt 08-12,,BugReceipt,,
+2,Bug,[Receipt] Phiếu thu cho cấn trừ hóa đơn khác loại tiền và tự quy đổi (trái rule 1 phiếu 1 loại tiền),"*Màn hình:* Receipt – Create receipt
+*Mức độ (log):* Cao | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_069, 072, 073
 
 *Bước tái hiện:*
-1. test1 → Billing > Receipts > Create Receipt; Payer DANASGN; Bank bankvanhai; Currency USD (Value date rate tự lấy 26.230).
-2. Chứng từ AUTO_RCP73B 3.420,58 USD → link INV-2612-0003 (3.420,58 USD, tỷ giá HĐ 26.280).
-3. Save draft, mở chi tiết phiếu (RCP-2612-0007).
-4. Lặp lại với rate 26.300 (RCP-2612-0005) và với chứng từ VND trả HĐ USD.
+1. Create Receipt, Payer DANASGN, Currency USD, chứng từ 50 USD → link INV-2612-0002 (HĐ VND).
+2. Currency VND, chứng từ 800.000 → link INV-2612-0003 (HĐ USD) / Auto allocate.
+3. Currency USD, link cả INV-2612-0002 (VND) và INV-2612-0003 (USD) trong 1 phiếu.
 
 *Kỳ vọng:*
-Khách trả đủ nguyên tệ thì HĐ tất toán (Paid); phần chênh lệch tỷ giá ghi vào FX difference; VND trả HĐ USD quy đổi theo Selling rate (chị Trinh chốt 07/12 18:10).
+Phiếu chỉ cấn trừ HĐ cùng loại tiền; HĐ khác loại tiền không hiện hoặc bị chặn khi link (rule Trinh 08/12). Khác loại tiền thì nhân viên tự quy đổi và lập phiếu theo loại tiền HĐ.
 
 *Thực tế:*
-@26.230: HĐ chỉ áp 3.414,07/3.420,58 USD (Partial, thiếu 171.029 VND), FX difference ""—"". @26.300: HĐ Paid nhưng 68.412 VND thành Overpaid/tạm ứng; RCP-2612-0005 Applied 3.417,98, Available 2,60 USD. VND trả HĐ USD: Remaining quy theo tỷ giá HĐ 26.280, không theo Selling.
+App cho link và tự quy đổi: 50 USD → 1.311.500 VND trả HĐ VND (dư 775.727 thành tạm ứng); 800.000 VND trả HĐ USD theo tỷ giá HĐ 26.280; RCP-2612-0007 (USD) lưu được với 8,99 USD → INV-2612-0002 (VND).
+
+*Dữ liệu test:* DANASGN, INV-2612-0002, INV-2612-0003, RCP-2612-0007
+*Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
+*Ghi chú:* Rule mới Trinh 08/12 thay quyết định 07/12 18:10 (thu chéo theo Selling).
+08/12 TC_069: phiếu USD 50 (26.200) link được INV-2612-0002 (VND), app tự quy đổi Linked 235.773, Full → Paid, dư 1.074.227 thành tạm ứng, không báo lệch loại tiền.
+
+Rule Receipt (chị Trinh 08/12): 1 phiếu thu chỉ 1 loại tiền, chỉ cấn trừ hóa đơn cùng loại tiền; khách trả khác loại tiền thì nhân viên tự quy đổi, hệ thống không quy đổi chéo.
+
+Mã tham chiếu: BUG-RCV-09 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-09,P1
+3,Bug,"[Receipt] Phiếu thu USD trả đủ hóa đơn USD nhưng HĐ không tất toán: app cấn trừ theo VND tại tỷ giá HĐ, khác tỷ giá thì HĐ Partial hoặc phần chênh thành tạm ứng","*Màn hình:* Receipt – Create receipt
+*Mức độ (log):* Cao | *Trạng thái log:* Còn lỗi
+*Testcase:* TC_RECEIPT_070, 071, 073
+
+*Bước tái hiện:*
+1. test1 → Create Receipt; Payer DANASGN; Bank bankvanhai; Currency USD (Value date rate tự lấy 26.230).
+2. Chứng từ 3.420,58 USD → link INV-2612-0003 (3.420,58 USD, tỷ giá HĐ 26.280).
+3. Xem cột Result, Save draft, mở chi tiết phiếu.
+4. Lặp lại với rate 26.300.
+
+*Kỳ vọng:*
+Phiếu và HĐ cùng loại tiền thì cấn trừ theo nguyên tệ: trả đủ 3.420,58 USD thì HĐ Paid, không còn nợ, không thành tạm ứng (rule Trinh 08/12: 1 phiếu 1 loại tiền, chỉ cấn trừ HĐ cùng loại tiền).
+
+*Thực tế:*
+@26.230: HĐ chỉ áp 3.414,07/3.420,58 USD (Partial, thiếu 171.029 VND), FX difference ""—"" (RCP-2612-0007). @26.300: HĐ Paid nhưng 68.412 VND thành Overpaid/tạm ứng; RCP-2612-0005 Applied 3.417,98, Available 2,60 USD.
 
 *Dữ liệu test:* DANASGN, INV-2612-0003, RCP-2612-0005, RCP-2612-0007 (AUTO_RCP21, AUTO_RCP73A/B); trước đó FASGARBHA INV-2611-0007
 *Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
 *Ghi chú:* Liên quan BUG-FIN-03. Cần BA chốt cách hạch toán, nhưng hành vi hiện tại sai về kế toán.
 07/12 19:00: tái hiện với DANASGN, AUTO_UNC12 3.420,58 USD @26.230 link INV-2612-0003 (@26.280) chỉ 89.721.813/89.892.842 VND → Partial. VND trả HĐ USD quy đổi theo tỷ giá HĐ (TC_RECEIPT_070–072).
-07/12 21:30: vẫn lỗi (TC_070 chạy lại, test1, bankvanhai). | 07/12 23:40 chạy lại vẫn lỗi (TC_070–073): RCP-2612-0005 Applied 3.417,98, Available 2,60 USD dù trả đủ 3.420,58; RCP-2612-0007 áp 3.414,07/3.420,58 USD, FX difference ""—""; VND trả HĐ USD quy theo tỷ giá HĐ 26.280.
+07/12 21:30: vẫn lỗi (TC_070 chạy lại, test1, bankvanhai). | 07/12 23:40 chạy lại vẫn lỗi (TC_070–073): RCP-2612-0005 Applied 3.417,98, Available 2,60 USD dù trả đủ 3.420,58; RCP-2612-0007 áp 3.414,07/3.420,58 USD, FX difference ""—""; VND trả HĐ USD quy theo tỷ giá HĐ 26.280. | 08/12: rule mới (Trinh) bỏ thu chéo loại tiền → bỏ phần ""VND trả HĐ USD quy đổi theo Selling"" khỏi bug này (chuyển sang BUG-RCV-09); bug chỉ còn phần cùng loại tiền khác tỷ giá.
+08/12 chạy lại theo rule mới (TC_070/071): rate 26.200 → Ref ""Matched"" nhưng HĐ INV-2612-0003 Partial thiếu 273.646 VND; rate 26.300 → Paid nhưng dư 68.412 VND thành tạm ứng.
+
+Rule Receipt (chị Trinh 08/12): 1 phiếu thu chỉ 1 loại tiền, chỉ cấn trừ hóa đơn cùng loại tiền; khách trả khác loại tiền thì nhân viên tự quy đổi, hệ thống không quy đổi chéo.
 
 Mã tham chiếu: BUG-RCV-01 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-01,P1
-3,Bug,"[Receipt] Value date rate: quy tắc sửa tỷ giá đã chốt chưa được làm (không khóa, không lý do, không chặn ±2%, không audit)","*Màn hình:* Receipt – Create receipt
+4,Bug,"[Receipt] Value date rate: quy tắc sửa tỷ giá đã chốt chưa được làm (không khóa, không lý do, không chặn ±2%, không audit)","*Màn hình:* Receipt – Create receipt
 *Mức độ (log):* Cao | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_068, 080, 081, 082
 
 *Bước tái hiện:*
 1. test1 Create Receipt, DANASGN, Currency USD (rate tự 26.230).
@@ -41,8 +69,9 @@ Mã tham chiếu: BUG-RCV-01 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 
 *Ghi chú:* TC_RECEIPT_068, 080, 081, 082. Q-RCV-02 đã chốt.
 
 Mã tham chiếu: BUG-RCV-06 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-06,P1
-4,Bug,"[Receipt] Issue & Post phiếu thu USD trả HĐ VND + USD có tạm ứng: form treo, mất phiên, sau đó màn kế toán lỗi 400","*Màn hình:* Receipt – Create receipt / Receipt Search
+5,Bug,"[Receipt] Issue & Post phiếu thu USD trả HĐ VND + USD có tạm ứng: form treo, mất phiên, sau đó màn kế toán lỗi 400","*Màn hình:* Receipt – Create receipt / Receipt Search
 *Mức độ (log):* Cao | *Trạng thái log:* Mới
+*Testcase:* (phát hiện khi Issue & Post phiếu USD trả HĐ VND + USD, 07/12 ~21:30)
 
 *Bước tái hiện:*
 1. test1, Create Receipt, Payer DANASGN, Bank bankvanhai, Currency USD (26.230).
@@ -57,11 +86,12 @@ Form treo (nút mờ, không chuyển trang). Console: receipt-create bị chặ
 
 *Dữ liệu test:* DANASGN, INV-2612-0003, INV-2611-0010, AUTO_RCP12/13
 *Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
-*Ghi chú:* Chặn toàn bộ phần chạy lại còn lại (TC_003, 034, 035, 036, 049, 051, 073...). Cần dev xem log API 21:30. | Server chạy lại ~23:29; 23:44 lưu nháp phiếu USD trả 2 HĐ (RCP-2612-0007) không còn treo. Chưa thử lại Post. | 08/12: chưa tái hiện lại bước Post (không Post phiếu USD 2 HĐ để giữ TEST ổn định); cần dev kiểm log API 07/12 ~21:30.
+*Ghi chú:* Chặn toàn bộ phần chạy lại còn lại (TC_003, 034, 035, 036, 049, 051, 073...). Cần dev xem log API 21:30. | Server chạy lại ~23:29; 23:44 lưu nháp phiếu USD trả 2 HĐ (RCP-2612-0007) không còn treo. Chưa thử lại Post. | 08/12: chưa tái hiện lại bước Post (không Post phiếu USD 2 HĐ để giữ TEST ổn định); cần dev kiểm log API 07/12 ~21:30. | 08/12: theo rule mới, kịch bản 1 phiếu USD trả cả HĐ VND không còn hợp lệ (phải bị chặn), nhưng lỗi treo form/mất phiên khi Post vẫn cần dev kiểm.
 
 Mã tham chiếu: BUG-RCV-05 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-05,P1
-5,Bug,[Receipt] SOA không cập nhật số đã thu / còn nợ sau khi Post phiếu thu,"*Màn hình:* SOA, Phiếu thu
+6,Bug,[Receipt] SOA không cập nhật số đã thu / còn nợ sau khi Post phiếu thu,"*Màn hình:* SOA, Phiếu thu
 *Mức độ (log):* Trung bình | *Trạng thái log:* Còn lỗi
+*Testcase:* TC_RECEIPT_076
 
 *Bước tái hiện:*
 1. SOA-2612-0001 (DANASGN) gồm INV-2612-0002 2.035.773.
@@ -77,10 +107,12 @@ Header ""In Payment / Partial Paid"" nhưng dòng INV-2612-0002 Paid/Offset 0, C
 *Dữ liệu test:* SOA-2612-0001, RCP-2612-0001
 *Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
 *Ghi chú:* Đối chiếu spec M.19 B02.SPEC-API-SOA-ACTION: lỗi cả hai mặt. | 07/12 23:40 (TC_RECEIPT_076): SOA-2612-0001 header In Payment/Partial Paid nhưng dòng INV-2612-0002 Paid/Offset 0, outstanding 2.035.773, Payments (0); Summary lại đúng Received 1.800.000.
+08/12 (TC_RECEIPT_042): sau RCP-2612-0009 INV-2612-0002 Paid, SOA-2612-0001 chuyển CLOSED/PAID nhưng totals vẫn paid 0, outstanding 2.035.773, tab Payments trống.
 
 Mã tham chiếu: BUG-FIN-10 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-FIN-10,P2
-6,Bug,"[Receipt] Create Receipt: đổi Currency sau khi đã nhập chứng từ giữ nguyên con số, đổi đơn vị không cảnh báo (300.000 VND → 300.000 USD)","*Màn hình:* Receipt – Create receipt
+7,Bug,"[Receipt] Create Receipt: đổi Currency sau khi đã nhập chứng từ giữ nguyên con số, đổi đơn vị không cảnh báo (300.000 VND → 300.000 USD)","*Màn hình:* Receipt – Create receipt
 *Mức độ (log):* Trung bình | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_074
 
 *Bước tái hiện:*
 1. Create Receipt, Currency VND, thêm chứng từ 800.000.
@@ -98,8 +130,9 @@ VND → USD: 800.000 VND thành 800.000 USD (≈ 21 tỷ VND), Statement total �
 *Ghi chú:* 07/12 19:00: chiều VND → USD: 300.000 VND thành 300.000 USD (≈7,869 tỷ VND), không cảnh báo (TC_RECEIPT_074).
 
 Mã tham chiếu: BUG-RCV-03 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-RCV-03,P2
-7,Bug,"[Receipt] Phiếu có Refund chờ duyệt: nút Apply Advance/Refund vẫn bật, cột Refunded cộng refund chưa duyệt, audit không ghi refund","*Màn hình:* Receipt Search / Receipt detail
+8,Bug,"[Receipt] Phiếu có Refund chờ duyệt: nút Apply Advance/Refund vẫn bật, cột Refunded cộng refund chưa duyệt, audit không ghi refund","*Màn hình:* Receipt Search / Receipt detail
 *Mức độ (log):* Trung bình | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_035
 
 *Bước tái hiện:*
 1. RCP-2612-0006 Posted còn Available.
@@ -117,8 +150,9 @@ Apply Advance/Refund vẫn bật; Refunded = 1.000.000 dù Pending; audit không
 *Ghi chú:* TC_RECEIPT_035. Cần BA xác nhận Reverse có được khi refund chờ duyệt.
 
 Mã tham chiếu: BUG-RCV-07 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-RCV-07,P2
-8,Bug,"[Receipt] Phiếu thu: chọn được SOA đang Draft (không chặn khi chọn, chỉ báo lỗi lúc Post)","*Màn hình:* Phiếu thu
+9,Bug,"[Receipt] Phiếu thu: chọn được SOA đang Draft (không chặn khi chọn, chỉ báo lỗi lúc Post)","*Màn hình:* Phiếu thu
 *Mức độ (log):* Thấp | *Trạng thái log:* Còn lỗi
+*Testcase:* TC_RECEIPT_077
 
 *Bước tái hiện:*
 1. Create Receipt, Payer ND GROUP.
@@ -136,8 +170,9 @@ SOA Draft có trong danh sách, chọn được, form tải 2 HĐ (INV-2610-0005
 *Ghi chú:* 07/12 23:42 (TC_RECEIPT_077): SOA-2611-0007 Draft của ND GROUP vẫn có trong dropdown và chọn được.
 
 Mã tham chiếu: BUG-FIN-11 (log-bug-FMS-release-0812.xlsx)",Low,,Bug Receipt 08-12,BugReceipt,BUG-FIN-11,P3
-9,Bug,"[Receipt] Receipt Search: lọc cột Bank Account theo ""Cash"" không ra phiếu nào","*Màn hình:* Receipt Search
+10,Bug,"[Receipt] Receipt Search: lọc cột Bank Account theo ""Cash"" không ra phiếu nào","*Màn hình:* Receipt Search
 *Mức độ (log):* Thấp | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_022
 
 *Bước tái hiện:*
 1. Billing > Receipts > Receipt Search.
