@@ -44,7 +44,8 @@ export class QuotationPage {
     await expect(grid.getByRole('row').nth(1).getByRole('cell').nth(3).getByRole('combobox')).toBeVisible();
     // Lưới tải xong mới nhập: dòng 1 có Service = Sea (nhập sớm thì dòng 1 bị tải lại và mất Charge Code)
     await expect(grid.getByRole('row').nth(1).getByRole('cell').nth(1).getByRole('combobox')).toHaveValue(/\S/);
-    await this.page.waitForLoadState('networkidle');
+    // TEST 08/12: trang không còn lúc nào im mạng 30s (networkidle treo), chỉ chờ tối đa 5s rồi đi tiếp; dòng 1 đã sẵn sàng ở bước trên
+    await this.page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       if (i > 0) await panel.getByRole('button', { name: 'Add', exact: true }).click();
