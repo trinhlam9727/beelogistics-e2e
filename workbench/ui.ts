@@ -41,7 +41,8 @@ export const WORKBENCH_HTML = `<!doctype html>
 <header>
   <h1>QA Workbench</h1>
   <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
-  <a href="/" style="margin-left:auto">← Test case (Excel)</a>
+  <span style="margin-left:auto" class="muted">Chế độ</span><select id="mode" style="width:auto"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select>
+  <a href="/">← Test case (Excel)</a>
 </header>
 <main>
 
@@ -95,7 +96,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-suite">
     <div class="card">
       <div class="row"><strong style="flex:1">Danh sách suite</strong><button class="b" id="s-new">+ Suite mới</button></div>
-      <table><thead><tr><th>Mã</th><th>Tên</th><th>Module</th><th>Ưu tiên</th><th>Chọn test theo</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
+      <table><thead><tr><th>Mã</th><th>Tên</th><th>Module</th><th>Ưu tiên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
     <div class="card hide" id="s-form">
       <strong id="s-title">Suite</strong>
@@ -215,10 +216,12 @@ async function loadAll() {
   const sb = $('s-body'); sb.innerHTML = '';
   for (const s of suites) {
     const tr = el('tr'); if (curSuite === s.id) tr.className = 'sel';
-    for (const v of [s.id, s.name, s.module || '', s.priority || '', filterText(s.filter || {}), (s.updatedAt || '').slice(0, 10)]) tr.appendChild(el('td', v));
+    for (const v of [s.id, s.name, s.module || '', s.priority || '', filterText(s.filter || {})]) tr.appendChild(el('td', v));
+    const ti = el('td', s.impact && s.impact.readOnly ? 'Chỉ đọc' : 'Tạo/đổi dữ liệu'); ti.title = (s.impact && s.impact.reason) || ''; ti.style.color = s.impact && s.impact.readOnly ? '#166534' : '#92400e'; tr.appendChild(ti);
+    tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
     tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); sb.appendChild(tr);
   }
-  if (!suites.length) { const tr = el('tr'); const td = el('td', 'Chưa có suite.', 'muted'); td.colSpan = 6; tr.appendChild(td); sb.appendChild(tr); }
+  if (!suites.length) { const tr = el('tr'); const td = el('td', 'Chưa có suite.', 'muted'); td.colSpan = 7; tr.appendChild(td); sb.appendChild(tr); }
   const pb = $('p-body'); pb.innerHTML = '';
   for (const p of plans) {
     const tr = el('tr'); if (curPlan === p.id) tr.className = 'sel';
@@ -559,6 +562,13 @@ async function runHealth() {
   msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
 }
 $('h-run').onclick = runHealth;
+async function loadMode() { const r = await api('GET', '/api/qa/mode'); $('mode').value = r.mode || 'nguoi-moi'; }
+$('mode').onchange = async () => {
+  const m = $('mode').value;
+  if (m === 'nang-cao' && !confirm('Chế độ nâng cao cho phép chạy suite tạo dữ liệu trên TEST và sửa bộ testcase gốc. Chỉ Lead QA hoặc người đã quen automation nên bật. Tiếp tục?')) { $('mode').value = 'nguoi-moi'; return; }
+  await api('POST', '/api/qa/mode', { mode: m }); loadAll();
+};
+loadMode();
 pollRun();
 
 loadAll();

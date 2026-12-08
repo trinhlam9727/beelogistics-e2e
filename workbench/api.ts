@@ -7,6 +7,7 @@ import {
 import { WORKBENCH_HTML } from './ui';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine } from './health';
+import { getMode, noviceCanWrite, setMode, suiteImpact } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
@@ -85,6 +86,14 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
   const [kind, id, action] = seg;
 
+  if (kind === 'mode') {
+    if (method === 'GET') return send(res, 200, { mode: getMode() }), true;
+    if (method === 'POST') {
+      const b = await readBody(req);
+      if (b?.mode !== 'nguoi-moi' && b?.mode !== 'nang-cao') return send(res, 400, { ok: false, error: 'Chế độ không hợp lệ' }), true;
+      return send(res, 200, { ok: true, mode: setMode(b.mode) }), true;
+    }
+  }
   if (kind === 'health' && method === 'GET') return send(res, 200, await checkMachine()), true;
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
 
@@ -114,6 +123,14 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
         const b = await readBody(req);
         return send(res, 200, validateSteps(Array.isArray(b.steps) ? b.steps.map(String) : [], String(b.auto ?? 'No'))), true;
       }
+      if (method === 'POST' && (id === 'save' || id === 'delete') && getMode() === 'nguoi-moi') {
+        const b = await readBody(req);
+        if (!noviceCanWrite(String(b?.file ?? ''))) {
+          return send(res, 403, { ok: false, error: 'Chế độ người mới: file này là bộ testcase gốc, chỉ xem. Hãy tạo file mới (nút File mới) hoặc nhờ Lead QA sửa.' }), true;
+        }
+        if (id === 'save') { const r = await saveCase(b); return send(res, r.ok ? 200 : 400, r), true; }
+        return send(res, 200, await deleteCase(String(b.file), String(b.sheet), String(b.id))), true;
+      }
       if (method === 'POST' && id === 'save') {
         const r = await saveCase(await readBody(req));
         return send(res, r.ok ? 200 : 400, r), true;
@@ -132,7 +149,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   }
 
   if (kind === 'suites') {
-    if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites() }), true;
+    if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites().map((x) => ({ ...x, impact: suiteImpact(x) })), mode: getMode() }), true;
     if (method === 'GET' && id && action === 'preview') {
       const s = loadSuites().find((x) => x.id === id);
       if (!s) return send(res, 404, { error: 'Không có suite này' }), true;

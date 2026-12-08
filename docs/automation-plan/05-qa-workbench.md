@@ -60,3 +60,10 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - `mo-workbench.bat` (bấm đúp): mở Workbench và tự mở trình duyệt vào tab **Kiểm tra máy**. Đóng cửa sổ đen là tắt Workbench.
 - Tab **Kiểm tra máy** (`/api/qa/health`, `workbench/health.ts`): xanh/vàng/đỏ cho Node.js, thư viện, Chromium, file `.env`, tài khoản từng vai và tuổi phiên đăng nhập, vào được môi trường test, nhánh git và số file chưa đồng bộ, lượt chạy đang giữ thư mục. Mỗi dòng có cách sửa bằng lời thường. Không hiện mật khẩu hay tên tài khoản.
 - Lưu ý: tắt Workbench trước khi chạy lại `cai-dat.bat` (`npm ci` xóa và cài lại thư viện).
+
+## U.5 Chế độ người mới (08/12)
+
+- Ô **Chế độ** trên đầu trang: Người mới (mặc định) hoặc Nâng cao. Lưu riêng từng máy ở `.runner/workbench-settings.json`, không lên Git. Bật Nâng cao phải xác nhận.
+- Người mới chỉ chạy được suite **Chỉ đọc**. Workbench tự tính từ bộ lọc, không dựa vào khai báo tay: chỉ đọc khi mọi file spec là `tests/tc.spec.ts` hoặc `tests/smoke/menu-all.spec.ts` và project là `chromium`. Suite hoặc plan có suite tạo/đổi dữ liệu bị từ chối kèm lý do. Cột "Dữ liệu trên TEST" trong danh sách suite cho biết từng suite thuộc loại nào.
+- Người mới chỉ sửa/xóa testcase trong `specs/modules/` và `specs/workbench/`; bộ testcase gốc trong `specs/` chỉ xem.
+- Cùng với khóa chạy và chặn Issue AR Invoice (PR 24), đây là phần U.5 của file 07.
