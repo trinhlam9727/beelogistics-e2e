@@ -2,34 +2,44 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
-## Lần 4: test lại các mã ở cột UAT Deployed và [UAT] Testing (08/12, 17:30–18:20)
+## Lần 4: test lại các mã ở cột UAT Deployed và [UAT] Testing (08/12, 17:35–18:25)
 
-Jira ngày 08/12 có 29 mã ở hai cột này (16 UAT Deployed = status Ready for UAT, 13 [UAT] Testing). Test trên TEST bằng tài khoản **trinhlt** (trình duyệt dùng chung, không đổi user). Dữ liệu mới: báo giá **Q-2612-0081** (AUTO_CUSTOMER_01, Manual, Sea LCL VNSGN → GBSOU, Trucking HO CHI MINH → BINH DUONG, Door to door). Claude không cập nhật Jira.
+Jira ngày 08/12 có 29 mã ở hai cột này (16 UAT Deployed = status Ready for UAT, 13 [UAT] Testing). Phần đầu test bằng **trinhlt**, phần sau bằng **test1** (Trinh đăng nhập lại test1 lúc 17:59). Dữ liệu mới: báo giá **Q-2612-0081**, giá Truck FTL **COST_2612_0019** (Draft, Note AUTO_COR295, HCM → Đồng Nai, charge line L02_2612_0026). Claude không cập nhật Jira.
 
-**Trở ngại chính:** user trinhlt bị chặn quyền ở nhiều màn hình, nên gần một nửa số mã chưa test được:
-- Quotation: tạo mới được, nhưng Save hoặc Validate Costing lần sau báo "Bạn không có quyền thực hiện thao tác này" (chính trinhlt là người tạo và Sale Owner). Có thể là lỗi do COR-147 (phân quyền dữ liệu), cần team xác nhận.
-- Rate & Cost: không có nút tạo hoặc sửa giá.
-- Consol CSL_2612_0020 (dữ liệu trong COR-296): 403 Access Denied.
-- Tariff: ô Tariff Type chỉ có "Customer Specific", không có "Standard"; popup chọn Customer không có khách nào (chỉ có Customer Group).
+**Về quyền của trinhlt:** với trinhlt, Save/Validate Quotation báo "Bạn không có quyền thực hiện thao tác này", Consol CSL_2612_0020 trả 403, Tariff Type chỉ có "Customer Specific". Với test1 thì các màn này dùng bình thường. Cần team xác nhận đây là cấu hình role của trinhlt hay phạm vi của COR-147. (Đính chính: bản trước ghi "trinhlt không có nút tạo giá" là sai; sửa giá nằm ở Rate & Cost > Manage Cost, màn Editor.)
+
+**Tổng hợp 29 mã:** 14 Đạt; 3 đạt có ghi chú (COR-221 một phần, COR-272 còn cột Calc Method, COR-312 có vẻ đạt); 2 Chưa đạt (COR-309, COR-296); COR-260 giữ kết quả lần 3; 9 mã chưa test (COR-59, 286, 289 và 6 tính năng lớn).
 
 | Issue | Kết quả lần 4 | Bằng chứng |
 |---|---|---|
 | COR-346 Partner search khớp gần đúng | Đạt (ở popup) | Popup Partner Search: gõ "garm" ra 2 FASHION GARMENTS, gõ "tcuss" ra AUTCUSSGN (không phân biệt hoa thường). Ô Customer gõ trực tiếp vẫn đòi đúng mã, gõ thiếu báo "This partner is not exists on system" |
 | COR-343 Trucking Location theo City | Đạt | Origin/Destination Trucking trên Quotation gợi ý theo tỉnh/thành: "ho chi" → VNSGN - HO CHI MINH, "binh" → Binh Phuoc, Binh Dinh, Binh Duong, Binh Thuan… |
-| COR-342 Trucking nhập tay địa chỉ | Đạt | Term of Service Door to door mở Pickup/Delivery Address, nhập tự do, lưu rồi mở lại vẫn còn |
-| COR-221 Dữ liệu theo City | Đạt một phần | Rate Cost Trucking FTL (POL/POD "Enter city code") và Quotation Trucking dùng City. Chưa xem Tariff, Service Job, BC, Carrier Booking, Lead |
-| COR-250 Search Rate bind dữ liệu | Đạt (Sea LCL) | Rate COST_2612_0016: thêm vào Costing có Charge Code SEA_FREIGHT - Seafreight, Unit (BL) Per Bill of Lading, Calc Method PER_UNIT, Rate 100,000 VND, khớp rate. Rate này không có markup nên chưa kiểm phần cộng markup; chưa test Air/Trucking/Customs/Warehouse |
-| COR-257 Khoá Calc Method dòng lấy từ Search Rate | Đạt | Dòng từ rate chỉ hiện chữ PER_UNIT, không sửa được; dòng thêm tay vẫn chọn được |
+| COR-342 Trucking nhập tay địa chỉ | Đạt | Door to door mở Pickup/Delivery Address, nhập tự do, lưu rồi mở lại vẫn còn |
+| COR-221 Dữ liệu theo City | Đạt một phần | Rate Cost Trucking FTL và Quotation Trucking dùng City. Chưa xem Tariff, Service Job, BC, Carrier Booking, Lead |
+| COR-250 Search Rate bind dữ liệu | Đạt (Sea LCL) | COST_2612_0016 vào Costing có SEA_FREIGHT - Seafreight, (BL), PER_UNIT, 100,000 VND, khớp rate |
+| COR-257 Khoá Calc Method dòng lấy từ Search Rate | Đạt | Dòng từ rate không sửa được Calc Method; dòng thêm tay vẫn chọn được |
 | COR-272 Costing hiện Mã + tên | Đạt, còn 1 cột | Charge Code, Origin, Destination, Unit hiện mã + tên. Cột Calc Method vẫn hiện mã PER_UNIT |
-| COR-309 Tariff Submit lỗi mandatory | Chưa đạt | Tạo mới (Customer Specific, 1 điều kiện Volume > 1, 1 dòng SEA_FREIGHT 50 USD/BL, nhóm khách Factory): bấm Submit không có thông báo, không tạo tariff. Save Draft lúc thiếu điều kiện báo "At least one condition required", nhưng Submit thì im lặng. Sửa tariff cũ AUTO_TRF_ACT01 rồi Submit thì qua được frontend, server trả CONDITION_IS_DUPLICATE |
-| COR-312 Tariff Standard không bắt buộc hàng hoá | Có vẻ đạt | Submit tariff Standard AUTO_TRF_ACT01 (chỉ có điều kiện POD, không có hàng hoá) không còn lỗi "expected array, received null"; bị chặn vì trùng điều kiện với AUTO_TRF_ACT02. Không tạo mới được Standard vì trinhlt không có lựa chọn này |
+| COR-258 Pricing nhận thêm dòng mới từ Costing | Đạt (test1) | Q-2612-0081: Send to Pricing, quay lại Costing thêm dòng OTHC 20 USD, Validate, Send to Pricing lại: Pricing Prepare có đủ 3 dòng (Seafreight, Inland trucking, OTHC) |
+| COR-259 Khoá Calc Method/Qty/Unit ở Pricing | Đạt (test1) | Dòng lấy từ Costing không sửa được Calc Method, Qty, Unit |
+| COR-301, COR-347 Selling rate bị đổi/làm tròn | Đạt (test1) | Nhập 3,200,000 giữ 3,200,000; 123,457 ra margin 23.457; 57.33 USD ra margin 14.66; Save rồi mở lại vẫn đúng |
+| COR-260 Quotation Builder | Giữ kết quả lần 3 (Đạt trên dữ liệu mới) | Tab Builder chỉ mở sau Send to Quoting, lần này chưa đi tới bước đó |
+| COR-295 Rate Truck báo "Port not Exist" | Đạt (test1) | Manage Cost > Trucking FTL: thêm dòng POL HCM, POD Đồng Nai (theo City), Save báo "Create/Update rate successful", tạo COST_2612_0019, không còn "Port not Exist" |
+| COR-252 Add calculation cost rồi màn trắng | Đạt (test1) | Thêm charge line Inland trucking, Per Unit, CONT, 1,500,000 VND vào COST_2612_0019, Save thành công (L02_2612_0026). Ra ngoài, mở lại FTL editor: màn hiển thị bình thường, charge line còn đủ. Cột Calculation Code để trống, không nhập được |
+| COR-290 Order Search Rate Truck FTL/LTL | Đạt (test1) | Order AUTCUSSGN-ORD_2612_0054, Costing > Search Rate Trucking: FTL VNSGN → VNSGN ra COST_2612_0002 có charge INLAND_TRUCKING 4,000,000 VND và LOLO 40,000 VND; LTL ra COST_2612_0003 có INLAND_TRUCKING và LOLO. Add to Buying Rate dòng LOLO LTL có Charge Code "LOLO - Lift on / off", 40,000 VND × 20.8 CBM. Không lưu Order. Markup chưa kiểm vì rate không cài markup |
+| COR-294 Phân bổ By KG / By CBM | Đạt (test1) | CSL_2612_0020: By KG dùng đúng Gross Weight của Job (SEA-2612-0044 8,860.4 KG = 61.78%, SEA-2612-0045 5,482.5 KG = 38.22%); By CBM dùng đúng Volume (35.7 CBM = 63.19%, 20.8 CBM = 36.81%), khớp tab Cargo Summary. Không bấm Save |
+| COR-296 Phí đã Allocate vẫn có nút Allocate | **Chưa đạt** | CSL_2612_0020 tab Commercial (AP), chế độ Edit: chọn phí SEAL (status ALLOCATED), nút Allocate vẫn bật; bấm vào mở màn Allocate Consol Charge với Save và Recalculate dùng được |
+| COR-309 Tariff Submit lỗi mandatory | **Chưa đạt** | Tạo mới tariff, bấm Submit không có thông báo, không tạo tariff. Save Draft lúc thiếu điều kiện báo "At least one condition required". Sửa AUTO_TRF_ACT01 rồi Submit thì server trả CONDITION_IS_DUPLICATE |
+| COR-312 Tariff Standard không bắt buộc hàng hoá | Có vẻ đạt | Submit tariff Standard không có hàng hoá không còn lỗi "expected array, received null"; bị chặn vì trùng điều kiện với AUTO_TRF_ACT02 |
 | COR-268 Currency trên Order | Đạt (từ 05/12) | Không đổi |
-| COR-258, 259, 260, 301, 347 (Quotation Pricing) | Chưa test | Bị chặn quyền lưu Quotation |
-| COR-252, 295 (Rate Cost Trucking) | Chưa test | trinhlt không có nút tạo giá |
-| COR-59, 286, 294, 296 (Consol), 289 (Service Job), 290 (Order Truck FTL/LTL) | Chưa test | Consol 403; các luồng còn lại cần user có quyền |
+| COR-59 Phí đã Billable ở Job vẫn Allocate/Unallocate | Chưa test | Cần một phí đã Mark Billable ở Job để thử, sẽ làm thay đổi dữ liệu. Ghi chú: phí ALLOCATED vẫn bật cả Allocate và Unallocated |
+| COR-286 Convert Consol Batch sang Consol | Chưa test | Cần tạo Consol Batch mới có gắn Order Truck/Customs/Warehouse rồi convert; dữ liệu cũ trong issue không đổi |
+| COR-289 Service Job bind Cargo từ BC | Chưa test | Service Job mới nhất (CUS-2612-0020, WHS-2612-0012) tạo tay, không có BC No. Cần tạo Service Job từ một BC mới |
 | COR-17, 146, 147, 161, 162, 299 (tính năng lớn) | Chưa test riêng | Receipt, VAT Invoice, Payment Proposal đã có luồng test riêng. COR-147 cần nhiều user khác vai |
 
-**Lỗi nhỏ thấy thêm:** ở Truck FTL Management, bấm Rate Version khi chưa chọn dòng thì mở màn "Air Rate Version" với Rate ID "undefined".
+**Lỗi nhỏ thấy thêm:**
+- Truck FTL Management: bấm Rate Version khi chưa chọn dòng thì mở màn "Air Rate Version" với Rate ID "undefined".
+- Allocate Consol Charge phí PSC (VAT 1%): sau Recalculate By CBM, cột Amend Amount ra -15.92 và -9.28 (tổng -25.20, đúng bằng tiền VAT). Team nên xem lại cách tính Amend khi phí có VAT.
+- Validate Costing báo dòng trùng ("Dòng 1: Trùng với dòng số 3") khi clone một dòng y hệt: đúng thiết kế, ghi lại để biết.
 
 ## Lần 3: test nốt các mục còn lại (08/12, 14:50–15:40)
 
