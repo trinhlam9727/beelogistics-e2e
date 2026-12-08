@@ -2,6 +2,25 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 3: test nốt các mục còn lại (08/12, 14:50–15:40)
+
+Test trên TEST bằng tài khoản **trinhlt** (trình duyệt dùng chung, không đổi user). Tạo Order mới **AUTCUSSGN-ORD_2612_0054** (khách AUTO_CUSTOMER_01, Sea LCL VNSGN → GBSOU, đã lưu nháp) để test vì tab Quotation Info chỉ mở sau khi Order đã lưu. Claude không cập nhật Jira.
+
+| Issue | Kết quả lần 3 | Bằng chứng |
+|---|---|---|
+| COR-262 Xoá dòng ở Costing và Pricing Prepare | Đạt | Mỗi dòng có nút Clone row và Delete row. Clone rồi xoá: Costing 1 → 2 → 1 dòng, Pricing Prepare 1 → 2 → 1 dòng |
+| COR-263 Search Rate (Sea) không có charge code, giá chưa markup | Đạt | Search Rate Sea LCL, Charge Type Freight ra rate COST_2612_0016; mở dòng thấy SEA_FREIGHT · Seafreight 100.000 VND. Thêm vào Costing có Charge Code SEA_FREIGHT. Pricing Prepare với margin 20% ra Selling Rate 120.000 (đã markup) |
+| COR-264 Calculation Code | Đạt (theo rate) | Dòng lấy từ rate có Calc Method Per Unit, Unit BL, khớp rate COR-263 ở trên. Issue không ghi giá trị đúng phải là gì, nên mới đối chiếu với rate gốc |
+| COR-285 Quy đổi W/M | Đạt | Cargo 10 kiện, 5.482 KG, 20.8 CBM. Đổi Unit dòng Costing sang W/M thì Qty tự ra 20.8 (đúng; lỗi cũ ra 20.800). Test ở Costing của Order, chưa test lại riêng ở màn Quotation |
+| COR-261 Pricing Prepare tên phí | Đạt với dữ liệu mới | Order mới: Charge Name = Seafreight. Order cũ VIEAIRVNHAN-ORD_2612_0035 (04/12) vẫn trống |
+| COR-260 Quotation Builder tên phí | Đạt với dữ liệu mới | Order mới: dòng SEA_FREIGHT có Charge Name Seafreight. Dữ liệu cũ Q-2612-0045 vẫn trống |
+| COR-256 Search Rate hiện tên | Chưa kết luận, nghiêng về chưa đạt | Popup Search Rate ở Costing: dòng phí hiện cả tên và mã (Seafreight · SEA_FREIGHT), nhưng Service, Shipping Type, Source, Origin, Destination vẫn là mã (SEA, LCL, CONTRACTED, VNSGN, GBSOU). Màn Rate & Cost > Sea FCL ra "No results found" cho VNSGN → GBSOU ngày 08/12 nên chưa so được. Cần xem ảnh trong issue để biết cột nào phải hiện tên (phiên Jira đã hết hạn) |
+| COR-282 Phí customs Export + Import | Chưa test | Cần chạy cả luồng BC → Shipment có customs Export và Import; chưa làm lần này |
+
+**Thay đổi đề xuất so với lần 2:** COR-260 và COR-261 không cần reopen nếu team chấp nhận dữ liệu cũ (tạo trước khi fix) vẫn trống tên phí. Nếu muốn dữ liệu cũ cũng đúng thì vẫn reopen. Danh sách nên reopen còn **COR-245, COR-185**.
+
+**Lưu ý thêm:** khi chọn Charge Type ở popup Search Rate cho Sea, mặc định là "Customs" chứ không phải "Freight"; phải đổi tay mới ra phí cước.
+
 ## Lần 2: test lại các mục đã fix (04/12, 18:40–19:30)
 
 Jira đọc lúc 18:35. Sau buổi chiều, thanhtld chuyển 11 issue (COR-261..266, 268, 273, 274, 281, 200) từ Selected sang [SIT] Test Done rồi Ready for UAT. Các chuyển trạng thái này không có comment nào. Test trên TEST bằng tài khoản test1, chỉ xem và nhập thử, không lưu dữ liệu. Claude không cập nhật Jira.
