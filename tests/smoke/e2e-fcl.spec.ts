@@ -85,7 +85,8 @@ test(`${S.id} Luồng FCL từ Inquiry đến Billable AR theo ${S.sample}`, { t
     await expect.soft(main.getByRole('button', { name: docs.Inquiry }), 'Quotation hiện link về Inquiry').toBeVisible();
     await expect.soft(main.getByText(`SEA FCL ${S.origin} → ${S.destination}`), 'Tuyến và dịch vụ').toBeVisible();
     const cargo = main.getByRole('table').filter({ hasText: 'Gross Weight' }).first();
-    const cargoValues = await cargo.getByRole('textbox').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+    // Lấy mọi ô input (ô số có thể là spinbutton chứ không phải textbox), bỏ dấu phân cách nghìn
+    const cargoValues = await cargo.locator('input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value.replace(/,/g, '')));
     expect.soft(cargoValues, `Cargo Quantity ${S.packages}`).toContain(String(S.packages));
     expect.soft(cargoValues, `Cargo Gross Weight ${S.grossWeightKg}`).toContain(String(S.grossWeightKg));
     const comboValues = await main.getByRole('combobox').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value ?? e.textContent ?? ''));
