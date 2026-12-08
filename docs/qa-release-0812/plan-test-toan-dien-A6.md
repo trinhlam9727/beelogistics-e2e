@@ -92,7 +92,7 @@ Tổng hợp từ tracker và kết quả các vai A1–A10 đến 12:40 08/12. 
 | 17 | Partner | Đã test có lỗi | A9 | Tạo khách, kiểm trùng đã chạy; lỗi 02/12 còn |
 | 18 | Approval Management | Đã test có lỗi | A9 | BUG-APR-01, BUG-APR-06 Cao (phí phát sinh không có task duyệt); TC_APR_025 chờ sale01 |
 | 19 | Document Management | Đang test | A10 | 43 case P1; đã chạy 8 đạt; BUG-DOC-01..09 (06, 07 Cao); chờ file thật và user thứ hai |
-| 20 | Phân quyền theo vai | Chưa test | A6 | Cần tài khoản Sales, Operation, Manager đúng quyền; thiếu mật khẩu operator02 |
+| 20 | Phân quyền theo vai | Ngoài phạm vi | A6 | Để sau release: TEST không có tài khoản theo vai, Trinh 08/12 14:18 "admin là đủ". Chạy bằng admin; case âm theo vai không test được |
 | 21 | Màn P2 và Dashboard | Đã test có lỗi | A6 | 11 màn mở được, 4 lỗi nhẹ. Dashboard 08/12: 3/5 thẻ đếm cả bản ghi đã đóng hoặc hủy (BUG-DSH-01..03) |
 | 22 | Màn P3 | Ngoài phạm vi | – | Để sau release; Tariff đã test thêm 07/12 (BUG-TRF-01..03) |
 
@@ -151,7 +151,7 @@ Bộ lọc mặc định của Dashboard là 01–08/12. Số trên thẻ đư�
 
 Ghi nhận thêm trên màn Quotation: cột NEGOTIATION 92 nhưng ô Awaiting Customer chỉ 4; Open Pipeline 1.747.166.675.821.145 VND là số không hợp lý (có thể do quotation cũ lưu tổng sai, xem BUG-SMOKE-03). Chi tiết lỗi: `docs/bugs/2026-12-08-A6-dashboard.md`.
 
-Còn lại của A6: phân quyền theo vai (cần tài khoản đúng quyền).
+Phân quyền theo vai để sau release (Trinh 08/12 14:18: không cấp tài khoản theo vai, admin là đủ). A6 không còn việc mở.
 
 ## Phụ lục: 118 mục menu thực tế (test1, 13:40 05/12)
 
