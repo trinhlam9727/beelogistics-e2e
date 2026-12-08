@@ -42,6 +42,12 @@ if errorlevel 1 (
   exit /b 1
 )
 
+where git >nul 2>nul
+if not errorlevel 1 (
+  git config core.hooksPath .githooks
+  echo Đã bật chặn đẩy thẳng lên main cho máy này.
+)
+
 echo [4/4] File cấu hình môi trường...
 if exist "config\.env.test" (
   echo config\.env.test đã có, giữ nguyên.

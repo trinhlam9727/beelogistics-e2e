@@ -67,3 +67,21 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - Người mới chỉ chạy được suite **Chỉ đọc**. Workbench tự tính từ bộ lọc, không dựa vào khai báo tay: chỉ đọc khi mọi file spec là `tests/tc.spec.ts` hoặc `tests/smoke/menu-all.spec.ts` và project là `chromium`. Suite hoặc plan có suite tạo/đổi dữ liệu bị từ chối kèm lý do. Cột "Dữ liệu trên TEST" trong danh sách suite cho biết từng suite thuộc loại nào.
 - Người mới chỉ sửa/xóa testcase trong `specs/modules/` và `specs/workbench/`; bộ testcase gốc trong `specs/` chỉ xem.
 - Cùng với khóa chạy và chặn Issue AR Invoice (PR 24), đây là phần U.5 của file 07.
+
+## U.4 Đồng bộ an toàn (08/12)
+
+- Tab **Đồng bộ** (`workbench/sync.ts`, `/api/qa/sync`):
+  - Cho biết nhánh đang dùng, máy chậm bao nhiêu thay đổi so với main, file testcase/suite/plan nào chưa đồng bộ, file code/cấu hình nào bị sửa (không được đồng bộ).
+  - **Đồng bộ lên**: chỉ lấy file trong `specs/`, `qa/`, `scenarios/`, `rules/`, `flows/`, `config/modules.json`, `config/labels.json`. Đang ở main thì tạo nhánh `wb/<tên>-<thời điểm>`, commit đúng các file đó, gộp bản mới của main (trùng file thì dừng, không ép), đẩy lên nhánh riêng và đưa link tạo Pull Request. Không bao giờ đẩy main.
+  - **Lấy bản mới nhất**: chỉ chạy khi máy không còn thay đổi chưa đồng bộ; về main và `git pull --ff-only`.
+- `.githooks/pre-push`: chặn `git push` lên main từ dòng lệnh. `cai-dat.bat` bật hook này (`git config core.hooksPath .githooks`) trên máy mới.
+
+### Bật bảo vệ nhánh main trên GitHub (Trinh làm một lần)
+
+1. Mở https://github.com/trinhlam9727/beelogistics-e2e/settings/branches.
+2. Bấm **Add branch ruleset** (hoặc **Add classic branch protection rule**), Branch name pattern: `main`.
+3. Bật **Require a pull request before merging**. Số người duyệt có thể để 0 nếu chỉ có một Lead.
+4. Bật **Require status checks to pass**, chọn check `typecheck`.
+5. Bật **Block force pushes**. Lưu.
+
+Sau bước này, mọi thay đổi vào main phải qua Pull Request, kể cả từ máy đã có bản cũ như sự cố đêm 08/12.

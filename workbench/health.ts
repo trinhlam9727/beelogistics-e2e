@@ -120,7 +120,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     items.push({ id: 'git', label: 'Git', status: 'warn', detail: 'Không đọc được git trong thư mục này', fix: 'Cài Git for Windows, hoặc mở Workbench từ thư mục đã clone repo' });
   } else {
     const dirty = (await git(['status', '--porcelain']))?.split('\n').filter(Boolean).length ?? 0;
-    items.push({ id: 'git', label: 'Git', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: `Nhánh ${branch}, ${dirty} file thay đổi chưa đồng bộ`, fix: branch === 'main' && dirty ? 'Đang sửa trực tiếp trên main: không tự push lên main, dùng nút Đồng bộ (sắp có) để đẩy lên nhánh riêng' : undefined });
+    items.push({ id: 'git', label: 'Git', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: `Nhánh ${branch}, ${dirty} file thay đổi chưa đồng bộ`, fix: branch === 'main' && dirty ? 'Đang sửa trực tiếp trên main: không tự push lên main, dùng tab Đồng bộ để đẩy lên nhánh riêng' : undefined });
   }
 
   // 8. Lượt chạy đang giữ thư mục

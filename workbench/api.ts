@@ -7,6 +7,7 @@ import {
 import { WORKBENCH_HTML } from './ui';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine } from './health';
+import { syncDown, syncStatus, syncUp } from './sync';
 import { getMode, noviceCanWrite, setMode, suiteImpact } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
 
@@ -93,6 +94,15 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       if (b?.mode !== 'nguoi-moi' && b?.mode !== 'nang-cao') return send(res, 400, { ok: false, error: 'Chế độ không hợp lệ' }), true;
       return send(res, 200, { ok: true, mode: setMode(b.mode) }), true;
     }
+  }
+  if (kind === 'sync') {
+    if (method === 'GET') return send(res, 200, await syncStatus(url.searchParams.get('fetch') !== '0')), true;
+    if (method === 'POST' && id === 'up') {
+      const b = await readBody(req);
+      const r = await syncUp(String(b?.message ?? ''), String(b?.who ?? ''));
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+    if (method === 'POST' && id === 'down') { const r = await syncDown(); return send(res, r.ok ? 200 : 400, r), true; }
   }
   if (kind === 'health' && method === 'GET') return send(res, 200, await checkMachine()), true;
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;

@@ -40,7 +40,7 @@ export const WORKBENCH_HTML = `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
+  <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button><button id="t-sync">Đồng bộ <span id="sync-dot"></span></button></nav>
   <span style="margin-left:auto" class="muted">Chế độ</span><select id="mode" style="width:auto"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select>
   <a href="/">← Test case (Excel)</a>
 </header>
@@ -176,6 +176,18 @@ export const WORKBENCH_HTML = `<!doctype html>
     <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
   </section>
 
+  <section id="v-sync" class="hide">
+    <div class="card">
+      <div class="row"><strong style="flex:1">Đồng bộ với GitHub</strong><button class="s" id="y-refresh">Kiểm tra lại</button></div>
+      <div id="y-status"></div>
+      <p class="muted">Đồng bộ lên chỉ đưa testcase, suite, plan (thư mục specs, qa, scenarios, rules, flows) lên một <b>nhánh riêng</b>, không bao giờ đẩy thẳng main. Sau đó bấm link tạo Pull Request để Lead QA xem và gộp.</p>
+      <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="Thêm 5 testcase Quotation tìm kiếm" />
+      <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
+      <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>
+      <div id="y-msgbox"></div>
+    </div>
+  </section>
+
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
@@ -194,13 +206,14 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
   if (name === 'health') runHealth();
+  if (name === 'sync') loadSync(true);
   if (name === 'tc' && !CAT) initTc();
   if (name === 'run') { pollRun(); loadResults(); }
 }
-$('t-health').onclick = () => tab('health'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
+$('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
 
 function filterText(f) {
   const p = [];
@@ -562,6 +575,37 @@ async function runHealth() {
   msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
 }
 $('h-run').onclick = runHealth;
+async function loadSync(fetchMain) {
+  const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));
+  const r = await api('GET', '/api/qa/sync' + (fetchMain ? '' : '?fetch=0'));
+  box.innerHTML = '';
+  if (!r.ok) { box.appendChild(el('div', r.error || 'Lỗi', 'msg err')); return; }
+  const lines = [];
+  lines.push('Nhánh đang dùng: ' + r.branch + (r.onMain ? ' (main)' : ''));
+  if (r.behindMain > 0) lines.push('Máy đang chậm ' + r.behindMain + ' thay đổi so với main trên GitHub' + (r.dataChanges.length ? ': bấm Đồng bộ lên, hệ thống tự gộp bản mới.' : ': bấm Lấy bản mới nhất.'));
+  else if (r.fetched) lines.push('Đã khớp bản mới nhất của main.');
+  else lines.push('Không kiểm tra được GitHub (mạng?).');
+  lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ: ' + r.dataChanges.join(', ') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
+  if (r.otherChanges.length) lines.push('Có ' + r.otherChanges.length + ' file khác (code, cấu hình) bị sửa trên máy, sẽ KHÔNG được đồng bộ: ' + r.otherChanges.slice(0, 8).join(', '));
+  box.appendChild(el('div', lines.join('\\n'), 'msg ' + (r.behindMain > 0 || r.otherChanges.length ? 'warn' : 'ok')));
+  $('sync-dot').textContent = r.dataChanges.length ? '•' : '';
+}
+$('y-refresh').onclick = () => loadSync(true);
+$('y-up').onclick = async () => {
+  if (!$('y-msg').value.trim()) return msg('y-msgbox', 'err', 'Ghi ngắn bạn đã thay đổi gì trước khi đồng bộ.');
+  msg('y-msgbox', 'warn', 'Đang đồng bộ…');
+  const r = await api('POST', '/api/qa/sync/up', { message: $('y-msg').value, who: $('y-who').value });
+  const box = $('y-msgbox'); box.innerHTML = '';
+  box.appendChild(el('div', ((r.log || []).join('\\n') + '\\n' + (r.ok ? 'Xong.' : (r.error || 'Lỗi'))).trim(), 'msg ' + (r.ok ? 'ok' : 'err')));
+  if (r.prUrl) { const a = el('a', 'Bấm vào đây để tạo Pull Request cho Lead QA duyệt'); a.href = r.prUrl; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(a); }
+  loadSync(false);
+};
+$('y-down').onclick = async () => {
+  msg('y-msgbox', 'warn', 'Đang lấy bản mới…');
+  const r = await api('POST', '/api/qa/sync/down');
+  msg('y-msgbox', r.ok ? 'ok' : 'err', ((r.log || []).join('\\n') + '\\n' + (r.ok ? '' : (r.error || 'Lỗi'))).trim());
+  loadSync(false);
+};
 async function loadMode() { const r = await api('GET', '/api/qa/mode'); $('mode').value = r.mode || 'nguoi-moi'; }
 $('mode').onchange = async () => {
   const m = $('mode').value;
