@@ -64,7 +64,7 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 
 - Ngày: 08/12/2026, trinhlt, phí #947 (SHP_2612_0040). Trinh xác nhận đây là vấn đề chính của luồng duyệt.
 - Bước: đăng nhập người duyệt > chuông > "Phí phát sinh cần duyệt 1779" > View details.
-- Thực tế: URL có ?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở tab Service Jobs ở đầu trang, kèm cảnh báo "You are not responsible for this Shipment ... view only". Phải tự cuộn xuống, bấm Commercial AR > Incidental charges mới thấy dòng phí và nút Approve/Reject. Duyệt xong vẫn hiện "Approval Mode" và hai nút.
+- Thực tế: URL có ?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở tab Service Jobs ở đầu trang, kèm cảnh báo "You are not responsible for this Shipment ... view only". Phải tự cuộn xuống, bấm Commercial AR > Incidental charges mới thấy dòng phí và nút Approve/Reject. Duyệt xong vẫn hiện "Approval Mode" và hai nút, nhưng bấm Approve/Reject lần nữa không có tác dụng (Trinh kiểm 08/12), nên không duyệt trùng được, chỉ gây rối mắt.
 - Mong đợi: link mở thẳng tab Commercial AR > Incidental charges, cuộn tới và tô sáng dòng phí #947, nút Approve/Reject sẵn sàng; không hiện cảnh báo view only cho người được giao duyệt; sau khi duyệt ẩn Approval Mode.
 - Vì sao High: đây là đường duy nhất để duyệt phí Incidental (xem BUG-APR-06), người duyệt mới dễ hiểu là không có quyền và bỏ qua.
 
