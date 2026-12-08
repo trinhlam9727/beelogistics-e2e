@@ -1,4 +1,4 @@
-# A10 Document – kết quả chạy (tạm dừng 05/12 17:25, chạy tiếp 06/12)
+# A10 Document – kết quả chạy (đợt 1: 05/12, đợt 2: 08/12 11:58–12:10)
 
 Môi trường: TEST https://oxenone-admin.alfinac.com/, user test1, trình duyệt app Claude trên máy Trinh. Bộ case: [chon-case-P1-A10.md](chon-case-P1-A10.md).
 
@@ -27,6 +27,20 @@ Môi trường: TEST https://oxenone-admin.alfinac.com/, user test1, trình duy�
 | DOC-WS-03 | Pass có lỗi | DOC_2612_0045 mở detail, preview PDF đúng. BUG-DOC-03 |
 | DOC-VH-01 | Pass | Version History hiện "Version 1 (ACTIVE), Uploaded By test1" |
 | DOC-VH-02 | Đang chạy | Audit Log có DOCUMENT_CREATED; còn kiểm tra download/lock |
+| DOC-CF-06 | Pass một nửa | 08/12: tắt AUTO_A10_DOCTYPE02 → "Disable document type config successful", trạng thái Disable. Phần "không chọn được khi upload" cần file. BUG-DOC-08 |
+| DOC-WS-02 | Pass | Lọc Reference ID CBN_2612_0004 → 1 dòng; Document ID DOC_2612_0040 → 1 dòng; SHP_2612_0042 → "No results found" |
+| DOC-DL-01 | Pass | Detail DOC_2612_0056 "Download Newest Version" → Audit DOWNLOAD_PREPARE, batch DLB_2612_0004 (file tải về: Trinh xác nhận trong thư mục Downloads) |
+| DOC-DL-02 | Fail | Chọn 2 file (DOC_2612_0055, 0056) bấm Download Document: không popup, không toast, Audit không có dòng tải. BUG-DOC-06 |
+| DOC-DL-03 | Pass | Không chọn dòng nào → Download, Lock, Unlock, Unlock Request, Transfer đều disabled |
+| DOC-LK-01 | Pass có lỗi | Chọn DOC_2612_0045, Lock → popup, Confirm → SUCCESS, lưới LOCKED, Audit DOCUMENT_LOCKED. Nút Lock trên dòng mở popup rỗng: BUG-DOC-05 |
+| DOC-LK-02 | Một phần | Chứng từ Locked: nút Upload Version trên dòng bị ẩn; nhưng trên Detail "Upload New Version Document" vẫn mở form (chặn khi Submit chưa kiểm được, cần file). Form Version: file và change log trống → "This field is required" |
+| DOC-LK-03 | Pass | Owner Unlock DOC_2612_0045 → SUCCESS, về UNLOCKED |
+| DOC-LK-04 | Pass (chứng từ tự sinh) | test1 Unlock DOC_2612_0046 (SOA, operator01) → FAILED, lý do SYSTEM_DOCUMENT_LOCKED. Non-owner với chứng từ upload tay: cần user 2 |
+| DOC-UR-01 | Pass một phần | Owner gửi Unlock Request chứng từ của mình → chặn "Document owner cannot create unlock request."; lý do bắt buộc (*). Chứng từ tự sinh → chặn "System generated document cannot be locked/unlocked." Non-owner gửi request cho chứng từ thường: cần chứng từ của user khác |
+| DOC-TR-02 | Chưa kết luận | Transfer chứng từ Locked: popup vẫn mở, chưa thử Confirm (dropdown New Owner trống, BUG-DOC-07) |
+| DOC-TR-01 | Blocked | New Owner không có lựa chọn nào (gõ "oper", "a" → No results found). BUG-DOC-07. New Owner và Reason bắt buộc: Pass |
+| DOC-TR (non-owner) | Pass | Chọn chứng từ của operator01: Transfer Ownership disabled |
+| DOC-VH-02 | Pass | Audit ghi DOCUMENT_LOCKED, DOCUMENT_DETAIL, PREVIEW_DOCUMENT, DOWNLOAD_PREPARE, VERSION_APPROVED |
 | Còn lại | Chưa chạy | Xem mục Việc còn lại |
 
 ## Bug (nháp, chưa vào log tổng)
@@ -36,16 +50,29 @@ Môi trường: TEST https://oxenone-admin.alfinac.com/, user test1, trình duy�
 | BUG-DOC-01 | Thấp | Create Document Type: Allowed File Types và Max File Size có dấu * nhưng để trống không báo lỗi tại ô, chỉ hiện toast chung "Request data is required" |
 | BUG-DOC-02 | Thấp | Create Document Type: lỗi bắt buộc ở tab Sharing & Access (Visibility Default) không đánh dấu trên tab, người dùng đứng ở tab General không biết vì sao không lưu được |
 | BUG-DOC-03 | Thấp | Document Detail tab Metadata & General: "Uploaded By" trống (Version History vẫn hiện test1) |
-| BUG-DOC-04 | Thấp | Document Type mới tạo: Updated By / Updated Date trống trên danh sách, bản ghi mới nằm cuối trang 2 thay vì đầu |
+| BUG-DOC-04 | Thấp | Document Type mới tạo: Updated By / Updated Date trống trên danh sách, bản ghi mới nằm cuối trang 2 thay vì đầu (sau khi sửa trạng thái thì có) |
+| BUG-DOC-05 | Trung bình | Workspace: nút Lock trên từng dòng mở popup "Lock Document" rỗng (No results found), không khóa được; phải tick dòng rồi bấm Lock trên thanh công cụ |
+| BUG-DOC-06 | Cao | Workspace: chọn ≥2 chứng từ bấm Download Document không có phản hồi (không ZIP, không thông báo, Audit không ghi). Tải từng file ở Detail thì được. Cần Trinh xem thư mục Downloads để chắc không có ZIP |
+| BUG-DOC-07 | Cao | Transfer Ownership: dropdown New Owner không có user nào, không chuyển được quyền sở hữu |
+| BUG-DOC-08 | Thấp | Document Type Config: công tắc Enable/Disable trên lưới đổi trạng thái ngay, không hỏi xác nhận (bấm nhầm là tắt loại tài liệu đang dùng) |
+| BUG-DOC-09 | Thấp | Popup Unlock Request và Transfer Ownership: cột Owner Name trống; popup Lock: cột Lock Status vẫn UNLOCKED sau khi SUCCESS |
+
+## Sự cố dữ liệu khi test
+
+- 08/12 12:05:24 mình bấm nhầm tắt loại tài liệu **AR RECEIPT** (AR) trong Document Type Config; đã bật lại lúc 12:05:56. Trong 32 giây đó upload Receipt có thể không chọn được loại AR RECEIPT.
+
+## Thông tin thêm 08/12
+
+- DOC SHIPMENT WAREHOUSE có luồng duyệt: DOC_2612_0056 được sale01 duyệt (VERSION_APPROVED 11:02 08/12). Người duyệt hiện là sale01.
+- DOC_2612_0053 (SHP_2612_0043) không có Document Type trên lưới: cần xem.
 
 ## Cần xác nhận
 
 - Chứng từ Locked do chính test1 sở hữu (vd DOC_2612_0040) vẫn hiện nút "Unlock Request"; chứng từ của operator01 (DOC_2612_0046) hiện nút "Unlock" cho test1. Cần biết test1 có vai Manager/Admin không trước khi ghi bug.
 
-## Việc còn lại (06/12)
+## Việc còn lại (sau 08/12 12:10)
 
-1. DOC-CF-05, DOC-CF-06.
-2. Cần Trinh gắn file thật (gom hỏi một lần): 1 PDF nhỏ, 1 DOCX, 1 XLSX, 1 file sai định dạng (.txt/.png), 1 file > 10MB, 1 file 0 byte, 11 file để thử giới hạn 10; gắn vào Shipment AUTO_ của A8. Phục vụ DOC-UL-01..10, DOC-WS-04, DOC-AP-01..04.
-3. Sau khi có chứng từ AUTO_: Download (DL-01..04, MaxFilesPerZip = 5 nên thử 6 file ra 2 Part), Lock/Unlock (LK-01..03), Transfer (TR-01..04), Audit (VH-02).
-4. Cần user thứ hai (operator01) cho LK-04, UR-01..04, TR, WS-05: hỏi Trinh tài khoản.
-5. Approval: tạo Document Type có Require Approval + Approval Matrix, upload, gửi Trinh mã chứng từ để duyệt.
+1. Cần Trinh gắn file thật (đã hỏi 08/12): PDF, DOCX, XLSX, file sai định dạng, file > 10MB, 11 file PDF. Phục vụ DOC-UL-01..10, DOC-WS-04, DOC-CF-06 phần 2, DOC-LK-02 phần chặn, DOC-AP-01..04.
+2. Cần user thứ hai (operator01 hoặc sale01) cho LK-04 non-owner, UR-01..04, WS-05. sale01 đang là người duyệt loại DOC SHIPMENT WAREHOUSE (Pending Approval).
+3. Transfer Ownership bị chặn bởi BUG-DOC-07.
+4. DOC-CF-05 (Global Settings validation) chưa chạy.
