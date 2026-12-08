@@ -70,27 +70,7 @@ Audit chỉ có ""CREATE_RECEIPT - Lưu nháp phiếu thu RCP-2612-0011"" (13:54
 *Ghi chú:* TC_RECEIPT_082. 08/12 13:54 Trinh đổi rule: bỏ yêu cầu khóa ô / lý do / ±2% (TC_068, 080, 081 nay Pass), chỉ còn lỗi audit. Phụ: Save ở màn Edit không báo đã lưu, vẫn ở trang Edit.
 
 Mã tham chiếu: BUG-RCV-06 (log-bug-FMS-release-0812.xlsx)",Low,,Bug Receipt 08-12,BugReceipt,BUG-RCV-06,P3
-5,Bug,"[Receipt] Issue & Post phiếu thu USD trả HĐ VND + USD có tạm ứng: form treo, mất phiên, sau đó màn kế toán lỗi 400","*Màn hình:* Receipt – Create receipt / Receipt Search
-*Mức độ (log):* Cao | *Trạng thái log:* Mới
-*Testcase:* (phát hiện khi Issue & Post phiếu USD trả HĐ VND + USD, 07/12 ~21:30)
-
-*Bước tái hiện:*
-1. test1, Create Receipt, Payer DANASGN, Bank bankvanhai, Currency USD (26.230).
-2. AUTO_RCP12 3.420,58 USD link INV-2612-0003; AUTO_RCP13 400 USD link INV-2611-0010 (771 VND).
-3. Issue & Post (GL) → ""Post & keep advance"".
-
-*Kỳ vọng:*
-Phiếu được Post, 10.491.229 VND thành tạm ứng; danh sách phiếu thu hiển thị bình thường.
-
-*Thực tế:*
-Form treo (nút mờ, không chuyển trang). Console: receipt-create bị chặn CORS, ERR_FAILED, kèm 401; phiên mất (403 ""Your account has not been configured""). Sau khi đăng nhập lại: receipt-search, outstanding-entry-search, soa-search đều trả 400 → Receipt Search ""No results found"", chọn Payer không ra hóa đơn.
-
-*Dữ liệu test:* DANASGN, INV-2612-0003, INV-2611-0010, AUTO_RCP12/13
-*Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
-*Ghi chú:* Chặn toàn bộ phần chạy lại còn lại (TC_003, 034, 035, 036, 049, 051, 073...). Cần dev xem log API 21:30. | Server chạy lại ~23:29; 23:44 lưu nháp phiếu USD trả 2 HĐ (RCP-2612-0007) không còn treo. Chưa thử lại Post. | 08/12: chưa tái hiện lại bước Post (không Post phiếu USD 2 HĐ để giữ TEST ổn định); cần dev kiểm log API 07/12 ~21:30. | 08/12: theo rule mới, kịch bản 1 phiếu USD trả cả HĐ VND không còn hợp lệ (phải bị chặn), nhưng lỗi treo form/mất phiên khi Post vẫn cần dev kiểm.
-
-Mã tham chiếu: BUG-RCV-05 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-05,P1
-6,Bug,[Receipt] SOA không cập nhật số đã thu / còn nợ sau khi Post phiếu thu,"*Màn hình:* SOA, Phiếu thu
+5,Bug,[Receipt] SOA không cập nhật số đã thu / còn nợ sau khi Post phiếu thu,"*Màn hình:* SOA, Phiếu thu
 *Mức độ (log):* Trung bình | *Trạng thái log:* Còn lỗi
 *Testcase:* TC_RECEIPT_076
 
@@ -111,7 +91,7 @@ Header ""In Payment / Partial Paid"" nhưng dòng INV-2612-0002 Paid/Offset 0, C
 08/12 (TC_RECEIPT_042): sau RCP-2612-0009 INV-2612-0002 Paid, SOA-2612-0001 chuyển CLOSED/PAID nhưng totals vẫn paid 0, outstanding 2.035.773, tab Payments trống.
 
 Mã tham chiếu: BUG-FIN-10 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-FIN-10,P2
-7,Bug,"[Receipt] Create Receipt: đổi Currency sau khi đã nhập chứng từ giữ nguyên con số, đổi đơn vị không cảnh báo (300.000 VND → 300.000 USD)","*Màn hình:* Receipt – Create receipt
+6,Bug,"[Receipt] Create Receipt: đổi Currency sau khi đã nhập chứng từ giữ nguyên con số, đổi đơn vị không cảnh báo (300.000 VND → 300.000 USD)","*Màn hình:* Receipt – Create receipt
 *Mức độ (log):* Trung bình | *Trạng thái log:* Mới
 *Testcase:* TC_RECEIPT_074
 
@@ -131,7 +111,7 @@ VND → USD: 800.000 VND thành 800.000 USD (≈ 21 tỷ VND), Statement total �
 *Ghi chú:* 07/12 19:00: chiều VND → USD: 300.000 VND thành 300.000 USD (≈7,869 tỷ VND), không cảnh báo (TC_RECEIPT_074).
 
 Mã tham chiếu: BUG-RCV-03 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-RCV-03,P2
-8,Bug,"[Receipt] Phiếu có Refund chờ duyệt: nút Apply Advance/Refund vẫn bật, cột Refunded cộng refund chưa duyệt, audit không ghi refund","*Màn hình:* Receipt Search / Receipt detail
+7,Bug,"[Receipt] Phiếu có Refund chờ duyệt: nút Apply Advance/Refund vẫn bật, cột Refunded cộng refund chưa duyệt, audit không ghi refund","*Màn hình:* Receipt Search / Receipt detail
 *Mức độ (log):* Trung bình | *Trạng thái log:* Mới
 *Testcase:* TC_RECEIPT_035
 
@@ -151,7 +131,7 @@ Apply Advance/Refund vẫn bật; Refunded = 1.000.000 dù Pending; audit không
 *Ghi chú:* TC_RECEIPT_035. Cần BA xác nhận Reverse có được khi refund chờ duyệt.
 
 Mã tham chiếu: BUG-RCV-07 (log-bug-FMS-release-0812.xlsx)",Medium,,Bug Receipt 08-12,BugReceipt,BUG-RCV-07,P2
-9,Bug,"[Receipt] Phiếu thu: chọn được SOA đang Draft (không chặn khi chọn, chỉ báo lỗi lúc Post)","*Màn hình:* Phiếu thu
+8,Bug,"[Receipt] Phiếu thu: chọn được SOA đang Draft (không chặn khi chọn, chỉ báo lỗi lúc Post)","*Màn hình:* Phiếu thu
 *Mức độ (log):* Thấp | *Trạng thái log:* Còn lỗi
 *Testcase:* TC_RECEIPT_077
 
@@ -171,7 +151,7 @@ SOA Draft có trong danh sách, chọn được, form tải 2 HĐ (INV-2610-0005
 *Ghi chú:* 07/12 23:42 (TC_RECEIPT_077): SOA-2611-0007 Draft của ND GROUP vẫn có trong dropdown và chọn được.
 
 Mã tham chiếu: BUG-FIN-11 (log-bug-FMS-release-0812.xlsx)",Low,,Bug Receipt 08-12,BugReceipt,BUG-FIN-11,P3
-10,Bug,"[Receipt] Receipt Search: lọc cột Bank Account theo ""Cash"" không ra phiếu nào","*Màn hình:* Receipt Search
+9,Bug,"[Receipt] Receipt Search: lọc cột Bank Account theo ""Cash"" không ra phiếu nào","*Màn hình:* Receipt Search
 *Mức độ (log):* Thấp | *Trạng thái log:* Mới
 *Testcase:* TC_RECEIPT_022
 
