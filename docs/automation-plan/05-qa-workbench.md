@@ -45,6 +45,8 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - Tab **Chạy & kết quả**: log trực tiếp, nút Dừng (trên Windows dừng cả cây tiến trình), danh sách các lần chạy đọc từ `results/*/results.json`, bấm một dòng để xem từng test (lọc Fail/Flaky/Skip, xem lỗi, BugID). Dashboard tổng vẫn ở `/dashboard`.
 - Suite chạy testcase Excel riêng: điền ô "File testcase Excel" (biến `TC_FILE`) và để `tests/tc.spec.ts` trong danh sách spec.
 - Workbench không tự bật `ALLOW_IRREVERSIBLE`. Bước không đảo ngược (Issue, Post, Cancel…) chỉ chạy khi máy đã đặt biến này; khi đó log có dòng cảnh báo.
+- Khóa chạy (08/12, U.5): mỗi thư mục repo chỉ một lượt Playwright tại một thời điểm, kể cả lượt chạy từ dòng lệnh. Lượt đến sau dừng ngay với lời nhắn ai đang chạy (file `.runner/run.lock`, `runner/run-lock.ts`). Khóa của tiến trình đã tắt tự được lấy lại.
+- Bước Issue AR Invoice (`billing.issueArInvoice`) bị bỏ qua khi máy không đặt `ALLOW_IRREVERSIBLE=1`; các bước sau của luồng FCL_BILLING (SOA, Receipt, VAT) cũng không chạy (K12).
 - Lịch sử lượt chạy từ Workbench lưu ở `.runner/workbench-runs.json` (không commit).
 
 ## Các phần tiếp
