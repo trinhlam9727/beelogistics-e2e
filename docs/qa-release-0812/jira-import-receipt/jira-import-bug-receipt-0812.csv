@@ -49,26 +49,27 @@ Phiếu và HĐ cùng loại tiền thì cấn trừ theo nguyên tệ: trả đ
 Rule Receipt (chị Trinh 08/12): 1 phiếu thu chỉ 1 loại tiền, chỉ cấn trừ hóa đơn cùng loại tiền; khách trả khác loại tiền thì nhân viên tự quy đổi, hệ thống không quy đổi chéo.
 
 Mã tham chiếu: BUG-RCV-01 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-01,P1
-4,Bug,"[Receipt] Value date rate: quy tắc sửa tỷ giá đã chốt chưa được làm (không khóa, không lý do, không chặn ±2%, không audit)","*Màn hình:* Receipt – Create receipt
-*Mức độ (log):* Cao | *Trạng thái log:* Mới
-*Testcase:* TC_RECEIPT_068, 080, 081, 082
+4,Bug,[Receipt] Receipt: audit log không ghi tỷ giá cũ/mới khi sửa Value date rate,"*Màn hình:* Receipt – Create receipt
+*Mức độ (log):* Thấp | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_082
 
 *Bước tái hiện:*
-1. test1 Create Receipt, DANASGN, Currency USD (rate tự 26.230).
-2. Sửa Value date rate 26.755, rồi 25.705, rồi 26.300.
-3. Save draft, mở Audit log.
+1. test1 → Billing > Receipts > Create Receipt; Payer DANASGN; Bank bankvanhai; Currency USD (tỷ giá tự điền 26.200).
+2. Sửa Value date rate = 26.755, chứng từ AUTO_RCV068 10 USD, Save draft (RCP-2612-0011).
+3. Edit phiếu nháp, sửa rate = 26.100, Save.
+4. Mở tab Audit log.
 
 *Kỳ vọng:*
-Ô mặc định khóa; chỉ Accountant sửa ở Draft, bắt nhập lý do; chặn lệch quá ±2% so với Selling; audit ghi người sửa, giờ, tỷ giá cũ/mới, lý do (chị Trinh chốt 07/12 23:28).
+Audit ghi người sửa, thời gian, tỷ giá lúc tạo và tỷ giá cũ → mới mỗi lần sửa (rule Trinh 08/12 13:54: tỷ giá sửa tự do, không cần lý do, không chặn ±2%).
 
 *Thực tế:*
-Ô sửa tự do; 26.755 và 25.705 đều nhận; không có ô lý do; RCP-2612-0005 lưu nháp với 26.300; audit chỉ CREATE_RECEIPT.
+Audit chỉ có ""CREATE_RECEIPT - Lưu nháp phiếu thu RCP-2612-0011"" (13:54) và ""UPDATE_RECEIPT - Cập nhật phiếu thu nháp RCP-2612-0011"" (13:56): có người và giờ, không có giá trị tỷ giá (26.755 → 26.100). Tỷ giá lưu đúng (exchange_rate 26100, chi tiết ""USD @26,100"").
 
-*Dữ liệu test:* DANASGN, RCP-2612-0005 (AUTO_RCP21)
+*Dữ liệu test:* DANASGN, RCP-2612-0011 (AUTO_RCV068, nháp, không link HĐ)
 *Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
-*Ghi chú:* TC_RECEIPT_068, 080, 081, 082. Q-RCV-02 đã chốt.
+*Ghi chú:* TC_RECEIPT_082. 08/12 13:54 Trinh đổi rule: bỏ yêu cầu khóa ô / lý do / ±2% (TC_068, 080, 081 nay Pass), chỉ còn lỗi audit. Phụ: Save ở màn Edit không báo đã lưu, vẫn ở trang Edit.
 
-Mã tham chiếu: BUG-RCV-06 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-06,P1
+Mã tham chiếu: BUG-RCV-06 (log-bug-FMS-release-0812.xlsx)",Low,,Bug Receipt 08-12,BugReceipt,BUG-RCV-06,P3
 5,Bug,"[Receipt] Issue & Post phiếu thu USD trả HĐ VND + USD có tạm ứng: form treo, mất phiên, sau đó màn kế toán lỗi 400","*Màn hình:* Receipt – Create receipt / Receipt Search
 *Mức độ (log):* Cao | *Trạng thái log:* Mới
 *Testcase:* (phát hiện khi Issue & Post phiếu USD trả HĐ VND + USD, 07/12 ~21:30)
