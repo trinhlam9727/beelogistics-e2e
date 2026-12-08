@@ -48,13 +48,17 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Mong đợi: một quy tắc duy nhất, thông báo đúng quy tắc.
 - Ghi chú: sau khi thêm Condition POL = VNSGN, Submit tạo task "Tao tariff" Pending b46e0240-6893-42b8-8d82-f3bff40280c1, nhưng không duyệt được vì BUG-APR-01 → Tariff kẹt Pending.
 
-### BUG-APR-06 (High): Phí Incidental chờ duyệt nhưng không có task duyệt
+### BUG-APR-06 (Medium): Phí Incidental chờ duyệt không có trong Approval Management, link duyệt mở sai tab
 
-- Ngày: 08/12/2026, test1, TC_APR_024.
-- Bước: Billing > Accounts > Revenue (AR) > tìm SHP_2612_0040 > Add Incidental / Collect on behalf > Job AIR-2612-0008, Origin Incidental Cost, HANDLING, mô tả "AUTO_A9_APR024 phi phat sinh", Debtor SAINEWSGN, 1 x 100.000 VND, thuế 8%, lý do "AUTO_A9 TC_APR_024" > Save.
-- Thực tế: thông báo "Incidental charge created and sent for approval". Dòng phí ở trạng thái Pending approval, menu chỉ còn View detail và Clone (Edit/Delete khoá). Approval Management không có task mới; task "Cap nhat thong tin Job Charges" mới nhất là ngày 02/11. Form ghi sẵn "Approved by: trinhlt".
-- Mong đợi: có task duyệt Pending trong Approval Management (hoặc nơi duyệt rõ ràng) để người duyệt Approve/Reject. Incidental nằm trong phạm vi duyệt của release 08/12.
-- Cần Trinh kiểm tra: tài khoản trinhlt có nhận được yêu cầu duyệt ở chỗ khác không.
+- Ngày: 08/12/2026, TC_APR_024. Người tạo test1, người duyệt trinhlt.
+- Bước: Billing > Accounts > Revenue (AR) > SHP_2612_0040 > Add Incidental / Collect on behalf > Job AIR-2612-0008, Incidental Cost, HANDLING, "AUTO_A9_APR024 phi phat sinh", Debtor SAINEWSGN, 1 x 100.000 VND, thuế 8% > Save.
+- Thực tế:
+  1. Thông báo "Incidental charge created and sent for approval", phí #947 Pending approval, test1 chỉ còn View detail và Clone.
+  2. Approval Management (cả test1 lẫn trinhlt) không có task cho phí này.
+  3. trinhlt nhận thông báo ở chuông: "Phí phát sinh cần duyệt 1779 ... HANDLING #947 (Shipment SHP_2612_0040)". View details mở /shipment-management/shipments/detail/SHP_2612_0040?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở ở tab Service Jobs, kèm cảnh báo "You are not responsible for this Shipment ... view only".
+  4. Phải tự cuộn xuống, bấm Commercial AR, rồi tab Incidental charges mới thấy "Approval Mode: You can only approve or reject the incidental charge #947" với nút Approve/Reject.
+- Mong đợi: yêu cầu duyệt có trong Approval Management cùng các loại khác; link thông báo mở thẳng tab Incidental với dòng phí cần duyệt; không hiện cảnh báo view only cho người duyệt.
+- Ghi chú UX: form tạo ghi sẵn "Approved by: trinhlt" trước khi duyệt; người gửi không rút lại được yêu cầu.
 
 ### BUG-QUO-01 (High): Suggest Rate thêm dòng cost thiếu Charge Code, Unit, sai số lượng
 
