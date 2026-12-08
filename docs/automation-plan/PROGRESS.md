@@ -23,7 +23,11 @@
 ### GĐ0 – Giữ cổng release
 - [x] Khôi phục guard `if (!process.env.SKIP_BILLABLE)` trong `tests/smoke/e2e-fcl.spec.ts` và `tests/smoke/e2e-lcl.spec.ts` vẫn giữ cấu trúc bảng `FCL_SAMPLES` / `LCL_SAMPLES`.
 - [x] Chuẩn hóa `config/.env.example` đồng bộ với `utils/env.ts`.
-- [ ] *(Live TEST)* Chạy `0.1` (`E2E-FCL-01`), `0.2` (`E2E-LCL-01`), đối chiếu `log-bug-FMS-release-0812.xlsx`.
+- [x] *(Live TEST, 08/12 11:16, lượt `wb-plan-gd0-rel-0812-20261208-101646`, build release-0812)* Chạy `0.1` (`E2E-FCL-01`), `0.2` (`E2E-LCL-01`), đối chiếu `log-bug-FMS-release-0812.xlsx`. Kết quả: setup Pass, FCL Fail, LCL Fail.
+  - Bước 4 Costing của cả FCL và LCL: lưới Buying Rate tự vẽ lại và xóa giá trị vừa nhập (Destination, Calc Method dòng phí thứ 3) → **BUG-QUO-05** (Cao, lỗi app, chặn luồng E2E từ bước 4). Bằng chứng Q-2612-0079.
+  - Bước 3 FCL "Cargo Quantity 368": **lỗi script**. Quotation có đủ Quantity 368, Gross Weight 4500 (Trinh kiểm 11:43); test chỉ đọc ô role textbox nên không thấy ô số. Đã sửa đọc mọi ô input.
+  - Lượt 10:06 trước đó chết ở `waitForLoadState('networkidle')` bước Costing: lỗi script, sửa ở PR 23.
+  - Dữ liệu AUTO_SMOKE để lại: INQ-2612-0053/0054/0058, Q-2612-0074/0075/0079 (nháp).
 
 ### GĐ1 – Nền động
 - [x] **1.1** Cấu hình đa vai trò (`ops`, `sales`, `pricing`, `test1`, `manager`) trong `fixtures/index.ts`, ép giao diện English.
