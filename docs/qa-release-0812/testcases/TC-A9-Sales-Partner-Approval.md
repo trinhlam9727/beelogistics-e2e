@@ -44,8 +44,8 @@ Phạm vi: Approval Management (`/task-management`) gồm yêu cầu Tariff, Com
 | TC_APR_020 | Workflow | Tạo Tariff sinh yêu cầu duyệt | Tạo Tariff mới (AUTO_A9), Submit for Approval | Có dòng "Tao tariff" Pending trong Approval Management | P1 | Pass (AUTO_A9_TRF01 → task b46e0240-6893-42b8-8d82-f3bff40280c1 "Tao tariff" Pending; nhưng không duyệt được do BUG-APR-01) |
 | TC_APR_021 | Workflow | Duyệt yêu cầu Tariff từ Task Detail | View Detail yêu cầu Tariff Pending, Approve | Tariff Approved/Published, task Approved | P1 | Fail (BUG-APR-01: không có nút) |
 | TC_APR_022 | UI | Task Detail hiển thị nội dung đọc được | View Detail từng loại | Form có thông tin nghiệp vụ, không JSON | P1 | Fail (BUG-APR-02, 03) |
-| TC_APR_023 | Workflow | Tạo/cập nhật Commission sinh yêu cầu duyệt | Tạo Commission AUTO_A9 | Có dòng "Tao Commission" (Pending hoặc AUTO_APPROVED theo cấu hình) | P2 | Chưa chạy mới (dữ liệu sẵn có: Tao/Cap nhat Commission đều AUTO_APPROVED) |
-| TC_APR_024 | Workflow | Sửa Job Charges sinh yêu cầu duyệt | Sửa phí Incidental trên Job | Có dòng "Cap nhat thong tin Job Charges" Pending | P1 | Chưa chạy mới (đã có task Job Charges Pending 08967bd6…, không mở được chi tiết, xem BUG-APR-03) |
+| TC_APR_023 | Workflow | Tạo/cập nhật Commission sinh yêu cầu duyệt | Tạo Commission AUTO_A9 | Có dòng "Tao Commission" (Pending hoặc AUTO_APPROVED theo cấu hình) | P2 | Pass kèm lỗi (BUG-COM-01, BUG-COM-02) — 08/12: tạo AUTO_A9_COM01 (Inactive) → task f8e30b3a… "Tao Commission" AUTO_APPROVED. Lần Create bị lỗi ngày trước đó vẫn sinh task e0276ada… |
+| TC_APR_024 | Workflow | Sửa Job Charges sinh yêu cầu duyệt | Thêm/sửa phí Incidental trên Job | Có dòng "Cap nhat thong tin Job Charges" Pending | P1 | Fail (BUG-APR-06), 08/12: thêm phí Incidental HANDLING 100.000 VND + 8% (AUTO_A9_APR024) cho SHP_2612_0040 / AIR-2612-0008 ở Revenue (AR) → báo "Incidental charge created and sent for approval", dòng phí Pending approval, Edit/Delete bị khoá; Approval Management không có task mới (task Job Charges mới nhất là 02/11). Task cũ 08967bd6 giờ hiện JSON (không còn thông báo Shipment) |
 | TC_APR_025 | Permission | Người không có quyền không duyệt được | sale01 mở Approval Management | Không thấy nút duyệt hoặc 403 | P2 | Chưa chạy (cần đăng nhập sale01) |
 
 ## 2b. Khảo sát màn Approval Management thật (test1, 05/12 16:10)
@@ -71,6 +71,9 @@ Ghi chú Quotation: Minimum Margin trên TEST = 15%. Profit tính trên giá bá
 | BUG-APR-04 | Low | Phân trang ghi "Showing 0 to 0 of 0 results" khi lưới có 10/24 dòng; Request Date hiện chuỗi ISO thô 2026-11-30T17:00:00.000+00:00 (lệch ngày so với giờ VN) | Màn Approval Management |
 | BUG-QUO-04 | Low | Popup Record customer response giữ lại giá trị lần trước (Request Adjustment, Reason Code, Note) khi mở lại → dễ ghi nhầm phản hồi | Q-2612-0062 v2 |
 | BUG-APR-05 | Low | Create Tariff (Standard) báo lỗi không nhất quán: lần 1 "at least one condition or commodity is required", thêm Commodity rồi lại báo "At least one condition required" | AUTO_A9_TRF01 |
-| BUG-QUO-05 | Low | Sau Send to Pricing, tab Pricing Prepare hiện Total Buying Cost 0 và không có dòng Selling; phải tải lại trang mới thấy dòng kế thừa | Q-2612-0066 |
-| BUG-QUO-06 | Low | Sau Edit Pricing, bấm Calculate báo "Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trang" dù chỉ một người sửa | Q-2612-0066 |
+| BUG-APR-06 | High | Phí Incidental "sent for approval" ở trạng thái Pending approval nhưng không sinh task trong Approval Management, không có nơi nào để duyệt; phí bị khoá Edit/Delete | SHP_2612_0040 / AIR-2612-0008, phí HANDLING "AUTO_A9_APR024 phi phat sinh" (08/12) |
+| BUG-QUO-08 | Low | Sau Send to Pricing, tab Pricing Prepare hiện Total Buying Cost 0 và không có dòng Selling; phải tải lại trang mới thấy dòng kế thừa | Q-2612-0066 |
+| BUG-QUO-09 | Low | Sau Edit Pricing, bấm Calculate báo "Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trang" dù chỉ một người sửa | Q-2612-0066 |
+| BUG-COM-01 | Medium | Create Commission báo lỗi "Valid From and Valid To have passed" (không tạo Commission) nhưng vẫn sinh task duyệt "Tao Commission" AUTO_APPROVED với dữ liệu lần lỗi | Task e0276ada-23b8-4121-8914-d03a3b49ebe0 |
+| BUG-COM-02 | Low | Create Commission: ngày mặc định Valid From/To = hôm nay bị báo "have passed"; Partner Role, Partner ID, Payment Frequency bắt buộc nhưng không có dấu * | AUTO_A9_COM01 |
 
