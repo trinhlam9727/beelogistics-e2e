@@ -48,7 +48,7 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Mong đợi: một quy tắc duy nhất, thông báo đúng quy tắc.
 - Ghi chú: sau khi thêm Condition POL = VNSGN, Submit tạo task "Tao tariff" Pending b46e0240-6893-42b8-8d82-f3bff40280c1, nhưng không duyệt được vì BUG-APR-01 → Tariff kẹt Pending.
 
-### BUG-APR-06 (Medium): Phí Incidental chờ duyệt không có trong Approval Management, link duyệt mở sai tab
+### BUG-APR-06 (Medium): Phí Incidental chờ duyệt không có trong Approval Management
 
 - Ngày: 08/12/2026, TC_APR_024. Người tạo test1, người duyệt trinhlt.
 - Bước: Billing > Accounts > Revenue (AR) > SHP_2612_0040 > Add Incidental / Collect on behalf > Job AIR-2612-0008, Incidental Cost, HANDLING, "AUTO_A9_APR024 phi phat sinh", Debtor SAINEWSGN, 1 x 100.000 VND, thuế 8% > Save.
@@ -59,6 +59,14 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
   4. Phải tự cuộn xuống, bấm Commercial AR, rồi tab Incidental charges mới thấy "Approval Mode: You can only approve or reject the incidental charge #947" với nút Approve/Reject.
 - Mong đợi: yêu cầu duyệt có trong Approval Management cùng các loại khác; link thông báo mở thẳng tab Incidental với dòng phí cần duyệt; không hiện cảnh báo view only cho người duyệt.
 - Ghi chú UX: form tạo ghi sẵn "Approved by: trinhlt" trước khi duyệt; người gửi không rút lại được yêu cầu.
+
+### BUG-APR-07 (High): Link thông báo duyệt phí mở sai chỗ, người duyệt bị báo "view only"
+
+- Ngày: 08/12/2026, trinhlt, phí #947 (SHP_2612_0040). Trinh xác nhận đây là vấn đề chính của luồng duyệt.
+- Bước: đăng nhập người duyệt > chuông > "Phí phát sinh cần duyệt 1779" > View details.
+- Thực tế: URL có ?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở tab Service Jobs ở đầu trang, kèm cảnh báo "You are not responsible for this Shipment ... view only". Phải tự cuộn xuống, bấm Commercial AR > Incidental charges mới thấy dòng phí và nút Approve/Reject. Duyệt xong vẫn hiện "Approval Mode" và hai nút.
+- Mong đợi: link mở thẳng tab Commercial AR > Incidental charges, cuộn tới và tô sáng dòng phí #947, nút Approve/Reject sẵn sàng; không hiện cảnh báo view only cho người được giao duyệt; sau khi duyệt ẩn Approval Mode.
+- Vì sao High: đây là đường duy nhất để duyệt phí Incidental (xem BUG-APR-06), người duyệt mới dễ hiểu là không có quyền và bỏ qua.
 
 ### BUG-QUO-01 (High): Suggest Rate thêm dòng cost thiếu Charge Code, Unit, sai số lượng
 
