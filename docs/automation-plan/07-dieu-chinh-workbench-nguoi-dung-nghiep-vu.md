@@ -231,7 +231,7 @@ Ngày công là ước lượng theo cách tính của kế hoạch gốc. Thự
 | --- | --- | --- | --- | --- | --- | --- |
 | U.1 | Khai báo module | `config/modules.json`, gợi ý màn theo menu, kiểm tra hợp lệ | `config/`, `tools/lint-qa.ts` | Lint báo lỗi khi màn không có trong catalog hoặc một màn thuộc hai submodule | Q6 | 0,5 |
 | U.2 | Chuyển dữ liệu | Làm theo mục 8 | `specs/`, CI | Số TC tự động trước và sau bằng nhau (63); `playwright --list` thấy đủ | U.1 | 0,5 |
-| U.3 | Cài đặt một chạm | `cai-dat.bat`, `mo-workbench.bat`, trang Kiểm tra máy | `scripts/`, `workbench/` | Máy Windows sạch cài và mở được Workbench không cần gõ lệnh | Không | 1 |
+| U.3 | Cài đặt một chạm | `cai-dat.bat`, `mo-workbench.bat`, trang Kiểm tra máy | `scripts/`, `workbench/` | Máy Windows sạch cài và mở được Workbench không cần gõ lệnh | Không | 1 (xong code 08/12) |
 | U.4 | Đồng bộ an toàn | Nút Đồng bộ, cảnh báo máy chậm so với main, hướng dẫn bật bảo vệ nhánh | `workbench/`, GitHub | Không còn cách nào đẩy thẳng main từ Workbench; thử lại tình huống đêm 08/12 thì bị chặn | Không | 1 |
 | U.5 | Chế độ người mới | Khóa suite không chỉ đọc, khóa file gốc, chặn Issue AR Invoice | `workbench/`, `actions/billing` | Người mới bấm chạy SUITE-E2E-DYNAMIC thì bị từ chối kèm lý do | Không | 0,75 |
 | U.6 | Form testcase theo module | Chọn Module › Submodule, 16 cột, mã tự sinh, công tắc Chạy tự động, STT tự đánh | `workbench/tc-store.ts`, `ui.ts` | Testcase lưu ra đúng sheet, đúng 17 cột Excel, runner đọc được | U.1, U.2 | 1 |

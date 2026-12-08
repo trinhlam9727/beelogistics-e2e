@@ -6,6 +6,7 @@ import {
 } from './store';
 import { WORKBENCH_HTML } from './ui';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
+import { checkMachine } from './health';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
@@ -84,6 +85,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
   const [kind, id, action] = seg;
 
+  if (kind === 'health' && method === 'GET') return send(res, 200, await checkMachine()), true;
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
 
   // W.3: chạy suite/plan và đọc kết quả

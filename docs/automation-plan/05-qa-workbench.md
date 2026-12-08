@@ -53,3 +53,10 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 
 - W.2: xong (mục Test case ở trên).
 - W.3: xong (mục Chạy và xem kết quả ở trên).
+
+## U.3 Cài đặt một chạm (08/12)
+
+- `cai-dat.bat` (thư mục gốc repo, bấm đúp): kiểm Node.js (thiếu thì cài bằng winget hoặc mở nodejs.org), `npm ci`, cài Chromium cho Playwright, tạo `config/.env.test` từ mẫu nếu chưa có rồi mở Notepad để điền. Không ghi đè file `.env.test` đã có.
+- `mo-workbench.bat` (bấm đúp): mở Workbench và tự mở trình duyệt vào tab **Kiểm tra máy**. Đóng cửa sổ đen là tắt Workbench.
+- Tab **Kiểm tra máy** (`/api/qa/health`, `workbench/health.ts`): xanh/vàng/đỏ cho Node.js, thư viện, Chromium, file `.env`, tài khoản từng vai và tuổi phiên đăng nhập, vào được môi trường test, nhánh git và số file chưa đồng bộ, lượt chạy đang giữ thư mục. Mỗi dòng có cách sửa bằng lời thường. Không hiện mật khẩu hay tên tài khoản.
+- Lưu ý: tắt Workbench trước khi chạy lại `cai-dat.bat` (`npm ci` xóa và cài lại thư viện).

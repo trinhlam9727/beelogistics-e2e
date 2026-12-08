@@ -40,7 +40,7 @@ export const WORKBENCH_HTML = `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
+  <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
   <a href="/" style="margin-left:auto">← Test case (Excel)</a>
 </header>
 <main>
@@ -169,6 +169,12 @@ export const WORKBENCH_HTML = `<!doctype html>
     </div>
   </section>
 
+  <section id="v-health" class="hide">
+    <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
+    <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
+    <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
+  </section>
+
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
@@ -187,12 +193,13 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['tc', 'suite', 'plan', 'lint', 'run']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
+  if (name === 'health') runHealth();
   if (name === 'tc' && !CAT) initTc();
   if (name === 'run') { pollRun(); loadResults(); }
 }
-$('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
+$('t-health').onclick = () => tab('health'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
 
 function filterText(f) {
   const p = [];
@@ -539,9 +546,23 @@ function renderResultTests() {
   }
 }
 $('r-filter').onchange = renderResultTests; $('r-q').oninput = renderResultTests;
+async function runHealth() {
+  const tb = $('h-body'); tb.innerHTML = ''; msg('h-msg', 'warn', 'Đang kiểm tra…');
+  const r = await api('GET', '/api/qa/health');
+  const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
+  for (const it of r.items || []) {
+    const tr = el('tr');
+    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail)); tr.appendChild(el('td', it.fix || ''));
+    tb.appendChild(tr);
+  }
+  const bad = (r.items || []).filter((x) => x.status === 'fail').length;
+  msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
+}
+$('h-run').onclick = runHealth;
 pollRun();
 
 loadAll();
+if (location.hash === '#health') tab('health');
 </script>
 </body>
 </html>`;
