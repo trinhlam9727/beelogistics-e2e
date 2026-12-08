@@ -70,9 +70,18 @@ Môi trường: TEST https://oxenone-admin.alfinac.com/, user test1, trình duy�
 
 - Chứng từ Locked do chính test1 sở hữu (vd DOC_2612_0040) vẫn hiện nút "Unlock Request"; chứng từ của operator01 (DOC_2612_0046) hiện nút "Unlock" cho test1. Cần biết test1 có vai Manager/Admin không trước khi ghi bug.
 
-## Việc còn lại (sau 08/12 12:10)
+## Tổng kết (08/12 14:45)
 
-1. Cần Trinh gắn file thật (đã hỏi 08/12): PDF, DOCX, XLSX, file sai định dạng, file > 10MB, 11 file PDF. Phục vụ DOC-UL-01..10, DOC-WS-04, DOC-CF-06 phần 2, DOC-LK-02 phần chặn, DOC-AP-01..04.
-2. Cần user thứ hai (operator01 hoặc sale01) cho LK-04 non-owner, UR-01..04, WS-05. sale01 đang là người duyệt loại DOC SHIPMENT WAREHOUSE (Pending Approval).
-3. Transfer Ownership bị chặn bởi BUG-DOC-07.
-4. DOC-CF-05 (Global Settings validation) chưa chạy.
+Trinh 08/12 14:43: "bỏ qua upload". Các case cần gắn file đánh dấu **Bỏ qua (Trinh 08/12)**: DOC-UL-01..10, DOC-WS-04, DOC-AP-01..04 (Pending Approval cần chứng từ mới upload), phần 2 của DOC-CF-06 và DOC-LK-02.
+
+| Nhóm | Số case |
+|---|---|
+| Đã chạy | 22 (Pass 15, Pass có lỗi/một phần 6, Fail 1) |
+| Blocked do bug | 1 (DOC-TR-01, BUG-DOC-07) |
+| Bỏ qua theo Trinh (upload) | 15 |
+| Chưa chạy, cần user thứ hai | 5 (DOC-WS-05, DOC-LK-04 non-owner, DOC-UR-02..04) và DOC-TR-03, 04 |
+| Chưa chạy | DOC-CF-05 |
+
+Bug: 9 (Cao 2: BUG-DOC-06 tải nhiều file, BUG-DOC-07 Transfer không chọn được New Owner; Trung bình 1: BUG-DOC-05; Thấp 6).
+
+Đề xuất cho Go/No-Go: Document chưa đạt tiêu chí P1 (chạy < 90%, có 2 bug Cao). Upload, duyệt chứng từ và Unlock Request Approval chưa được kiểm trên TEST đợt này.
