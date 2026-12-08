@@ -2,6 +2,27 @@ import { defineConfig, devices } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { env, authFile } from './utils/env';
+import { acquireRunLock, releaseRunLock } from './runner/run-lock';
+
+/*
+ * Khóa chạy (U.5): chỉ tiến trình chính của `playwright test` (không phải worker, không phải --list) giữ khóa.
+ * Phải lấy khóa ở đây vì Playwright xóa test-results trước cả globalSetup.
+ */
+const isMainTestRun =
+  !process.env.TEST_WORKER_INDEX &&
+  process.argv.includes('test') &&
+  !process.argv.includes('--list') &&
+  !process.argv.includes('--help');
+if (isMainTestRun) {
+  const parent = Number(process.env.RUN_LOCK_PARENT) || undefined;
+  const lock = acquireRunLock(process.env.RUN_ID ? `lượt chạy ${process.env.RUN_ID}` : 'lượt chạy từ dòng lệnh', parent);
+  if (!lock.ok) {
+    console.error(`✖ ${lock.error}`);
+    process.exit(2);
+  }
+  process.on('exit', releaseRunLock);
+}
+
 console.log(`▶ Chạy trên môi trường: ${env.name.toUpperCase()} (${env.baseUrl}), giao diện ${env.uiLang.toUpperCase()}`);
 
 interface QuarantineCfg {

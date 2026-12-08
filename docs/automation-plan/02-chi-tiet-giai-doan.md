@@ -62,7 +62,7 @@ Mục tiêu duy nhất là có kết quả automation cho quyết định Go/No-
 | 0.1 | 08/12 sáng | Chạy `E2E-FCL-01` trên build release (`npx playwright test tests/smoke/e2e-fcl.spec.ts --project=chromium --no-deps`) | Báo cáo HTML, file kết quả | Chạy hết 11 bước hoặc dừng ở bug có BugID | 0,15 |
 | 0.2 | 08/12 sáng | Chạy `E2E-LCL-01` | Báo cáo HTML, file kết quả | Như 0.1 | 0,15 |
 | 0.3 | 08/12 trước 12:00 | Đối chiếu từng bước đỏ với log bug; bug mới thì thêm dòng vào `log-bug-FMS-release-0812.xlsx` | Bảng kết quả 2 smoke trong thread, dòng log bug | Mỗi bước đỏ có BugID | 0,2 |
-| 0.4 | trước khi dùng nút Run cho SUITE-E2E-DYNAMIC | Chặn `ALLOW_IRREVERSIBLE` cho bước Issue AR Invoice (`billing.issueArInvoice`) trong luồng FCL_BILLING (K12, đề xuất 08/12, chờ Trinh chốt) | `actions/billing` | Chạy không đặt biến thì không có chứng từ Issue mới | 0,25 |
+| 0.4 | trước khi dùng nút Run cho SUITE-E2E-DYNAMIC | Chặn `ALLOW_IRREVERSIBLE` cho bước Issue AR Invoice (`billing.issueArInvoice`) trong luồng FCL_BILLING (K12, xong code 08/12, PR 24) | `actions/billing` | Chạy không đặt biến thì không có chứng từ Issue mới | 0,25 |
 
 **Trinh cần:** báo khi build release đã lên TEST; mở máy và desktop app để phiên Remote Control chạy.
 

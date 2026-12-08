@@ -2,6 +2,7 @@ import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './store';
+import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -74,7 +75,7 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
     return Promise.resolve(null);
   }
   const args = ['test', ...playwrightArgs(s)];
-  const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, FORCE_COLOR: '0' };
+  const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid) };
   pushLog(`$ npx playwright ${args.slice(1).map((a) => (/\s|[()|?*]/.test(a) ? JSON.stringify(a) : a)).join(' ')}`);
   if (suiteEnv(s).TC_FILE) pushLog(`  TC_FILE=${suiteEnv(s).TC_FILE}`);
   return new Promise((resolve) => {
@@ -118,6 +119,9 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
     build = p.build;
   }
   const id = `wb-${target.toLowerCase()}-${stamp()}`;
+  // Khóa cả thư mục cho trọn lượt (cả plan), để lượt chạy từ dòng lệnh hay Workbench khác không chen vào giữa
+  const lock = acquireRunLock(`Workbench ${kind} ${target}`);
+  if (!lock.ok) return { ok: false, error: lock.error };
   current = {
     id, kind, target, environment, build,
     startedAt: new Date().toISOString(),
@@ -152,7 +156,7 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
     pushLog('Lỗi: ' + String(e));
     st.status = 'error';
     st.endedAt = new Date().toISOString();
-  });
+  }).finally(releaseRunLock);
   return { ok: true, run: st };
 }
 

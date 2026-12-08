@@ -26,6 +26,12 @@ export const billingIssueArInvoice: ActionHandler = async (page, ctx) => {
     test.skip(true, 'Chưa có số AR Invoice từ bước trước để Issue');
     return;
   }
+  // K12 / U.5: Issue là bước không đảo ngược, chỉ chạy khi người chạy tự đặt ALLOW_IRREVERSIBLE=1 trên máy
+  if (process.env.ALLOW_IRREVERSIBLE !== '1') {
+    ctx.note('AR Invoice Status', 'DRAFT (chưa Issue: máy không đặt ALLOW_IRREVERSIBLE=1)');
+    test.skip(true, `Bỏ qua Issue ${invNo}: bước không đảo ngược, cần đặt ALLOW_IRREVERSIBLE=1 và được Lead duyệt`);
+    return;
+  }
   const ar = new ArInvoicePage(page);
   const ok = await ar.issueDraftInvoice(invNo);
   expect.soft(ok, `Issue AR Invoice ${invNo}`).toBe(true);
