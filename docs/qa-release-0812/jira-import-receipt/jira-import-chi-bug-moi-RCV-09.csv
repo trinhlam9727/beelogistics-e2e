@@ -1,0 +1,24 @@
+﻿Issue Id,Issue Type,Summary,Description,Priority,Epic Name,Epic Link,Labels,Labels,Labels
+1,Bug,[Receipt] Phiếu thu cho cấn trừ hóa đơn khác loại tiền và tự quy đổi (trái rule 1 phiếu 1 loại tiền),"*Màn hình:* Receipt – Create receipt
+*Mức độ (log):* Cao | *Trạng thái log:* Mới
+*Testcase:* TC_RECEIPT_069, 072, 073
+
+*Bước tái hiện:*
+1. Create Receipt, Payer DANASGN, Currency USD, chứng từ 50 USD → link INV-2612-0002 (HĐ VND).
+2. Currency VND, chứng từ 800.000 → link INV-2612-0003 (HĐ USD) / Auto allocate.
+3. Currency USD, link cả INV-2612-0002 (VND) và INV-2612-0003 (USD) trong 1 phiếu.
+
+*Kỳ vọng:*
+Phiếu chỉ cấn trừ HĐ cùng loại tiền; HĐ khác loại tiền không hiện hoặc bị chặn khi link (rule Trinh 08/12). Khác loại tiền thì nhân viên tự quy đổi và lập phiếu theo loại tiền HĐ.
+
+*Thực tế:*
+App cho link và tự quy đổi: 50 USD → 1.311.500 VND trả HĐ VND (dư 775.727 thành tạm ứng); 800.000 VND trả HĐ USD theo tỷ giá HĐ 26.280; RCP-2612-0007 (USD) lưu được với 8,99 USD → INV-2612-0002 (VND).
+
+*Dữ liệu test:* DANASGN, INV-2612-0002, INV-2612-0003, RCP-2612-0007
+*Môi trường:* TEST https://oxenone-admin.alfinac.com/ (user test1)
+*Ghi chú:* Rule mới Trinh 08/12 thay quyết định 07/12 18:10 (thu chéo theo Selling).
+08/12 TC_069: phiếu USD 50 (26.200) link được INV-2612-0002 (VND), app tự quy đổi Linked 235.773, Full → Paid, dư 1.074.227 thành tạm ứng, không báo lệch loại tiền.
+
+Rule Receipt (chị Trinh 08/12): 1 phiếu thu chỉ 1 loại tiền, chỉ cấn trừ hóa đơn cùng loại tiền; khách trả khác loại tiền thì nhân viên tự quy đổi, hệ thống không quy đổi chéo.
+
+Mã tham chiếu: BUG-RCV-09 (log-bug-FMS-release-0812.xlsx)",High,,Bug Receipt 08-12,BugReceipt,BUG-RCV-09,P1
