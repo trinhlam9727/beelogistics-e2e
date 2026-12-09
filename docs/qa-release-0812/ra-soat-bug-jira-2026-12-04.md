@@ -2,6 +2,32 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 6: COR-338 chạy lại từ Inquiry mới, COR-347 (09/12, 16:00–16:35, test1)
+
+Phạm vi theo chị Trinh: Inquiry đổi trạng thái khi tạo Quotation, Quotation WON, Close và LOST. Dữ liệu mới, ghi chú AUTO_COR338, khách AUTO_CUSTOMER_01, Sea LCL VNSGN → GBSOU, Sales Owner sale01.
+
+| Mốc | Dữ liệu | Quotation | Inquiry thực tế | Inquiry theo COR-338 | Kết quả |
+|---|---|---|---|---|---|
+| Trước khi tạo Quotation | INQ-2612-0062, 0063, 0064 | – | Reviewing / ACCEPTED | – | – |
+| Tạo Quotation | INQ-2612-0062 → Q-2612-0087 | NEW / DRAFT | Reviewing / PRICING | Pricing Preparation / COST_REQUESTED | Fail |
+| Gửi khách (Mark as Sent) | INQ-2612-0063 → Q-2612-0088 | NEGOTIATION | Reviewing / PRICING | Negotiation | Fail |
+| Close/LOST (khách Reject) | Q-2612-0088 | CLOSED / LOST | Reviewing / LOST | Negotiation / LOST | Status đúng, stage sai |
+| Customer Accept | INQ-2612-0064 → Q-2612-0089 | NEGOTIATION / ACCEPTED | Reviewing / PRICING | Negotiation / NEGOTIATING | Fail |
+| WON (Shipment đầu tiên) | Order AUTCUSSGN-ORD_2612_0055 → BC_2612_0073 → SHP_2612_0049 | vẫn ACCEPTED | Reviewing / PRICING | Negotiation / WON | Fail |
+
+Kết luận COR-338: vẫn Fail. Inquiry chỉ đổi status ở mốc LOST, còn stage luôn đứng ở Reviewing. Thêm ghi nhận:
+- Khách Reject thì Quotation đóng thẳng CLOSED/LOST. Không thấy CUSTOMER_REJECT và không có nút Mark Lost riêng.
+- Tạo Shipment từ Booking Confirm xong mà Quotation vẫn ACCEPTED, chưa sang WON.
+- Submit Order hiện 2 thông báo "Internal Server Error" nhưng Order vẫn được tạo.
+- Suggest Rate gợi ý carrier EVEMARSINSIN, Validate Costing báo carrier này không có trong danh sách. Phải đổi sang EVERGREEN LINE.
+
+COR-345: Q-2612-0087 (tạo từ INQ-2612-0062) để chị Trinh tự test, Claude không sửa Quotation này.
+
+COR-347 (Selling Rate tự nhảy số): Pass trên Q-2612-0089.
+- Cost Rate 2,100,000, nhập Selling Rate 2,500,000: giữ 2,500,000, Margin 19.0476%. Sau Save mở lại vẫn đúng.
+- Cost Rate 3,000,000, nhập Selling Rate 3,200,000: giữ 3,200,000, Margin 6.6667%. Sau Save và tải lại trang vẫn đúng.
+- Ghi chú: dòng giá mua có Tax 5% không sửa được, nên Total Buying Cost là 2,205,000 và 3,150,000. Khi đổi Cost Rate, hệ thống giữ Margin cũ và tự tính lại giá bán (3,571,429, Amount 3,750,000.45). Margin dưới 15% thì phải Submit for Approval, nên để chạy mốc WON Claude nâng giá bán lên 3,600,000.
+
 ## Lần 5: test lại COR-338 và COR-345 (09/12, 15:45–16:05, test1)
 
 | Issue | Kết quả | Bằng chứng |
