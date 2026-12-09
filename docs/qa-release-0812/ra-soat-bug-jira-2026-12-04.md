@@ -2,6 +2,15 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 5: test lại COR-338 và COR-345 (09/12, 15:45–16:05, test1)
+
+| Issue | Kết quả | Bằng chứng |
+|---|---|---|
+| COR-338 Inquiry stage/status chạy theo Quotation | **Chưa đạt** | Dev comment 08/12 18:18 "đã cập nhật song song". Sau thời điểm đó: Q-2612-0083 ở Negotiation / ACCEPTED nhưng INQ-2612-0006 vẫn Reviewing / PRICING (mong đợi Negotiation / NEGOTIATING). Q-2612-0084 (08/12) và Q-2612-0086 (09/12 15:36) ở Pricing / Costing, INQ-2612-0058 và INQ-2612-0061 vẫn Reviewing / PRICING (mong đợi Pricing Preparation / COST_PENDING) |
+| COR-345 (trùng COR-300) Total Buying Cost, Price visualization | Đạt | Q-2612-0083 (tạo từ Inquiry, 5 dòng USD): Buying 8,259.20, Selling 9,507.28, Profit 1,248.08 khớp cộng tay từng dòng. Q-2612-0084 (VND, có dòng USD quy đổi): tổng Costing 127,772,000 VND khớp |
+
+**Ghi chú thêm:** danh sách Quotation hiện Profit của Q-2612-0084 là 28,482,400 VND, bằng Selling trừ chỉ dòng mua đầu tiên (có thể là số cũ chưa tính lại). Ở báo giá USD Q-2612-0081, cột Amount của dòng USD lại hiện VND (dòng tổng vẫn đúng). Chưa chạy luồng mới từ Inquiry của riêng mình.
+
 ## Lần 4: test lại các mã ở cột UAT Deployed và [UAT] Testing (08/12, 17:35–18:25)
 
 Jira ngày 08/12 có 29 mã ở hai cột này (16 UAT Deployed = status Ready for UAT, 13 [UAT] Testing). Phần đầu test bằng **trinhlt**, phần sau bằng **test1** (Trinh đăng nhập lại test1 lúc 17:59). Dữ liệu mới: báo giá **Q-2612-0081**, giá Truck FTL **COST_2612_0019** (Draft, Note AUTO_COR295, HCM → Đồng Nai, charge line L02_2612_0026). Claude không cập nhật Jira.
