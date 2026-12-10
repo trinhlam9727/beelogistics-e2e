@@ -6,7 +6,7 @@ Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfx
 
 Yêu cầu: Trinh 10/12 "test giúp tôi các lỗi đã chỉnh trên jira". Chọn 13 ticket ở Ready for Testing / Ready for UAT có thay đổi từ 09/12. Không cập nhật Jira. Ảnh: `fms-qa/evidence/retest-1012/`.
 
-Tổng: 2 PASS, 8 FAIL, 1 một phần, 3 chưa test được.
+Tổng: 3 PASS, 8 FAIL, 1 một phần, 2 chưa test được (COR-380 retest PASS lúc 15:35).
 
 | Ticket | Nội dung | Kết quả | Ghi chú |
 |---|---|---|---|
@@ -21,7 +21,7 @@ Tổng: 2 PASS, 8 FAIL, 1 một phần, 3 chưa test được.
 | COR-280 | Edit Quotation khác WON (chưa có shipment) → Draft v2 | FAIL | Q-2612-0073 NEGOTIATION, chưa shipment: "Read-only", không có Edit. Q-2612-0089 đã có Order/Shipment vẫn có Rework Pricing |
 | COR-388 | Freight Job từ shipment: POR = POL, Final Destination = POD | PASS | SEA-2612-0053 (tạo 09/12 sau bản sửa): POR VNSGN, FD GBSOU |
 | COR-283 | Freight Job lấy Document của BC (LCL fail) | Chưa test được | BC_2612_0073 (LCL) không có file ở dòng Route; đính kèm file test bị chặn. Cần Trinh đính kèm file hoặc chỉ BC LCL có sẵn file |
-| COR-380 | Nút Submit Tariff ở màn Search | Chưa test được | Đã có nút Submit; sau khi lọc danh sách Tariff không tải lại (0 kết quả, kể cả Active) nên chưa bấm thử |
+| COR-380 | Nút Submit Tariff ở màn Search | PASS | Retest 15:35: tick AUTO_TRF_L4_01 (Draft) → Submit → hỏi xác nhận → Inactive; lọc cột Status = Inactive có tariff này. Phụ: ô Status + Search phía trên không lọc (vẫn ra mọi trạng thái) |
 | COR-363 | Markup không cộng vào Charge Lines | Chưa test được | Không có Quotation riêng ở bước Costing; Q-2612-0086 đang có dòng Trucking LTL, để nguyên |
 
 Không retest lần này: COR-328 (Trinh tự test), COR-338 (đã báo lần 5–6), tính năng lớn 146/147/161/162/163/170/299, các ticket cũ đã test lần 4.
