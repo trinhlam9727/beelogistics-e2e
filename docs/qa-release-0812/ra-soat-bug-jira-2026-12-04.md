@@ -2,6 +2,20 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 8: các ticket ở cột UAT Deployed và [UAT] Testing (10/12, 15:50–16:30, test1)
+
+Yêu cầu: Trinh 10/12 15:48 "test các case nằm bên UAT Deploy và UAT Testing nữa". Jira có 26 ticket ở Ready for UAT / [UAT]Testing. Đã có kết quả từ trước nên không chạy lại: 272, 280, 283, 363, 380 (Lần 7); 252, 258, 259, 260, 268, 290, 294, 295 (đạt ở Lần 3–4, dev không đổi từ đó); 338 (Lần 5–6); 328 (Trinh tự test). Không test tính năng lớn 146, 147, 161, 162, 299. Ảnh: `fms-qa/evidence/retest-1012/`.
+
+| Ticket | Nội dung | Kết quả | Ghi chú |
+|---|---|---|---|
+| COR-300 | Total Buying Cost / Price Visualize sai số (Quotation từ Inquiry) | FAIL | Q-2612-0087 (từ INQ-2612-0062): Buying Cost 59.214.000, Selling 69.886.000 là số SAU VAT 8% → Target Margin 18,02%. Theo luật Trinh (trước VAT): cost 58.894.000, selling 69.550.000 → 18,09%. Q-2612-0089 (1 dòng, cùng thuế 5%) ra 20% khớp |
+| COR-296 | Phí đã Allocate vẫn bật nút Allocate | FAIL | CSL_2612_0020, Edit, Commercial (AP): chọn phí 74 SEAL (ALLOCATED) → nút Allocate vẫn bật (như lần 4, ticket không đổi từ 07/12) |
+| COR-17 | Nhập ATA → Execution/Milestone Complete | Chưa test được | SEA-2612-0053: nhập ATA 10/12 rồi Save bị chặn "Điểm đi chặng 2 (VNSGN) phải trùng điểm đến chặng 1 (GBSOU)". Job tự tạo 2 leg đều VNSGN→GBSOU; Leg2 gắn Consol nên không xoá được. Không lưu |
+| COR-221 | Dữ liệu City ở màn Trucking | Một phần (như lần 4) | Tariff: Service Trucking / LTL → Tariff Conditions → Add Row: ô Rule Field trống ("No results found"), không chọn được Origin/Destination để kiểm tra |
+| COR-59 | Phí đã Billable ở Job không cho Allocate/Unallocate | Chưa test | Cần Mark Billable một phí ở Job (đổi dữ liệu) |
+| COR-289 | Service Job lấy Cargo từ BC | Chưa test | Không có Service Job nào tạo từ BC sau 08/12; cần BC mới có dịch vụ Customs/Warehouse |
+| COR-286 | Convert Consol Batch sang Consol | Chưa test | Cần Consol Batch mới gắn Order Truck/Customs/Warehouse |
+
 ## Lần 7: test lại các ticket dev chỉnh từ 09/12 (10/12, 12:00–12:45, test1)
 
 Yêu cầu: Trinh 10/12 "test giúp tôi các lỗi đã chỉnh trên jira". Chọn 13 ticket ở Ready for Testing / Ready for UAT có thay đổi từ 09/12. Không cập nhật Jira. Ảnh: `fms-qa/evidence/retest-1012/`.
