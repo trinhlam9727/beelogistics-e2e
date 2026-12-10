@@ -2,6 +2,32 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 9: retest tiếp Jira, tạo data mới cho 289/286/59 (10/12, 17:45–19:10, test1)
+
+Test trên TEST (user test1), data tiền tố AUTO_. Không cập nhật Jira. Ảnh: fms-qa/evidence/retest-1012-lan9/.
+
+| Ticket | Kết quả | Ghi chú |
+|---|---|---|
+| COR-378, 379, 396, 326/329 | PASS | Retest các FAIL của Lần 7 |
+| COR-393, 395, 397, 398 | PASS | Add Container GW/Tare KG, mặc định SOC + Laden; Vessel Name và Voyage No tách 2 ô (ô ở Create Consol còn hẹp) |
+| COR-352/362 | PASS | Phiếu thu VND chỉ hiện HĐ VND (ghi chú ẩn 1 HĐ USD); phiếu USD chỉ hiện INV-2612-0003 |
+| COR-353 | PASS | USD 3.420,58 tỷ giá 26.160 (HĐ 26.280) khớp đủ, chênh lệch 0; không lưu, không post |
+| COR-322 | FAIL | Ô City đã lọc (TOKYO ra 0 kết quả), nhưng popup kính lúp Location Picker vẫn ra TOKYO, HABUTOKYO với Country VN |
+| COR-320 | FAIL | Chỉ trùng y hệt tên mới cảnh báo (popup ghi "Duplicate Lead Detected", score 100, vẫn cho Continue). "AUTO_CUSTOMER_01 CO., LTD" và "Công ty TNHH AUTO_CUSTOMER_01" lưu được (AUTCUSSGN002/003). Chưa test trùng MST |
+| COR-300 | FAIL | Margin phải 18,09% (trước VAT), màn hình 18,02% |
+| COR-400 | Chưa kết luận | Show matching rows không lọc VNSGN→GBSOU; xóa dòng mới thì COST_2612_0017 tự được tick (rủi ro xóa nhầm) |
+| COR-289 | FAIL | Order AUTCUSSGN-ORD_2612_0056 → BC_2612_0074 → SHP_2612_0051. CUS-2612-0021 lấy được mô tả, SL 10, CTN nhưng HS Code trống; WHS-2612-0013 tab Cargo trống (0 dòng, 0 KG, 0 CBM) |
+| COR-286 | PASS | Order AUTCUSSGN-ORD_2612_0057 (Sea LCL + Customs + Warehouse) → BATCH_2612_0020 → Convert: CSL_2612_0033, BC_2612_0075 (đủ cargo, route, dòng Customs và Warehouse), SHP_2612_0052 có 3 job; Consol chỉ có SEA-2612-0058 |
+| COR-59 | PASS | Phí AMS 50 USD ở CSL_2612_0033 phân bổ sang SEA-2612-0058, Mark billable ở Job → Consol khóa Allocate, Unallocate báo lỗi "Can only unallocate when all job charges are in WIP status and unlocked" |
+| COR-392 | Chưa test | Cần Job và Consol khác leg |
+
+Phát hiện mới (chưa có ticket):
+
+- Order lưu sai khách hàng: chọn AUTCUSSGN (AUTO_CUSTOMER_01, AUTO_ADDR_01), lưu xong thành AUTCUSSGN003 (Công ty TNHH AUTO_CUSTOMER_01, AUTO_ADDR_DUP2). Gặp ở cả ORD_2612_0056 và 0057, từ khi có partner trùng tên.
+- BC tạo từ Order chỉ có dịch vụ cộng thêm vẫn bắt buộc ít nhất 1 route, trong khi màn Order ghi không cần route.
+- Popup Attach Order của Consol Batch hiện cả Order Submitted, nhưng Convert báo "Order Status is invalid" cho tới khi Order được Receive (Ready).
+- Consol CSL_2612_0033: KPI "Number of freight jobs" = 0 dù tab Freight Job có 1 job; popup Attach Order cột Last Updated Date hiện 1970-01-01.
+
 ## Lần 8: các ticket ở cột UAT Deployed và [UAT] Testing (10/12, 15:50–16:30, test1)
 
 Yêu cầu: Trinh 10/12 15:48 "test các case nằm bên UAT Deploy và UAT Testing nữa". Jira có 26 ticket ở Ready for UAT / [UAT]Testing. Đã có kết quả từ trước nên không chạy lại: 272, 280, 283, 363, 380 (Lần 7); 252, 258, 259, 260, 268, 290, 294, 295 (đạt ở Lần 3–4, dev không đổi từ đó); 338 (Lần 5–6); 328 (Trinh tự test). Không test tính năng lớn 146, 147, 161, 162, 299. Ảnh: `fms-qa/evidence/retest-1012/`.
