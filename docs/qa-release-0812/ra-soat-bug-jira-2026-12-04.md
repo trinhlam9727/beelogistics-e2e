@@ -2,6 +2,30 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 7: test lại các ticket dev chỉnh từ 09/12 (10/12, 12:00–12:45, test1)
+
+Yêu cầu: Trinh 10/12 "test giúp tôi các lỗi đã chỉnh trên jira". Chọn 13 ticket ở Ready for Testing / Ready for UAT có thay đổi từ 09/12. Không cập nhật Jira. Ảnh: `fms-qa/evidence/retest-1012/`.
+
+Tổng: 2 PASS, 8 FAIL, 1 một phần, 3 chưa test được.
+
+| Ticket | Nội dung | Kết quả | Ghi chú |
+|---|---|---|---|
+| COR-322 | City lọc theo Country | FAIL | Partner AUTCUSSGN, Country VN, City vẫn ra mọi vùng; gõ TOKYO vẫn ra TOKYO |
+| COR-326 | AR configuration: View hiện currency, format, payment term, SOA date | FAIL | Edit lưu được (VND, 50.000.000, Monthly ngày 6, Payment Term 30), mở Edit lại vẫn còn; View: "50000000" không format, không currency, Payment Term trống, không SOA date |
+| COR-329 | View có SOA Date | FAIL | Như trên, View không có SOA Monthly Date |
+| COR-330 | Thêm 1 contact ra 3 dòng | PASS | Thêm AUTO_CONTACT_02 ra đúng 1 dòng (View: 2 contact), kể cả sau lần lưu lỗi rồi lưu lại |
+| COR-396 | Lead Contact: Language chọn nhiều | FAIL | Create Lead và Edit Lead: chỉ chọn 1, chọn cái thứ 2 thay cái đầu |
+| COR-378 | Popup Partner Search: tax code search like | FAIL | Inquiry Create: "37283", "0303" không ra MAERSK 0303728327; chỉ khớp đủ mã. Màn Partner Management cũng vậy |
+| COR-379 | Popup Employee Search: like ở code/name/team | FAIL | Inquiry Create: "sale", "ale0", "bán hàng", "SALES" đều không ra; chỉ khớp đủ ("sale01", "SGN_SALES_01") |
+| COR-272 | Costing: cột hiện Mã - Tên | Một phần | Charge Code đã "SEA_FREIGHT - Seafreight"; Carrier chỉ tên (EVERGREEN LINE), Origin/Destination chỉ mã (VNSGN). Cần Trinh xác nhận phạm vi cột |
+| COR-280 | Edit Quotation khác WON (chưa có shipment) → Draft v2 | FAIL | Q-2612-0073 NEGOTIATION, chưa shipment: "Read-only", không có Edit. Q-2612-0089 đã có Order/Shipment vẫn có Rework Pricing |
+| COR-388 | Freight Job từ shipment: POR = POL, Final Destination = POD | PASS | SEA-2612-0053 (tạo 09/12 sau bản sửa): POR VNSGN, FD GBSOU |
+| COR-283 | Freight Job lấy Document của BC (LCL fail) | Chưa test được | BC_2612_0073 (LCL) không có file ở dòng Route; đính kèm file test bị chặn. Cần Trinh đính kèm file hoặc chỉ BC LCL có sẵn file |
+| COR-380 | Nút Submit Tariff ở màn Search | Chưa test được | Đã có nút Submit; sau khi lọc danh sách Tariff không tải lại (0 kết quả, kể cả Active) nên chưa bấm thử |
+| COR-363 | Markup không cộng vào Charge Lines | Chưa test được | Không có Quotation riêng ở bước Costing; Q-2612-0086 đang có dòng Trucking LTL, để nguyên |
+
+Không retest lần này: COR-328 (Trinh tự test), COR-338 (đã báo lần 5–6), tính năng lớn 146/147/161/162/163/170/299, các ticket cũ đã test lần 4.
+
 ## Lần 6: COR-338 chạy lại từ Inquiry mới, COR-347 (09/12, 16:00–16:35, test1)
 
 Phạm vi theo chị Trinh: Inquiry đổi trạng thái khi tạo Quotation, Quotation WON, Close và LOST. Dữ liệu mới, ghi chú AUTO_COR338, khách AUTO_CUSTOMER_01, Sea LCL VNSGN → GBSOU, Sales Owner sale01.
