@@ -2,6 +2,41 @@
 
 Bản Markdown của Claude Doc https://claude.ai/artifact/CnKQUCvgNMJVAiqU3cnfxd · Người yêu cầu: Trinh
 
+## Lần 10: các ticket dev sửa từ tối 10/12, Service Term ở Rate & Cost (11/12, 16:35–17:35, test1)
+
+Test trên TEST (user test1), data tiền tố AUTO_. Không cập nhật Jira. Ảnh: fms-qa/evidence/retest-1112-lan10/.
+
+Service Term (COR-403): dev đã bỏ Service Term khỏi màn tạo rate. Kiểm Search, Add, Edit và lấy rate ở Quotation với rate không có Service Term.
+
+| Ticket | Kết quả | Ghi chú |
+|---|---|---|
+| COR-403 Add | PASS | Màn tạo rate FCL, LCL, AIR không còn Service Term. Tạo COST_2612_0022 (FCL VNSGN→NLRTM, Evergreen, 20GP 1.500 USD, note AUTO_COR403) lưu thành công |
+| COR-403 Edit | PASS | Sửa giá thành 1.600, đổi Draft → Active: lưu được, tải lại vẫn giữ |
+| COR-403 Search FCL | FAIL | Ô "Service Term *" vẫn bắt buộc (bỏ trống báo "Trường này là bắt buộc"). Chọn Port to port hoặc Door to door, tìm VNSGN→NLRTM ra 0 kết quả, nên rate không có Service Term không tìm thấy. Rate cũ VNSGN→GBSOU với Port to port vẫn ra 2 rate (0014, 0017) |
+| COR-403 Search LCL, AIR | PASS | Còn ô Service Term nhưng không bắt buộc |
+| COR-403 Quotation | FAIL | Q-2612-0095 (FCL VNSGN→NLRTM, 20GP, Term Of Service vẫn bắt buộc, mặc định Port to port): Suggest Rate báo "No matching suggestions". Search Rate (không có ô Service Term) tìm thấy COST_2612_0022, thêm vào ra 1.600 USD. Nhiều khả năng Suggest Rate lọc theo Service Term (chưa xác minh) |
+| COR-401 | PASS (FCL) | Lọc Internal Adj Type (Markup Amount ra 1 rate) và Value (10 ra 4 rate) đúng. Facility (Warehousing) chưa kiểm |
+| COR-404 | PASS | Charge Lines của rate cước không còn cột Charge Group |
+| COR-405 | PASS | Danh sách Charge Code chỉ có phí cước biển (SEA_FREIGHT, BAF, THC…), không có Customs, Trucking, Air |
+| COR-406 | FAIL | Gõ đơn vị mới ở Unit chỉ báo "No results found", không có lựa chọn thêm mới |
+| COR-407 | Một phần | Tìm theo tên được ("bunker" ra BAF), có tooltip; nhưng sau khi chọn vẫn hiện "BAF - Bunker Adjust…", chưa chỉ mã. Costing Quotation cũng hiện "SEA_FREIGHT - Seafreight" |
+| COR-408 | PASS | Ô khách hàng Quotation gõ "AUTO_CUS" ra 3 khách |
+| COR-409 | Một phần | Costing tự điền Origin, Destination; Unit (loại cont) để trống |
+| COR-410 | Một phần | Thêm dòng từ Search Rate lấy đúng Carrier EVERGREEN LINE; lưới Costing không có cột Creditor nên chưa kiểm được |
+| COR-413 | PASS | Màn Carrier Booking không còn Common Carrier |
+| COR-414 | PASS | Form tạo Carrier Booking vừa một màn hình |
+| COR-415 | PASS | Gõ tay ngày dd/mm/yyyy ở CRD, ETD được giữ |
+| COR-416 | Chưa kết luận | Màn tạo mới vẫn hiện status Pending; lưu bắt buộc đính kèm file nên chưa xem được status sau khi lưu |
+| COR-417 | PASS | Consol (Edit) > Carrier Booking > Attach Existing Booking: lọc Carrier Booking Ref "1234567" ra CBN_2610_0009 |
+| COR-402 | Chưa kết luận | Q-2612-0089 và Q-2612-0093 đã có Shipment nhưng vẫn ACCEPTED; hai Shipment tạo trước bản sửa, cần chạy luồng mới |
+| COR-289 | Chưa retest | Data cũ CUS-2612-0021 vẫn trống HS Code; cần Order mới |
+| COR-283, 392, 321, 272, 258 | Chưa test | 283 cần BC có file; 392 cần Job và Consol khác leg |
+
+Phát hiện mới (chưa có ticket):
+
+- Tạo Quotation với khách AUTCUSSGN: lưu báo "Không tìm thấy khách hàng AUTCUSSGN trong Partner / Lead". Chọn AUTCUSSGN002 thì lưu được (Q-2612-0095).
+- Màn tạo Carrier Booking: ô ngày hẹp, chỉ thấy "15/1…".
+
 ## Lần 9: retest tiếp Jira, tạo data mới cho 289/286/59 (10/12, 17:45–19:10, test1)
 
 Test trên TEST (user test1), data tiền tố AUTO_. Không cập nhật Jira. Ảnh: fms-qa/evidence/retest-1012-lan9/.
