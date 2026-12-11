@@ -28,12 +28,16 @@ Service Term (COR-403): dev đã bỏ Service Term khỏi màn tạo rate. Kiể
 | COR-415 | PASS | Gõ tay ngày dd/mm/yyyy ở CRD, ETD được giữ |
 | COR-416 | Chưa kết luận | Màn tạo mới vẫn hiện status Pending; lưu bắt buộc đính kèm file nên chưa xem được status sau khi lưu |
 | COR-417 | PASS | Consol (Edit) > Carrier Booking > Attach Existing Booking: lọc Carrier Booking Ref "1234567" ra CBN_2610_0009 |
-| COR-402 | Chưa kết luận | Q-2612-0089 và Q-2612-0093 đã có Shipment nhưng vẫn ACCEPTED; hai Shipment tạo trước bản sửa, cần chạy luồng mới |
-| COR-289 | Chưa retest | Data cũ CUS-2612-0021 vẫn trống HS Code; cần Order mới |
-| COR-283, 392, 321, 272, 258 | Chưa test | 283 cần BC có file; 392 cần Job và Consol khác leg |
+| COR-402 | FAIL | Luồng mới: Q-2612-0095 (Accept) → Order AUTCUSSGN002-ORD_2612_0065 → BC_2612_0081 (Confirmed) → SHP_2612_0059. Sau khi tạo Shipment, Quotation vẫn ACCEPTED, không sang WON. Q-2612-0089 và Q-2612-0093 cũ cũng vẫn ACCEPTED |
+| COR-289 | PASS | SHP_2612_0059 tạo CUS-2612-0028: Goods, Value & Tax có HS 32151900, mô tả AUTO_COR289 Garment, 1 CTN. WHS-2612-0017 tab Cargo: Cargo Details có HS 32151900, 1 kiện, 1.000 KG, 5 CBM. Ghi chú: Unit đổi CTN thành PKG; bảng Package/Item Details vẫn trống |
+| COR-283 | Chưa làm được | Cần một BC LCL có file đính kèm ở dòng Route. Claude không đính kèm file được trong trình duyệt này; nhờ Trinh đính kèm một file bất kỳ vào BC LCL của mình rồi Claude kiểm tra tiếp |
+| COR-392 | Chưa làm được | Cần một Freight Job và Consol có leg vận chuyển khác nhau. Data ví dụ trong ticket (SEA-2612-0055 / CSL_2612_0021) là của người khác nên không đụng; cần dựng Job và Consol AUTO mới hoặc Trinh chỉ data được phép dùng |
+| COR-321, 272, 258 | Chưa test | Không nằm trong đợt này |
 
 Phát hiện mới (chưa có ticket):
 
+- Tạo Shipment từ BC_2612_0081: ô Customer để trống, ô tìm không thấy AUTCUSSGN002; chọn AUTCUSSGN thì báo "Mã BC thuộc khách hàng khác". Nguyên nhân: AUTCUSSGN002 chỉ có Partner Role "Other". Quotation, Order và BC vẫn nhận khách này, đến Shipment mới chặn. Claude đã thêm role Customer cho AUTCUSSGN002 (data AUTO của mình) thì Shipment tự điền khách và tạo được.
+- Order tạo từ Quotation bắt buộc ETD ở Route ("Route line 1: ETD is required"), ngược với đề xuất Order không cần ETD/ETA đang chờ Trinh chốt.
 - Tạo Quotation với khách AUTCUSSGN: lưu báo "Không tìm thấy khách hàng AUTCUSSGN trong Partner / Lead". Chọn AUTCUSSGN002 thì lưu được (Q-2612-0095).
 - Màn tạo Carrier Booking: ô ngày hẹp, chỉ thấy "15/1…".
 
