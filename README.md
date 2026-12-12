@@ -10,13 +10,25 @@ Dự án tuân theo kế hoạch chuẩn tại `docs/automation-plan/01-ke-hoach
 
 | Giai đoạn | Tên | Phạm vi chính | Trạng thái |
 |---|---|---|---|
-| **GĐ0** | Giữ cổng release 08/12 | Chạy `E2E-FCL-01` & `E2E-LCL-01`, đối chiếu log bug release | Code sẵn sàng, chờ chạy trên TEST |
+| **GĐ0** | Giữ cổng release 08/12 | Chạy `E2E-FCL-01` & `E2E-LCL-01`, đối chiếu log bug release | Nghiệm thu 08/12 (FCL/LCL đỏ ở bước Costing do lỗi app BUG-QUO-05) |
 | **GĐ1** | Nền động (Dynamic Engine) | Auth đa vai trò, `scenarios/e2e.xlsx` + linter, Actions & `flows/e2e.json`, Oracle tính tiền/W-M/By CBM/tỷ giá, JSON reporter, Smoke toàn bộ menu | Hoàn thành code & kiểm tra offline |
 | **GĐ2** | Luồng P1 & Ma trận trạng thái | Dynamic LCL (`C00001224`) & Air (`C00001266`, `C00001240`), `rules/state-machine.xlsx` (Status, Order/BC Cascade, Inquiry↔Quotation), `tests/rules/state.spec.ts` | Hoàn thành code & kiểm tra offline |
 | **GĐ3** | Billing & Tariff | Nối dài AR/AP Invoice, SOA, Receipt (mix currency / Selling rate), VAT Invoice, Tariff keyword (`specs/modules/Rate-Cost/Tariff.xlsx`), Sổ dữ liệu `tools/data-ledger.ts` | Hoàn thành code & kiểm tra offline |
 | **GĐ4** | Vận hành & Nightly CI | Nightly script, Dashboard tổng hợp, Quarantine flaky, Ma trận quyền | Đang triển khai |
 
 Xem chi tiết tiến độ kiểm soát bởi Agent Manager tại **`docs/automation-plan/PROGRESS.md`** và hướng dẫn sử dụng chi tiết cho QA/Operator tại **`docs/HDSD.md`**.
+
+---
+
+## Người mới bắt đầu (không cần biết lập trình)
+
+1. Cài: bấm đúp `cai-dat.bat` (lần đầu, hoặc sau mỗi lần lấy bản mới). Đóng Workbench trước khi cài.
+2. Mở: bấm đúp `mo-workbench.bat`, trình duyệt mở `http://127.0.0.1:3000/workbench`. Tab **Kiểm tra máy** phải xanh; dòng nào đỏ có câu hướng dẫn sửa.
+3. Học: đọc `docs/automation-plan/08-huong-dan-nhap-mon.md` (4 bước: viết testcase, gom suite, chạy, đọc kết quả) và làm bài tập 3 testcase.
+4. Gửi testcase lên: tab **Đồng bộ** trong Workbench (đưa lên nhánh `wb/...` để Lead duyệt). Không đẩy thẳng lên `main`, máy đã chặn sẵn.
+5. Lấy bản mới về máy: làm theo `docs/automation-plan/11-chuyen-may-tach-loi.md` (GitHub Desktop, đóng Workbench, chạy lại `cai-dat.bat`).
+
+Muốn tập mà không đụng hệ thống thật: `cai-dat.bat demo` rồi `mo-workbench.bat demo` mở project mẫu (web chạy ngay trên máy, xem `projects/demo/README.md`).
 
 ---
 
@@ -32,6 +44,7 @@ beelogistics-e2e/
 │   ├── tools/                # lint-tc, lint-qa, lint-modules, harvest-labels, migrate-layout, check-core...
 │   └── server.ts             # Máy chủ Workbench
 ├── projects/
+│   ├── demo/                 # Project mẫu chỉ có cấu hình + web chạy trên máy (tập, làm mẫu project mới)
 │   └── fms/                  # Mọi thứ riêng của FMS (Oxen One)
 │       ├── project.json      # Môi trường, vai và biến tài khoản, cách đăng nhập, ngôn ngữ
 │       ├── config/           # modules.json, labels*.json, flows.json, .env.example (.env.<môi trường> không lên git)
@@ -79,10 +92,11 @@ Lệnh `npm run ...` chạy ở gốc repo và tự chạy trong `projects/fms`.
 | Lệnh | Mục đích |
 |---|---|
 | `npm run typecheck` | Kiểm tra toàn bộ lỗi TypeScript (`tsc --noEmit`) |
-| `npm run test:unit` | Unit test lõi, FMS và script chuyển máy/bộ cài |
+| `npm run test:unit` | Unit test lõi, FMS (Oracle: W/M, By CBM, Air CW, Billing/VAT, Receipt Match) và script bộ cài, chuyển máy, project demo, đóng gói lõi |
 | `npm run check-core` | Lõi không chứa chữ riêng project, không import từ project, có tăng version/CHANGELOG |
 | `npm run migrate:dry` | Xem file cũ ở gốc repo sẽ chuyển vào `projects/fms` (không đổi gì) |
-| `npm run test:unit` | Chạy unit test Oracle (W/M, By CBM, Air CW, Billing/VAT, Receipt Match, Override ±2%) |
+| `npm run core:pack` | Đóng gói lõi `@qa/core` bản JS ra `dist/qa-core-<version>.tgz` để cài ngoài repo |
+| `npm run workbench` | Mở Workbench cho FMS bằng dòng lệnh (giống `mo-workbench.bat`) |
 | `npm run lint-scenarios` | Kiểm tra hợp lệ file `scenarios/e2e.xlsx` (gồm sheet `Receipts`) |
 | `npm run lint-rules` | Kiểm tra hợp lệ file `rules/state-machine.xlsx` |
 | `npm run lint-tc -- specs/modules/Rate-Cost/Tariff.xlsx` | Kiểm tra cú pháp keyword bộ TC Tariff (`specs/modules/Rate-Cost/Tariff.xlsx`) |
@@ -103,8 +117,7 @@ Lệnh `npm run ...` chạy ở gốc repo và tự chạy trong `projects/fms`.
 
 ## Báo cáo & Đầu ra
 
-Mỗi lần chạy Playwright tự động ghi:
-Đường dẫn tính trong `projects/<tên>/`.
+Mỗi lần chạy Playwright tự động ghi (đường dẫn tính trong `projects/<tên>/`):
 - **HTML Report:** `playwright-report/<env>/index.html`
 - **JSON Chuẩn hóa:** `results/<runId>/results.json` và `results/latest-results.json` (gồm `runId`, `build`, `status`, `flaky`, `bugId`, `screenshots`)
 - **Excel Report:** `results/<timestamp>-results.xlsx`
