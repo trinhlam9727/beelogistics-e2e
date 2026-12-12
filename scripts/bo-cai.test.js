@@ -134,7 +134,8 @@ test('TC-BAT-08 Q-GATE: cai-dat.bat và mo-workbench.bat có chế độ /ci kh�
   assert.ok(mo.indexOf('if defined QA_CI goto :ci_check') < mo.findIndex((l) => /^start "" powershell/.test(l)), 'không mở trình duyệt khi /ci');
   const { kiemWorkbench } = require('./kiem-workbench');
   const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
-  const r = await kiemWorkbench('demo', port);
+  // fms: không có web mẫu localApp (demo bật cổng 4310, đụng TC-DEMO-02 chạy song song)
+  const r = await kiemWorkbench('fms', port);
   assert.ok(r.ok, r.log);
   assert.equal((await kiemWorkbench('khong-co-project', port)).ok, false);
 });
