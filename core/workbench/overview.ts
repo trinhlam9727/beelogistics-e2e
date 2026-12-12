@@ -20,11 +20,13 @@ export function unitGaps(u: OverviewUnitIn, harvest?: HarvestIn | null): string[
   const g: string[] = [];
   const sc = u.readiness.screens;
   const noLabel = sc.filter((s) => !s.inCatalog || s.elements === 0);
-  const noUrl = noLabel.filter((s) => !s.canHarvest);
+  // G-38: đếm mọi màn thiếu đường dẫn, kể cả màn đã có nhãn (thiếu đường dẫn thì không thu lại nhãn được)
+  const noUrl = sc.filter((s) => !s.canHarvest);
+  const noLabelWithUrl = noLabel.filter((s) => s.canHarvest);
   const failedHarvest = harvest && harvest.unitKey === u.key ? (harvest.screens ?? []).filter((s) => s.status === 'loi').length : 0;
   if (!sc.length) g.push('Chưa khai màn nào');
   if (failedHarvest) g.push(`${failedHarvest} màn thu nhãn lỗi`);
-  if (noLabel.length - noUrl.length > 0) g.push(`${noLabel.length - noUrl.length} màn chưa thu nhãn`);
+  if (noLabelWithUrl.length) g.push(`${noLabelWithUrl.length} màn chưa thu nhãn`);
   if (noUrl.length) g.push(`${noUrl.length} màn chưa có đường dẫn`);
   if (!u.cases) g.push('Chưa có testcase');
   else if (!u.auto) g.push('Chưa có testcase tự động');

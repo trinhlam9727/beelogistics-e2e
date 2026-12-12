@@ -187,6 +187,7 @@ export async function menuBadges(): Promise<Record<string, number>> {
   try { out.lint = lintAll().filter((f) => f.level === 'error').length + lintModules().filter((f) => f.level === 'error').length; } catch { out.lint = 0; }
   try { const st = await syncStatus(false); out.sync = st.ok ? st.dataChanges.length : 0; } catch { out.sync = 0; }
   try { out.modules = loadModulesCfg().modules.length; } catch { out.modules = 0; }
+  try { out.env = roleSessions().filter((r) => r.required && r.session === 'chua-co').length; } catch { out.env = 0; }
   return out;
 }
 
@@ -197,9 +198,10 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(workbenchHtml());
     return true;
   }
-  if (p === '/workbench/tc.js' || p === '/workbench/run.js' || p === '/workbench/home.js') {
+  const SCRIPTS: Record<string, string> = { '/workbench/tc.js': 'ui-tc.js', '/workbench/run.js': 'ui-run.js', '/workbench/home.js': 'ui-home.js', '/workbench/setup.js': 'ui-setup.js' };
+  if (SCRIPTS[p]) {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(fs.readFileSync(path.join(__dirname, p.endsWith('tc.js') ? 'ui-tc.js' : p.endsWith('home.js') ? 'ui-home.js' : 'ui-run.js'), 'utf8'));
+    res.end(fs.readFileSync(path.join(__dirname, SCRIPTS[p]), 'utf8'));
     return true;
   }
   if (!p.startsWith('/api/qa/')) return false;

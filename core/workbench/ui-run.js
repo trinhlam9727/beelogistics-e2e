@@ -356,7 +356,7 @@ async function loadPlanSummary(id) {
     for (const s of r.suites) { const tr = el('tr'); for (const v of [s.suite, s.total, s.passed, s.failed, s.skipped]) tr.appendChild(el('td', String(v))); tb.appendChild(tr); }
     box.appendChild(el('div', 'Theo suite', 'muted')); box.appendChild(t);
   }
-  const a = el('a', 'Xem chi tiết từng testcase'); a.href = '#'; a.onclick = (e) => { e.preventDefault(); tab('run'); openResult(r.runId); }; box.appendChild(a);
+  const a = el('a', 'Xem chi tiết từng testcase'); a.href = '#'; a.onclick = (e) => { e.preventDefault(); tab('results'); openResult(r.runId); }; box.appendChild(a);
 }
 $('p-new').onclick = () => openPlan(null);
 $('p-cancel').onclick = () => { $('p-form').classList.add('hide'); curPlan = null; renderPlanList(); };
@@ -582,4 +582,3 @@ $('r-filter').onchange = renderResultTests; $('r-q').oninput = renderResultTests
 
 pollRun();
 loadAll();
-if (location.hash === '#health') tab('health');

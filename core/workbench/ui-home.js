@@ -3,7 +3,7 @@
 'use strict';
 
 const CHIP_CLASS = { 'san-sang': 'st-ok', 'can-xem': 'st-warn', 'phai-sua': 'st-err', 'chua-lam': 'st-off' };
-const SCREEN_CHIP = { 'da-thu': ['st-ok', '🟢'], 'du-kien': ['st-off', '⚪'], 'thieu-duong-dan': ['st-off', '⚪'], 'dang-thu': ['st-warn', '⏳'], loi: ['st-err', '🔴'] };
+const SCREEN_CHIP = { 'da-thu': ['st-ok', '🟢'], 'co-nhan-thieu-duong-dan': ['st-warn', '🟡'], 'du-kien': ['st-off', '⚪'], 'thieu-duong-dan': ['st-off', '⚪'], 'dang-thu': ['st-warn', '⏳'], loi: ['st-err', '🔴'] };
 const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); };
 const isAdv = () => (modeInfo.mode || 'nguoi-moi') === 'nang-cao';
 function chip(text, cls) { return el('span', text, 'st ' + cls); }
@@ -79,6 +79,7 @@ function goNext(n) {
   if (n.page === 'man-nhan') return openLabels(n.unit);
   if (n.page === 'test-case') return openUnitTc(n.unit);
   if (n.page === 'chay') return tab('run');
+  if (n.page === 'moi-truong') return tab('env');
   return tab('health');
 }
 (function addHomeFilter() {
@@ -117,7 +118,7 @@ async function onLabelModule() {
 }
 async function onLabelUnit() {
   LCUR = LUNITS.find((u) => u.key === $('l-sub').value) || null;
-  $('l-form').classList.add('hide'); $('l-detail').classList.add('hide');
+  $('l-form').classList.add('hide'); LLABELS = null; labelTab('list');
   await loadScreens();
 }
 async function loadScreens() {
@@ -129,7 +130,7 @@ async function loadScreens() {
 function renderScreens() {
   const list = (LSCREENS && LSCREENS.screens) || [];
   const tb = $('l-screens'); tb.innerHTML = '';
-  const ready = list.filter((x) => x.status === 'da-thu').length;
+  const ready = list.filter((x) => x.elements > 0).length;
   $('l-sum').textContent = LCUR ? LCUR.label + ': ' + ready + '/' + list.length + ' màn có nhãn' : '';
   if (!list.length) {
     const tr = el('tr', ''); const td = el('td', isAdv() ? 'Module này chưa có màn nào. Bấm "+ Thêm màn" để khai màn đầu tiên (tên, đường dẫn, loại màn).' : 'Module này chưa có màn nào. Nhờ Lead QA thêm màn ở chế độ Nâng cao.');
@@ -140,8 +141,10 @@ function renderScreens() {
     // G-33: tick màn cần thu; mặc định tick màn lỗi hoặc chưa có nhãn; màn chưa có đường dẫn không tick được
     const ck = el('td', '', 'adv-only'); const cb = el('input'); cb.type = 'checkbox'; cb.className = 'l-pick'; cb.value = x.name; cb.style.width = 'auto';
     cb.disabled = !x.url; cb.checked = Boolean(x.url) && (x.status === 'loi' || x.status === 'du-kien' || !x.elements);
-    cb.title = x.url ? 'Chọn để thu nhãn màn này' : 'Chưa có đường dẫn: bấm Sửa để thêm';
-    cb.onchange = updatePick; ck.appendChild(cb); tr.appendChild(ck);
+    cb.title = x.url ? 'Chọn để thu nhãn màn này' : 'Chưa có đường dẫn nên chưa thu được: bấm Sửa ở dòng này để nhập đường dẫn';
+    cb.onchange = updatePick; ck.appendChild(cb);
+    if (!x.url) { const lk = el('span', '🔒', 'muted'); lk.title = cb.title; lk.style.marginLeft = '2px'; ck.appendChild(lk); }
+    tr.appendChild(ck);
     const nm = el('td', '');
     if (x.elements) { const a = el('a', x.name); a.href = '#'; a.onclick = (e) => { e.preventDefault(); showLabels(x.name); }; nm.appendChild(a); } else nm.appendChild(el('span', x.name));
     tr.appendChild(nm);
@@ -159,6 +162,13 @@ function renderScreens() {
     const del = el('button', 'Xóa', 'd'); del.onclick = () => removeScreen(x); del.style.marginLeft = '4px';
     act.appendChild(ed); act.appendChild(del); tr.appendChild(act);
     tb.appendChild(tr);
+  }
+  // G-38: nói rõ vì sao ô chọn bị khóa
+  const locked = list.filter((x) => !x.url).map((x) => x.name);
+  const tr = el('tr', '', 'adv-only'); tr.id = 'l-locknote';
+  if (locked.length) {
+    const td = el('td', '🔒 ' + locked.length + ' màn chưa có đường dẫn nên chưa chọn để thu được (' + locked.join(', ') + '): bấm Sửa ở dòng đó, nhập đường dẫn rồi Lưu.', 'muted');
+    td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr);
   }
   updatePick();
 }
@@ -235,7 +245,7 @@ async function showLabels(name) {
   } else if (r.diff) df.appendChild(el('div', 'Lần thu ' + fmtTime(r.diff.at) + ': nhãn khớp với lần trước.', 'msg ok'));
   $('l-q').value = '';
   renderLabels();
-  $('l-detail').classList.remove('hide');
+  labelTab('labels');
   $('l-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderLabels() {
@@ -249,7 +259,7 @@ function renderLabels() {
   }
 }
 $('l-q').oninput = renderLabels;
-$('l-dclose').onclick = () => $('l-detail').classList.add('hide');
+$('l-dclose').onclick = () => { LLABELS = null; labelTab('list'); };
 
 // ---------------- U.15.3 Tiến độ thu nhãn ----------------
 let LH_TIMER = null;
@@ -294,5 +304,17 @@ async function pollLabelHarvest(quiet) {
   else if (!quiet) await loadScreens();
 }
 
-// Trang Tổng quan mở mặc định (U.15.1 a)
-tab('home');
+// U.15.2 (M4): tab con của trang Màn & nhãn – Danh sách màn / Nhãn của màn / Lịch sử thu nhãn
+function labelTab(which) {
+  for (const b of document.querySelectorAll('#l-tabs button')) b.classList.toggle('on', b.dataset.lt === which);
+  $('l-tab-list').classList.toggle('hide', which !== 'list');
+  $('l-detail').classList.toggle('hide', which !== 'labels' || !LLABELS);
+  $('l-nolabel').classList.toggle('hide', which !== 'labels' || !!LLABELS);
+  $('l-tab-hist').classList.toggle('hide', which !== 'hist');
+  if (which === 'hist') loadHist('labels');
+}
+for (const b of document.querySelectorAll('#l-tabs button')) b.onclick = () => labelTab(b.dataset.lt);
+$('l-golist').onclick = () => labelTab('list');
+
+// Trang Tổng quan mở mặc định (U.15.1 a); link sâu /workbench#<trang> mở thẳng trang đó (ví dụ #health của bộ cài)
+tab((location.hash || '').slice(1) || 'home');

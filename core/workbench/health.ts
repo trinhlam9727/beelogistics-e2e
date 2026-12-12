@@ -65,13 +65,13 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   const envFile = path.join(root(), 'config', `.env.${envName}`);
   let vars: Record<string, string> = {};
   if (!fs.existsSync(envFile)) {
-    items.push({ id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Chưa có file', fix: 'Điền địa chỉ môi trường và tài khoản ở khung "Tài khoản đăng nhập" bên dưới rồi bấm Lưu (Workbench tự tạo file)' });
+    items.push({ id: 'envfile', label: `Cấu hình môi trường ${envName.toUpperCase()}`, status: 'fail', detail: 'Chưa có địa chỉ và tài khoản', fix: 'Vào trang 1.4 Môi trường & tài khoản, điền địa chỉ môi trường và tài khoản rồi bấm Lưu (Workbench tự tạo cấu hình)' });
   } else {
     vars = dotenv.parse(fs.readFileSync(envFile));
     const base = (vars.BASE_URL ?? '').trim();
     items.push(base
-      ? { id: 'envfile', label: `File config/.env.${envName}`, status: 'ok', detail: `Có file, BASE_URL = ${base}` }
-      : { id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Thiếu BASE_URL', fix: 'Điền "Địa chỉ môi trường test" ở khung Tài khoản đăng nhập bên dưới rồi bấm Lưu' });
+      ? { id: 'envfile', label: `Cấu hình môi trường ${envName.toUpperCase()}`, status: 'ok', detail: `Có, địa chỉ ${base}` }
+      : { id: 'envfile', label: `Cấu hình môi trường ${envName.toUpperCase()}`, status: 'fail', detail: 'Chưa có địa chỉ môi trường', fix: 'Vào trang 1.4 Môi trường & tài khoản, điền "Địa chỉ môi trường test" rồi bấm Lưu' });
   }
 
   // 5. Tài khoản và phiên đăng nhập từng vai (không in giá trị)
@@ -86,7 +86,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     let action: HealthItem['action'];
     if (!has) {
       status = r.required ? 'fail' : 'warn';
-      fix = `Điền tên đăng nhập và mật khẩu ${r.label} ở khung Tài khoản đăng nhập bên dưới${r.required ? '' : ' (chỉ cần khi chạy test của vai này)'}`;
+      fix = `Điền tên đăng nhập và mật khẩu ${r.label} ở trang 1.4 Môi trường & tài khoản${r.required ? '' : ' (chỉ cần khi chạy test của vai này)'}`;
     } else if (!st) {
       status = 'warn';
       detail += ', chưa đăng nhập lần nào (chưa có phiên)';
@@ -150,7 +150,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   // G-09: mã PIN Lead QA (bật chế độ Nâng cao)
   items.push(hasLeadPin()
     ? { id: 'pin', label: 'Mã PIN Lead QA', status: 'ok', detail: 'Đã đặt (chỉ người có PIN bật được chế độ Nâng cao)' }
-    : { id: 'pin', label: 'Mã PIN Lead QA', status: 'warn', detail: 'Chưa đặt: máy chỉ dùng được chế độ Người mới', fix: 'Lead QA đặt PIN ở khung "Mã PIN Lead QA" bên dưới', action: { id: 'set-pin', label: 'Đặt PIN' } });
+    : { id: 'pin', label: 'Mã PIN Lead QA', status: 'warn', detail: 'Chưa đặt: máy chỉ dùng được chế độ Người mới', fix: 'Lead QA đặt PIN ở trang 1.5 Chế độ & PIN', action: { id: 'set-pin', label: 'Đặt PIN' } });
 
   // 8. Lượt chạy đang giữ thư mục
   const lock = readRunLock();

@@ -1029,6 +1029,33 @@ test('TC-WB-U15-01 Tổng quan: việc còn thiếu, chip thống nhất, việc
   assert.deepEqual(nextActions([unitRows([ready])[0]], { browserOk: true, envOk: true }), []);
 });
 
+test('TC-WB-G38 màn có nhãn nhưng mất đường dẫn: chip vàng "Thiếu đường dẫn – bấm Sửa để nhập", không xanh "Đã thu"; Tổng quan đếm vào việc còn thiếu', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  // Bỏ đường dẫn của Partner Search trong harvest.json (giống khi file mất lúc đổi nhánh), nhãn trong danh mục giữ nguyên
+  const hf = path.join(dir, 'config/harvest.json');
+  const hv = JSON.parse(fs.readFileSync(hf, 'utf8'));
+  hv.screens = hv.screens.filter((s: { name: string }) => s.name !== 'Partner Search');
+  fs.writeFileSync(hf, JSON.stringify(hv, null, 2));
+  const ps = (await unitScreens('PARTNER')).screens.find((s) => s.name === 'Partner Search')!;
+  assert.ok(ps.elements > 0, 'nhãn vẫn còn');
+  assert.equal(ps.url, '');
+  assert.equal(ps.status, 'co-nhan-thieu-duong-dan');
+  assert.equal(ps.statusLabel, 'Thiếu đường dẫn – bấm Sửa để nhập');
+  // Đường dẫn rỗng trong harvest.json cũng tính là thiếu
+  hv.screens.push({ name: 'Partner Search', url: '  ', kind: 'search' }); fs.writeFileSync(hf, JSON.stringify(hv, null, 2));
+  assert.equal((await unitScreens('PARTNER')).screens.find((s) => s.name === 'Partner Search')!.status, 'co-nhan-thieu-duong-dan');
+  // Tổng quan: đơn vị có màn thiếu đường dẫn (dù đã có nhãn) → có việc còn thiếu, không Sẵn sàng
+  const u = ovUnit({ key: 'P', label: 'Partner', cases: 3, auto: 3, screens: [sc('P Search', 40, false), sc('P Detail', 20)], lastRun: { runId: 'r', at: '2026-12-12T11:00:00Z', total: 3, passed: 3, failed: 0, skipped: 0 } });
+  assert.deepEqual(unitGaps(u), ['1 màn chưa có đường dẫn']);
+  assert.equal(unitChip(u), 'can-xem');
+  const ov = await unitsOverview();
+  const pu = ov.units.find((x) => x.key === 'PARTNER')!;
+  assert.ok(pu.readiness.screens.find((s) => s.name === 'Partner Search')!.canHarvest === false);
+  // Thu nhãn từ chối màn thiếu đường dẫn bằng lời thường
+  const r = startHarvest('PARTNER', () => { throw new Error('không được chạy'); }, ['Partner Search']);
+  assert.equal(r.ok, false); assert.match(r.error!, /chưa có đường dẫn/);
+}));
+
 test('TC-WB-U15-02 Màn & nhãn: danh sách màn đủ cột, xem nhãn có số TC dùng và phần khác lần thu trước, thêm/sửa/xóa màn dự kiến, màn có TC dùng cần PIN', () => inTmp(async (dir) => {
   repoCopy(dir);
   const p = await unitScreens('PARTNER');

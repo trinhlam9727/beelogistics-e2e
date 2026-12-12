@@ -45,7 +45,7 @@ function harvestCfg(): { screens: { name: string; url: string; kind: string }[] 
 }
 
 export function unitReadiness(u: ModuleUnit, cat: Catalog = loadCatalog()): UnitReadiness {
-  const hv = new Set(harvestCfg().screens.map((s) => s.name));
+  const hv = new Set(harvestCfg().screens.filter((s) => String(s.url ?? '').trim()).map((s) => s.name));
   const count = (n: string) => cat.elements.filter((e) => e.screen === n).length;
   const screens = [
     ...u.screens.map((n) => ({ name: n, elements: count(n), inCatalog: Boolean(cat.screens[n]), canHarvest: hv.has(n) })),

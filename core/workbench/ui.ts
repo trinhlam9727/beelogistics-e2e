@@ -55,7 +55,7 @@ export const workbenchHtml = () => `<!doctype html>
   th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
   th { background: #f9fafb; font-weight: 600; }
   tr.sel td { background: #eff6ff; }
-  button.b { font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; cursor: pointer; }
+  button.b, button.s, button.d { font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; cursor: pointer; }
   button.s { background: #fff; color: #1f2937; border-color: #d1d5db; }
   button.d { background: #fff; color: #b91c1c; border-color: #fecaca; }
   label { display: block; font-size: 12px; color: #4b5563; margin: 8px 0 3px; }
@@ -77,7 +77,7 @@ export const workbenchHtml = () => `<!doctype html>
   .muted { color: #6b7280; font-size: 12px; }
   code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   .hide { display: none; }
-  body.m-nguoi-moi .adv-only, body.m-nang-cao .novice-only { display: none; }
+  body.m-nguoi-moi .adv-only, body.m-nang-cao .novice-only { display: none !important; }
   .step { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #eef0f3; border-radius: 6px; margin-bottom: 6px; background: #fff; }
   .step.manual { background: #fafafa; }
   .step.bad { border-color: #fca5a5; background: #fef2f2; }
@@ -105,7 +105,7 @@ export const workbenchHtml = () => `<!doctype html>
   .c-ung-dung { color: #b91c1c; } .c-kich-ban { color: #7c3aed; } .c-moi-truong { color: #b45309; } .c-du-lieu { color: #0369a1; } .c-bug-da-biet { color: #6b7280; } .c-bug-da-sua { color: #15803d; } .c-chua-ro { color: #374151; }
 </style>
 </head>
-<body>
+<body class="m-nguoi-moi">
 <aside id="side">
   <div class="brand"><b>QA Workbench</b><span>${esc(loadProject().title)}</span></div>
   <nav id="menu">
@@ -428,7 +428,7 @@ export const workbenchHtml = () => `<!doctype html>
       <table data-search="Tìm vai"><thead><tr><th>Vai</th><th style="width:140px">Tài khoản</th><th style="width:220px">Phiên đăng nhập</th><th style="width:190px"></th></tr></thead><tbody id="e-sessions"></tbody></table><div id="e-loginmsg"></div>
     </div>
     <div class="card" id="e-card"><strong>Tài khoản</strong>
-      <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này (file <code id="e-file">config/.env.test</code>), không đưa lên GitHub, không hiện lại ở đây.</p>
+      <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này, không đưa lên GitHub, không hiện lại ở đây.<span class="adv-only"> File cấu hình: <code id="e-file">config/.env.test</code>.</span></p>
       <div id="e-fields"></div>
       <div class="row" style="margin-top:12px"><button class="b" id="e-save">Lưu tài khoản</button></div><div id="e-msg"></div>
     </div>
@@ -487,7 +487,7 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="card hide adv-only" id="md-form"><strong id="md-ftitle">Thêm module</strong>
       <div class="grid3"><div><label id="md-lname">Tên module</label><input id="md-name" /></div><div id="md-subbox"><label>Submodule đầu tiên (để trống nếu module chỉ có một file testcase)</label><input id="md-sub" /></div><div style="align-self:flex-end" class="row"><button class="b" id="md-save">Lưu</button><button class="s" id="md-cancel">Hủy</button></div></div>
       <div id="md-fmsg"></div></div>
-    <div class="card"><table data-search="Tìm module hoặc submodule"><thead><tr><th>Module › Submodule</th><th style="width:110px">Testcase</th><th style="width:90px">Số màn</th><th style="width:260px" class="adv-only"></th></tr></thead><tbody id="md-body"></tbody></table><div id="md-msg"></div>
+    <div class="card"><table data-search="Tìm module hoặc submodule"><thead><tr><th>Module › Submodule</th><th style="width:110px">Testcase</th><th style="width:90px">Số màn</th><th style="width:340px" class="adv-only"></th></tr></thead><tbody id="md-body"></tbody></table><div id="md-msg"></div>
       <p class="muted novice-only">Thêm, đổi tên và đổi thứ tự module do Lead QA làm ở chế độ Nâng cao.</p></div>
     <div class="card hist" data-page="modules"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
     <div class="note"><b>Lưu ý</b>Đổi tên chỉ đổi tên hiển thị; mã module và file testcase giữ nguyên để testcase, suite cũ không gãy. Chỉ xóa được module/submodule còn trống (chưa có màn, chưa có file testcase).</div>
@@ -688,6 +688,7 @@ async function runHealth() {
     tb.appendChild(tr);
   }
   const bad = (r.items || []).filter((x) => x.status === 'fail').length;
+  $('bd-health').textContent = bad ? String(bad) : '';
   const noSession = (r.items || []).filter((x) => /^role-/.test(x.id) && x.action && /^login-/.test(x.action.id));
   if (bad) msg('h-msg', 'err', bad + ' mục đỏ cần sửa trước khi chạy test.');
   else if (noSession.length) msg('h-msg', 'warn', 'Máy chạy được test, nhưng ' + noSession.map((x) => x.label.replace(/^Tài khoản /, '')).join(', ') + ' chưa có phiên đăng nhập: thu nhãn màn hình cần đăng nhập trước, bấm "Đăng nhập và lưu phiên" ở dòng tương ứng.');

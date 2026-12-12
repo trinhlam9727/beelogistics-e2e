@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test:unit": "tsx --test workbench/workbench.test.ts tools/migrate-layout.test.ts",
+    "test:unit": "tsx --test workbench/workbench.test.ts workbench/ui.test.ts tools/migrate-layout.test.ts",
     "check-core": "tsx tools/check-core.ts",
     "test:imports": "node tests-pw/run.js"
   },
@@ -23,6 +23,7 @@
     "**/*.json",
     "CHANGELOG.md",
     "!workbench/workbench.test.ts",
+    "!workbench/ui.test.ts",
     "!tools/migrate-layout.test.ts",
     "!workbench/fixtures/**",
     "!test-results/**",
