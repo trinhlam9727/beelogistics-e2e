@@ -21,8 +21,8 @@ Mức đánh giá: **Đạt** (đủ tiêu chí, có bằng chứng) · **Đạt
 
 | Mã | Việc | Đánh giá | Bằng chứng | Lỗ hổng còn mở |
 | --- | --- | --- | --- | --- |
-| U.1 | Khai báo module (`config/modules.json`) | Chưa giao | Đợt 2 đang làm, chưa có PR | |
-| U.2 | Chuyển dữ liệu vào `specs/modules/` | Chưa giao | Builder báo 63 = 63 TC tự động trong thread (12/12 21:24), chưa có PR để kiểm | |
+| U.1 | Khai báo module (`config/modules.json`) | Đạt (PR 35, chưa merge) | 12 module/30 file; unit TC-WB-M01/M02 kiểm màn không có trong catalog, màn thuộc hai submodule, file dùng chung; `lint-qa` 0 cảnh báo | |
+| U.2 | Chuyển dữ liệu vào `specs/modules/` | Đạt (PR 35, chưa merge) | Giám sát đếm độc lập bằng `playwright --list` trên chromium + state-change: file gốc main 46+7 / 6 / 4 = 63; file module 46+7 / 6 / 1+1+1+1 = 63. Suite SUITE-DOC-01 không chọn file vẫn tìm đúng `Document/Workspace.xlsx` | G-07, G-08. Rà catalog Partner trên TEST còn chờ máy Trinh |
 | U.3 | Cài đặt một chạm + trang Kiểm tra máy | Đạt một phần | PR 26; Trinh chạy trang Kiểm tra máy trên Windows 12/12 xanh | G-03, G-04, G-06 |
 | U.4 | Đồng bộ an toàn | Đạt một phần | `workbench/sync.ts:98–104` không đẩy main; `.githooks/pre-push` chặn main | G-02, G-03 |
 | U.5 | Chế độ người mới | Đạt một phần | Gọi `POST /api/qa/run` SUITE-E2E-DYNAMIC ở chế độ người mới → bị từ chối kèm lý do (12/12) | G-01, G-05 |
@@ -32,7 +32,7 @@ Mức đánh giá: **Đạt** (đủ tiêu chí, có bằng chứng) · **Đạt
 | U.9 | Suite theo module | Chưa giao | | |
 | U.10 | Plan theo module | Chưa giao | | |
 | U.11 | Kết quả dễ đọc | Chưa giao | | |
-| U.12 | Kiểm tra trên CI | Chưa giao | | |
+| U.12 | Kiểm tra trên CI | Đạt (PR 35, chưa merge) | Giám sát cố ý làm sai 2 kiểu trong `Rate-Cost/Tariff.xlsx` (màn không có, component sai) → `lint-modules` exit 1, báo đúng file; CI có bước `npm run lint-modules` | |
 | U.13 | Tài liệu nhập môn | Chưa giao | | |
 | U.14 | Thí điểm (cần người thật, Q8 chưa có tên) | Chưa giao | | Chờ Trinh chọn người |
 
@@ -54,10 +54,13 @@ Mức đánh giá: **Đạt** (đủ tiêu chí, có bằng chứng) · **Đạt
 | G-03 | Trung bình | U.3, U.4 | Trang Kiểm tra máy không kiểm `core.hooksPath = .githooks`, nên máy mới chưa chạy `cai-dat.bat` (DESKTOP-JREP4QD) không biết mình thiếu chặn main | `workbench/health.ts` không có mục hook | Thêm dòng "Chặn đẩy main" xanh/đỏ, nút tự cài hook | Mở |
 | G-04 | Trung bình | U.3 | Mục 7.1 yêu cầu "Lead điền tài khoản một lần qua form trên trang Kiểm tra máy"; hiện chỉ hướng dẫn mở `.env` bằng Notepad | `workbench/health.ts:69–75`, `ui.ts:175` | Form nhập BASE_URL và tài khoản từng vai, ghi `config/.env.test` (không lên git, không hiện lại mật khẩu) | Mở |
 | G-05 | Trung bình | U.5 | Công tắc chế độ không có khóa: `POST /api/qa/mode` chuyển sang nâng cao chỉ một lần bấm, người mới tự tắt được. File 07 mục 7.8 ghi "Lead tắt" | `workbench/api.ts` route mode | Mã PIN của Lead (lưu băm trong `.runner/`), hoặc xác nhận gõ lại; ghi nhật ký ai đổi lúc nào. Suite/plan sửa ở chế độ người mới cũng không được biến suite kỹ thuật thành của mình | Mở |
-| G-06 | Trung bình | Tất cả U | Chưa có test tự động nào cho `workbench/` (mode, sync, store, tc-store, health); CI không chạy gì của Workbench. Trái yêu cầu "mỗi việc có test tự động" | `test:unit` chỉ chạy `oracle/calc.test.ts` | Thêm `workbench/*.test.ts` (node:test) vào `test:unit`, chạy trên CI; gồm ca từ chối người mới, chặn main, đường dẫn ngoài `specs/` | Mở |
+| G-06 | Trung bình | Tất cả U | Chưa có test tự động nào cho `workbench/` (mode, sync, store, tc-store, health); CI không chạy gì của Workbench. Trái yêu cầu "mỗi việc có test tự động" | `test:unit` chỉ chạy `oracle/calc.test.ts` | Thêm `workbench/*.test.ts` (node:test) vào `test:unit`, chạy trên CI; gồm ca từ chối người mới, chặn main, đường dẫn ngoài `specs/` | Một phần: PR 35 thêm 11 test TC-WB-* (module, suite). Còn thiếu test cho mode, sync, health |
+| G-07 | Trung bình | U.2 (K2), U.9 | Suite theo mã có TC đổi trạng thái bị bỏ âm thầm: suite thử {TC-PRS-CS-001, TC-TRF-001} được tính chỉ đọc, xem trước chỉ còn TC-TRF-001 kèm lỗi tiếng Anh "Error: No tests found." của lượt file Partner, không nói vì sao CS-001 biến mất. Trái nguyên tắc "số testcase hiện đúng với số runner sẽ chạy" (U.9) | API `/api/qa/suites/SUITE-SV-01/preview` trên PR 35 | Xem trước và log chạy liệt kê từng mã bị loại kèm lý do bằng câu thường; lượt rỗng không hiện lỗi Playwright thô; setup đăng nhập không tính là testcase | Mở |
+| G-08 | Thấp | U.2 (K3), U.11 | Tag module vẫn lấy từ bảng cứng trong `tests/tc.spec.ts:15` (chỉ PRS/CS/CU → @partner), TC Document/Tariff/Sales nhận `@other`; không dùng `modules.json`. Kết quả theo module (U.11) sẽ sai nhóm | Preview SUITE-DOC-01: tags `auto, other, …` | Lấy module/submodule từ vị trí file trong `modules.json`, gắn tag và ghi vào `results.json` | Mở |
 
 ## Nhật ký giám sát
 
 | Thời điểm (giờ VN) | Việc | Kết quả |
 | --- | --- | --- |
 | 12/12 21:30 | Kiểm nền main `d10173f`: typecheck, unit, 4 lint, mở Workbench, thử U.5 | Nền xanh; U.3–U.5 đạt một phần; mở G-01..G-06, gửi thread dựng |
+| 12/12 21:35 | Kiểm PR 35 (Đợt 2: U.1, U.2, U.12, K2): typecheck, unit 21/21, lint-qa, lint-modules, 3 lint khác, dashboard; đếm 63 độc lập; thử CI đỏ; thử suite theo mã qua API | U.1, U.2, U.12 đạt. G-01 vẫn mở và nay áp dụng cho mọi suite theo mã. Mở G-07, G-08 |
