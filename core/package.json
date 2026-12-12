@@ -1,0 +1,11 @@
+{
+  "name": "@qa/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lõi QA dùng chung: keyword runner, Workbench, report, lint. Không chứa gì riêng của một project.",
+  "type": "commonjs",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test:unit": "cd ../projects/fms && tsx --test ../../core/workbench/workbench.test.ts"
+  }
+}

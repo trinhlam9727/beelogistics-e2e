@@ -1,22 +1,24 @@
-# Playwright
+# Playwright (mọi project)
 node_modules/
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-/playwright/.auth/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
 
 # Bí mật và phiên đăng nhập: KHÔNG đưa vào Git
 .env
 .env.*
-config/.env.*
-!config/.env.example
+!.env.example
 .auth/
 
-# Kết quả chạy runner (bản sao Excel có kết quả, báo cáo, ảnh)
-/results/*
-!/results/menu-baseline-*.json
-!/results/menu-baseline-*.md
+# Kết quả chạy runner của từng project (bản sao Excel có kết quả, báo cáo, ảnh)
+/results/
+/projects/*/results/*
+!/projects/*/results/menu-baseline-*.json
+!/projects/*/results/menu-baseline-*.md
+!/projects/*/results/cost-audit-*/
+!/projects/*/results/fin-audit-*/
 docs/reports/
 
 # Excel đang mở tạo file khóa tạm
@@ -27,5 +29,5 @@ docs/reports/
 Thumbs.db
 *.log
 
-# Bộ nhớ đệm danh sách TC của runner
-/.runner/
+# Bộ nhớ đệm và trạng thái cục bộ của runner/Workbench (mỗi máy một bản)
+.runner/

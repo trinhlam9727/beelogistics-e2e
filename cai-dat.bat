@@ -49,13 +49,16 @@ if not errorlevel 1 (
 )
 
 echo [4/4] File cấu hình môi trường...
-if exist "config\.env.test" (
-  echo config\.env.test đã có, giữ nguyên.
+rem Từ 12/12 dữ liệu FMS nằm ở projects\fms: chuyển file cũ (mật khẩu, phiên đăng nhập, PIN, kết quả) sang nếu còn
+call npm run -s migrate
+set "PROJ=projects\fms"
+if exist "%PROJ%\config\.env.test" (
+  echo %PROJ%\config\.env.test đã có, giữ nguyên.
 ) else (
-  copy /y "config\.env.example" "config\.env.test" >nul
-  echo Đã tạo config\.env.test từ mẫu. Notepad sẽ mở ra: điền BASE_URL và tài khoản, lưu lại rồi đóng.
+  copy /y "%PROJ%\config\.env.example" "%PROJ%\config\.env.test" >nul
+  echo Đã tạo %PROJ%\config\.env.test từ mẫu. Notepad sẽ mở ra: điền BASE_URL và tài khoản, lưu lại rồi đóng.
   echo Không gửi file này cho ai và không đưa lên Git.
-  notepad "config\.env.test"
+  notepad "%PROJ%\config\.env.test"
 )
 
 echo.
