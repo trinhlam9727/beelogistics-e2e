@@ -66,3 +66,23 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
   const list = writing.slice(0, 5).map((w) => `${w.id} (${w.reasons[0]})`).join('; ');
   return { readOnly: false, reason: `${writing.length} testcase có bước lưu/đổi dữ liệu: ${list}${writing.length > 5 ? '; …' : ''}`, writing };
 }
+
+export interface TcSelection { run: string[]; excluded: { id: string; reason: string }[] }
+
+/**
+ * G-07: mã TC nào của một file sẽ thật sự chạy với suite này, mã nào bị loại và vì sao (câu thường).
+ * novice = true thì loại thêm testcase có bước lưu/đổi dữ liệu (đúng như lượt chạy dùng --grep-invert @ghi-du-lieu).
+ */
+export async function selectTcIds(file: string, ids: string[] | null, s: Suite, novice: boolean): Promise<TcSelection> {
+  const m = await fileWriteMap(file);
+  const chromium = !s.filter.project || s.filter.project === 'chromium';
+  const run: string[] = [];
+  const excluded: TcSelection['excluded'] = [];
+  for (const id of ids ?? m.auto) {
+    if (!m.auto.includes(id)) excluded.push({ id, reason: 'chưa bật Chạy tự động (cột Note chưa có [Auto: Yes]) hoặc còn lỗi cú pháp' });
+    else if (/-CS-\d+$/.test(id) && chromium) excluded.push({ id, reason: 'testcase đổi trạng thái, chỉ chạy ở project state-change (chế độ nâng cao)' });
+    else if (novice && m.writes.get(id)?.length) excluded.push({ id, reason: `có bước lưu/đổi dữ liệu (${m.writes.get(id)![0]}), chế độ người mới không chạy` });
+    else run.push(id);
+  }
+  return { run, excluded };
+}

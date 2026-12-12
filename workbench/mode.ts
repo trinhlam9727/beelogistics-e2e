@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import * as os from 'node:os';
 import type { Suite } from './store';
 
 /**
@@ -39,31 +40,52 @@ export function hasLeadPin(): boolean {
   return Boolean(readSettings().pinHash);
 }
 
+const pinOk = (st: Settings, p: string) =>
+  Boolean(p && st.pinHash && crypto.timingSafeEqual(Buffer.from(hashPin(p, st.pinSalt ?? '')), Buffer.from(st.pinHash)));
+
 /**
- * G-05: chuyển sang Nâng cao cần mã PIN của Lead QA (lần đầu thì đặt PIN, tối thiểu 4 ký tự).
- * Chuyển về Người mới không cần PIN. Mỗi lần đổi ghi một dòng vào .runner/mode-log.jsonl.
+ * G-05/G-09: chuyển sang Nâng cao cần mã PIN của Lead QA. Nút chuyển chế độ KHÔNG tạo PIN: máy chưa có PIN thì báo
+ * Lead đặt ở tab Kiểm tra máy (setLeadPin). Chuyển về Người mới không cần PIN.
+ * Mỗi lần đổi, kể cả nhập sai PIN, ghi một dòng vào .runner/mode-log.jsonl (giờ, người, tên máy).
  */
-export function setMode(mode: WorkbenchMode, pin?: string, who?: string): { ok: boolean; mode: WorkbenchMode; error?: string; pinCreated?: boolean } {
+export function setMode(mode: WorkbenchMode, pin?: string, who?: string): { ok: boolean; mode: WorkbenchMode; error?: string } {
   const st = readSettings();
-  let pinCreated = false;
+  const from = getMode();
   if (mode === 'nang-cao') {
-    const p = String(pin ?? '').trim();
     if (!st.pinHash) {
-      if (p.length < 4) return { ok: false, mode: getMode(), error: 'Máy này chưa có mã PIN của Lead QA. Nhập một mã PIN mới (ít nhất 4 ký tự) để đặt và chuyển sang Nâng cao.' };
-      st.pinSalt = crypto.randomBytes(16).toString('hex');
-      st.pinHash = hashPin(p, st.pinSalt);
-      pinCreated = true;
-    } else if (!p || !crypto.timingSafeEqual(Buffer.from(hashPin(p, st.pinSalt ?? '')), Buffer.from(st.pinHash))) {
-      logLine({ at: new Date().toISOString(), from: getMode(), to: mode, who: who || undefined, ok: false });
-      return { ok: false, mode: getMode(), error: 'Mã PIN không đúng. Chỉ Lead QA bật được chế độ Nâng cao.' };
+      logLine({ at: new Date().toISOString(), from, to: mode, who: who || undefined, host: os.hostname(), ok: false, reason: 'chưa có PIN' });
+      return { ok: false, mode: from, error: 'Máy này chưa đặt mã PIN của Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở tab Kiểm tra máy, khung "Mã PIN Lead QA".' };
+    }
+    if (!pinOk(st, String(pin ?? '').trim())) {
+      logLine({ at: new Date().toISOString(), from, to: mode, who: who || undefined, host: os.hostname(), ok: false, reason: 'sai PIN' });
+      return { ok: false, mode: from, error: 'Mã PIN không đúng. Chỉ Lead QA bật được chế độ Nâng cao.' };
     }
   }
-  const from = getMode();
   st.mode = mode;
   st.changedAt = new Date().toISOString();
   writeSettings(st);
-  fs.appendFileSync(logFile(), JSON.stringify({ at: st.changedAt, from, to: mode, who: who || undefined, pinCreated: pinCreated || undefined }) + '\n', 'utf8');
-  return { ok: true, mode, pinCreated };
+  logLine({ at: st.changedAt, from, to: mode, who: who || undefined, host: os.hostname() });
+  return { ok: true, mode };
+}
+
+/**
+ * G-09: Lead QA đặt hoặc đổi mã PIN ở tab Kiểm tra máy (thường làm cùng lúc điền tài khoản cho máy mới).
+ * Đổi PIN cần PIN cũ. PIN ít nhất 4 ký tự, lưu dạng băm scrypt có muối, không lưu chữ.
+ */
+export function setLeadPin(newPin: string, oldPin: string | undefined, who?: string): { ok: boolean; error?: string; created?: boolean } {
+  const st = readSettings();
+  const p = String(newPin ?? '').trim();
+  if (p.length < 4) return { ok: false, error: 'Mã PIN cần ít nhất 4 ký tự' };
+  const created = !st.pinHash;
+  if (!created && !pinOk(st, String(oldPin ?? '').trim())) {
+    logLine({ at: new Date().toISOString(), event: 'doi-pin', who: who || undefined, host: os.hostname(), ok: false, reason: 'sai PIN cũ' });
+    return { ok: false, error: 'Mã PIN hiện tại không đúng, chưa đổi PIN' };
+  }
+  st.pinSalt = crypto.randomBytes(16).toString('hex');
+  st.pinHash = hashPin(p, st.pinSalt);
+  writeSettings(st);
+  logLine({ at: new Date().toISOString(), event: created ? 'dat-pin' : 'doi-pin', who: who || undefined, host: os.hostname() });
+  return { ok: true, created };
 }
 
 function logLine(o: object) {
