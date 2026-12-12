@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New customer - Demo Shop</title><link rel="stylesheet" href="/app.css"><script src="/app.js"></script><script>demo.guard()</script></head>
+<body>
+<div class="layout"><nav></nav>
+<main>
+  <h1>New customer</h1>
+  <form class="card" id="f" novalidate aria-label="Customer">
+    <div class="filters">
+      <div class="field"><label for="name">Customer Name</label><input id="name" required aria-describedby="name-err"><span class="error" id="name-err"></span></div>
+      <div class="field"><label for="city">City</label><select id="city" required aria-describedby="city-err"><option value="">Select city</option><option>Hanoi</option><option>Ho Chi Minh</option><option>Da Nang</option></select><span class="error" id="city-err"></span></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email"></div>
+    </div>
+    <p>
+      <button class="primary" type="submit">Save</button>
+      <button class="secondary" type="button" id="cancel">Cancel</button>
+    </p>
+  </form>
+</main></div>
+<script>
+  demo.shell('Customers');
+  document.getElementById('cancel').onclick = function () { location.href = '/customers'; };
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var ok = true;
+    [['name', 'Customer Name is required'], ['city', 'City is required']].forEach(function (x) {
+      var el = document.getElementById(x[0]), err = document.getElementById(x[0] + '-err');
+      var bad = !el.value.trim();
+      el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      err.textContent = bad ? x[1] : '';
+      if (bad) ok = false;
+    });
+    if (!ok) return;
+    var c = demo.addCustomer({ name: document.getElementById('name').value.trim(), city: document.getElementById('city').value, email: document.getElementById('email').value.trim() });
+    demo.toast('Customer ' + c.code + ' saved');
+    document.getElementById('f').reset();
+  };
+</script>
+</body></html>

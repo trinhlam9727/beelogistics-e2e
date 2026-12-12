@@ -2,6 +2,17 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.5.4 – Chưa phát hành (số tạm cho CI; số chính thức chốt ở bước gộp cuối)
+PR B (S.6.1–S.6.2, G-34, G-35): lõi chạy được project chỉ có cấu hình và cài được như gói JS ngoài repo.
+- `project.ts`: mục tùy chọn `localApp { dir, port }` (web tĩnh chạy trên máy của project) + kiểm hợp lệ bằng câu thường. Lý do: project demo cần web để test mà không phụ thuộc mạng hay hệ thống thật.
+- `tools/local-app.ts` (mới): máy chủ trang tĩnh chỉ mở 127.0.0.1, chặn đường dẫn đi ra ngoài thư mục web; lệnh `qa app`. `playwright/config.ts` tự bật qua `webServer` khi project có `localApp`; `server.ts` (Workbench) cũng tự bật để Kiểm tra máy thấy web.
+- `playwright/default.config.ts` + `playwright/config-path.ts` (mới): project không có `playwright.config.ts` dùng cấu hình mặc định của lõi; Workbench (`workbench/run.ts`, `api.ts`) và `qa test` tự thêm `--config`. `outputDir` và báo cáo html ghi vào thư mục project (trước đây ghi cạnh file cấu hình).
+- File tùy chọn của project mới: thiếu `config/flows.json` (`runner/core/steps.ts`), `config/overrides.json` (`runner/resolver/overrides.ts`), `config/labels.json` (`tools/harvest-labels.ts`, `--merge` tự tạo) thì coi là rỗng thay vì báo ENOENT.
+- `runner/adapters/select.ts`: hỗ trợ ô chọn `<select>` thật của HTML (chọn theo chữ hiện, đọc danh sách lựa chọn); trước đây chỉ có dropdown kiểu thư viện giao diện. Sửa ở lớp Select dùng chung nên mọi project hưởng.
+- G-34 bản JS: `paths.ts` thêm `coreFile()` (tìm .ts, gói dựng chỉ có .js thì dùng .js); mọi chỗ lõi chạy file của chính nó (reporter, local-app, export-tc, harvest-labels, lint-tc, cấu hình mặc định, `bin/qa.js`) đi qua đó. `specFilterArgs()` đổi bộ lọc `tests/tc.spec.ts` sang `.js` khi chạy spec keyword của gói dựng. `testMatch` của setup/state-change nhận cả `.js`. Dựng gói: `npm run core:pack` (scripts/dong-goi-loi.js).
+- `tests-pw/imports.spec.ts`: project chỉ có cấu hình (không có file .ts, như demo) bỏ qua bước "mọi đường @qa/core/*" có lý do, thay vì đòi ít nhất 1 đường.
+- Test mới `tools/project-files.test.ts` (TC-CORE-S14..S16).
+
 ## 0.5.3 – 13/12/2026
 - G-32: `package.json` có `exports` (`"./*": "./*.ts"`): `import('@qa/core/...')` chạy được cả khi Playwright nạp mã (trước đây báo "Cannot find module", đăng nhập kiểu mới của project hỏng trên máy thật). (Gói pack cài ngoài repo còn cần bản JS dựng sẵn: G-34, thread bộ cài.)
 - `tests-pw/`: kiểm import qua Playwright cho từng project (`npm run -w core test:imports`): mọi đường `@qa/core/*` project dùng nạp được bằng import động; mọi file của project có dùng lõi nạp được bằng import tĩnh với tsconfig của project. CI chạy bước này.

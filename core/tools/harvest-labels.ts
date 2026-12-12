@@ -251,7 +251,10 @@ async function main() {
   fs.writeFileSync(inProject('config/labels.harvested.json'), JSON.stringify(harvested, null, 2) + '\n', 'utf8');
 
   // So với danh mục đã duyệt
-  const curated = JSON.parse(fs.readFileSync(inProject('config/labels.json'), 'utf8')) as { screens: Record<string, { elements?: El[]; options?: Record<string, string[]> }> };
+  // Project mới chưa có danh mục: coi như rỗng, --merge sẽ tạo file (S.6.3 catalog sinh tự động)
+  const EMPTY = { version: 1, language: 'vi', source: 'harvest-labels', screens: {} };
+  const readCatalog = () => (fs.existsSync(inProject('config/labels.json')) ? JSON.parse(fs.readFileSync(inProject('config/labels.json'), 'utf8')) : structuredClone(EMPTY));
+  const curated = readCatalog() as { screens: Record<string, { elements?: El[]; options?: Record<string, string[]> }> };
   const lines: string[] = [`# So sánh nhãn UI với danh mục (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`, ''];
   let totalNew = 0;
   const mergeAdds: Record<string, El[]> = {};
@@ -285,8 +288,8 @@ async function main() {
   if (a.includes('--merge')) {
     const file = inProject('config/labels.json');
     fs.mkdirSync(inProject('.runner'), { recursive: true });
-    fs.copyFileSync(file, '.runner/labels.json.bak');
-    const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { screens: Record<string, { elements?: (El & { note?: string })[]; options?: Record<string, string[]>; url?: string }> };
+    if (fs.existsSync(file)) fs.copyFileSync(file, inProject('.runner', 'labels.json.bak'));
+    const doc = readCatalog() as { screens: Record<string, { elements?: (El & { note?: string })[]; options?: Record<string, string[]>; url?: string }> };
     let added = 0;
     for (const [name, fresh] of Object.entries(mergeAdds)) {
       const scr = (doc.screens[name] ??= { url: result[name].url, elements: [] });

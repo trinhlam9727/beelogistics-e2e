@@ -19,6 +19,7 @@ import { selectTcIds, suiteImpactDeep } from './impact';
 import { syncDown, syncStatus, syncUp } from './sync';
 import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
+import { playwrightConfigArgs, specFilterArgs } from '../playwright/config-path';
 import { projectRoot } from '../paths';
 
 /** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
@@ -100,7 +101,7 @@ async function noviceImpact(s: Suite, novice: boolean): Promise<{ readOnly: bool
 
 /** Liệt kê test mà suite chọn (playwright --list), không chạy test. Cần config/.env.<env> như khi chạy thật. */
 function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: string; file: string; tags: string[] }[]; error?: string; args: string[] }> {
-  const args = [...playwrightArgs(s), ...(getMode() === 'nguoi-moi' ? ['--grep-invert', '@ghi-du-lieu'] : [])];
+  const args = [...specFilterArgs(playwrightArgs(s)), ...(getMode() === 'nguoi-moi' ? ['--grep-invert', '@ghi-du-lieu'] : [])];
   let cli: string;
   try {
     cli = require.resolve('@playwright/test/cli', { paths: [ROOT()] });
@@ -108,7 +109,7 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
     return Promise.resolve({ ok: false, error: 'Chưa cài @playwright/test (npm ci)', args });
   }
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT(), env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...playwrightConfigArgs(), ...args], { cwd: ROOT(), env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
       const start = stdout.indexOf('{');
       if (start < 0) {
         const raw = stderr || stdout || String(err);

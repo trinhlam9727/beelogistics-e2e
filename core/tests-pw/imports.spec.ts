@@ -35,7 +35,10 @@ for (const name of projects) {
   const files = walk(root).filter((f) => fs.readFileSync(f, 'utf8').includes('@qa/core/'));
   const specs = [...new Set(files.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(SPEC_RE)].map((m) => m[1])))].sort();
 
+  // Project chỉ có cấu hình (không có file .ts nào, ví dụ demo) không import lõi: không có gì để kiểm
+  const hasCode = walk(root).some((f) => f.endsWith('.ts'));
   test(`${name}: mọi đường @qa/core/* project dùng nạp được bằng import động qua Playwright (${specs.length} đường)`, async () => {
+    test.skip(!hasCode, 'project chỉ có cấu hình, không có mã TypeScript import lõi');
     expect(specs.length).toBeGreaterThan(0);
     const failed: string[] = [];
     for (const s of specs) {

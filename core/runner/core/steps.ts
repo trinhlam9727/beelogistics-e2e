@@ -52,6 +52,8 @@ export type Flows = Record<string, Flow>;
 
 export function loadFlows(file?: string): Flows {
   const p = file ?? process.env.TC_FLOWS ?? path.resolve(projectRoot(), 'config/flows.json');
+  // Project chỉ có cấu hình (demo) có thể chưa khai luồng nào: coi như không có luồng
+  if (!file && !process.env.TC_FLOWS && !fs.existsSync(p)) return {} as Flows;
   return (JSON.parse(fs.readFileSync(p, 'utf8')) as { flows: Flows }).flows;
 }
 

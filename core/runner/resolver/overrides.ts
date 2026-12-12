@@ -18,7 +18,8 @@ let cache: Map<string, Override> | undefined;
 export function overrideFor(component: string, name: string): Override | undefined {
   if (!cache) {
     const p = process.env.TC_OVERRIDES ?? path.resolve(projectRoot(), 'config/overrides.json');
-    const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as { overrides: Override[] };
+    // Project chỉ có cấu hình có thể chưa có file ghi đè nào
+    const raw = (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : { overrides: [] }) as { overrides: Override[] };
     cache = new Map(raw.overrides.map((o) => [`${o.component}|${o.name}`, o]));
   }
   return cache.get(`${component}|${name}`);
