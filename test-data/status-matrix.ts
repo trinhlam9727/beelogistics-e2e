@@ -218,7 +218,7 @@ export interface StatusTransitionCase {
   bugId?: string;
 }
 
-/** 28 ca kiểm thử từ docs/automation-plan/ma-tran-chuyen-trang-thai.md */
+/** 28 ca kiểm thử từ docs/qa-release-0812/ma-tran-chuyen-trang-thai.md */
 export const ST_CASES: StatusTransitionCase[] = [
   { id: 'ST-TSK-01', entity: 'Task', from: '—', action: 'Mở Edit Task', expected: 'Chỉ có PENDING, COMPLETED (BR-JOB-09)', outcome0412: 'PASS' },
   { id: 'ST-TSK-02', entity: 'Task', from: 'PENDING', action: 'Chọn COMPLETED, Save', expected: 'COMPLETED, đếm Completed tăng', outcome0412: 'PASS' },
