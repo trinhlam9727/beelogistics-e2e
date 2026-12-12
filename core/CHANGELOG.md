@@ -2,6 +2,10 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.3.0 – 12/12/2026
+- Page object 2 tầng (S.3): `pages/BasePage.ts` (`BaseUi`, `BasePage`), `pages/components/Table.ts`, `pages/components/Select.ts`, `pages/text.ts`.
+- `pages/login.ts`: thêm `loginRole(page, role)` (đăng nhập theo project.json và lưu phiên); bước đăng nhập chung dùng hàm này.
+
 ## 0.2.0 – 12/12/2026
 - `project.json` (S.2): môi trường, vai và biến tài khoản, cách đăng nhập, giữ ngôn ngữ giao diện, ví dụ và gợi ý trên Workbench, log bug và nguồn dashboard, tag module cũ, mẫu ID state-change, file testcase mặc định, nút không đảo ngược. `validateProject()` báo lỗi bằng câu thường.
 - `pages/login.ts` (`ConfiguredLogin`) và bước đăng nhập chung `playwright/setup/auth.setup.ts`; `LoginPage`/`HeaderBar` riêng của FMS chuyển ra project.

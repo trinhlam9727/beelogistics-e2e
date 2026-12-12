@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
-import { loadProject, type LoginStep } from '../project';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { defaultRole, loadProject, type LoginStep } from '../project';
+import { authFile, env } from '../env';
+import { inProject } from '../paths';
 import { describeCfg, locateCfg } from '../locator-cfg';
 
 /**
@@ -41,4 +45,24 @@ export class ConfiguredLogin {
       if (s.expectVisible) await expect(locateCfg(this.page, s.expectVisible), s.message ?? `Không thấy "${describeCfg(s.expectVisible)}"`).toBeVisible();
     }
   }
+}
+
+/**
+ * Đăng nhập một vai khai ở project.json và lưu phiên vào `.auth/<môi trường>-<vai>.json` của project.
+ * Thiếu tài khoản thì báo đúng tên biến cần điền (không bao giờ in mật khẩu).
+ */
+export async function loginRole(page: Page, role: string = defaultRole()): Promise<string> {
+  const p = loadProject();
+  const cfg = p.roles.find((r) => r.id === role);
+  if (!cfg) throw new Error(`Vai "${role}" không có trong project.json (roles): ${p.roles.map((r) => r.id).join(', ')}`);
+  const acc = env.users[role];
+  if (!acc?.user || !acc?.password) throw new Error(`Thiếu ${cfg.userVar} hoặc ${cfg.passVar} trong config/.env.${env.name} (tab Kiểm tra máy → Tài khoản)`);
+  const login = new ConfiguredLogin(page);
+  await login.goto();
+  await login.login(acc.user, acc.password);
+  await login.expectLoggedIn();
+  const file = inProject(authFile(role));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await page.context().storageState({ path: file });
+  return file;
 }
