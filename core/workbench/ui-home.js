@@ -4,7 +4,7 @@
 
 const CHIP_CLASS = { 'san-sang': 'st-ok', 'can-xem': 'st-warn', 'phai-sua': 'st-err', 'chua-lam': 'st-off' };
 const SCREEN_CHIP = { 'da-thu': ['st-ok', '🟢'], 'co-nhan-thieu-duong-dan': ['st-warn', '🟡'], 'du-kien': ['st-off', '⚪'], 'thieu-duong-dan': ['st-off', '⚪'], 'dang-thu': ['st-warn', '⏳'], loi: ['st-err', '🔴'] };
-const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); };
+const fmtTime = (iso) => fmtDT(iso);
 const isAdv = () => (modeInfo.mode || 'nguoi-moi') === 'nang-cao';
 function chip(text, cls) { return el('span', text, 'st ' + cls); }
 
@@ -148,14 +148,14 @@ function renderScreens() {
     const nm = el('td', '');
     if (x.elements) { const a = el('a', x.name); a.href = '#'; a.onclick = (e) => { e.preventDefault(); showLabels(x.name); }; nm.appendChild(a); } else nm.appendChild(el('span', x.name));
     tr.appendChild(nm);
-    tr.appendChild(el('td', x.url || '–', x.url ? '' : 'muted'));
-    tr.appendChild(el('td', x.kindLabel || '–', x.kindLabel ? '' : 'muted'));
+    tr.appendChild(el('td', x.url || '—', x.url ? '' : 'muted'));
+    tr.appendChild(el('td', x.kindLabel || '—', x.kindLabel ? '' : 'muted'));
     tr.appendChild(el('td', String(x.elements)));
     const st = el('td', ''); const [cls, ic] = SCREEN_CHIP[x.status] || ['st-off', ''];
     st.appendChild(chip(ic + ' ' + x.statusLabel, cls));
     if (x.error) st.appendChild(el('div', x.error, 'c-ung-dung'));
     tr.appendChild(st);
-    tr.appendChild(el('td', x.lastHarvest ? fmtTime(x.lastHarvest) : '–', 'muted'));
+    tr.appendChild(el('td', x.lastHarvest ? fmtTime(x.lastHarvest) : '—', 'muted'));
     const tcs = el('td', String(x.tcCount)); if (x.tcCount) tcs.title = x.tcs.join(', '); tr.appendChild(tcs);
     const act = el('td', '', 'adv-only');
     const ed = el('button', 'Sửa', 's'); ed.onclick = () => editScreen(x);

@@ -21,6 +21,7 @@
     "**/*.ts",
     "**/*.js",
     "**/*.json",
+    "**/*.css",
     "CHANGELOG.md",
     "!workbench/workbench.test.ts",
     "!workbench/ui.test.ts",

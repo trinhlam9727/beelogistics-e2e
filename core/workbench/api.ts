@@ -205,6 +205,11 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(fs.readFileSync(path.join(__dirname, SCRIPTS[p]), 'utf8'));
     return true;
   }
+  if (p === '/workbench/styles.css') {
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8'));
+    return true;
+  }
   if (!p.startsWith('/api/qa/')) return false;
   const method = req.method ?? 'GET';
   if (method !== 'GET' && req.headers['x-workbench'] !== '1') {

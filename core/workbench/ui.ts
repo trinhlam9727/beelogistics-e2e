@@ -12,98 +12,7 @@ export const workbenchHtml = () => `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>QA Workbench – ${esc(loadProject().title)}</title>
-<style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f7f9; color: #1f2937; }
-  /* U.15.4 (M1, M8): menu trái tối màu chia nhóm đánh số, chân menu luôn hiện ngữ cảnh */
-  #side { position: fixed; top: 0; left: 0; bottom: 0; width: 248px; background: #111827; color: #e5e7eb; display: flex; flex-direction: column; z-index: 10; }
-  #side .brand { padding: 16px 18px 12px; border-bottom: 1px solid #1f2937; }
-  #side .brand b { display: block; font-size: 16px; color: #fff; }
-  #side .brand span { font-size: 12px; color: #9ca3af; }
-  #menu { flex: 1; overflow-y: auto; padding: 8px 10px; }
-  #menu .grp { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #9ca3af; margin: 14px 8px 4px; text-transform: uppercase; }
-  #menu button.mi { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; background: none; border: none; color: #d1d5db; font-size: 13px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
-  #menu button.mi:hover { background: #1f2937; color: #fff; }
-  #menu button.mi.on { background: #4f46e5; color: #fff; font-weight: 600; }
-  #menu button.mi .code { color: #9ca3af; width: 26px; flex: none; font-size: 12px; }
-  #menu button.mi.on .code { color: #e0e7ff; }
-  #menu button.mi .bd { margin-left: auto; background: #f97316; color: #fff; border-radius: 10px; font-size: 11px; padding: 0 7px; line-height: 18px; }
-  #menu button.mi .bd:empty { display: none; }
-  #menu a.mi { display: block; color: #9ca3af; font-size: 13px; padding: 7px 10px; text-decoration: none; }
-  #side .foot { border-top: 1px solid #1f2937; padding: 10px 16px 14px; font-size: 12px; color: #9ca3af; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; }
-  #side .foot b { color: #f9fafb; font-weight: 600; } #side .foot a { color: #a5b4fc; cursor: pointer; text-decoration: underline; }
-  main { margin-left: 248px; max-width: 1180px; padding: 20px 28px; box-sizing: border-box; }
-  /* M3: đầu trang chuẩn – mã mục, tiêu đề, một dòng mô tả, nút chính góc phải */
-  .phead { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; }
-  .phead .pc { background: #eef2ff; color: #4338ca; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 4px 8px; white-space: nowrap; }
-  .phead h2 { margin: 0; font-size: 18px; } .phead p { margin: 2px 0 0; color: #6b7280; font-size: 13px; }
-  .phead .pa { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-  /* M9: khung Lưu ý */
-  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #92400e; margin-bottom: 16px; }
-  .note b { display: block; margin-bottom: 2px; }
-  /* M4: tab con */
-  .subtabs { display: flex; gap: 4px; border-bottom: 1px solid #e5e7eb; margin: -4px 0 12px; }
-  .subtabs button { background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 12px; font-size: 13px; cursor: pointer; color: #4b5563; }
-  .subtabs button.on { border-color: #4f46e5; color: #111827; font-weight: 600; }
-  /* M5: ô tìm trên bảng */
-  .tsearch { width: 240px !important; margin-bottom: 8px; }
-  .empty { text-align: center; padding: 18px; color: #6b7280; }
-  .empty button { margin-top: 8px; }
-  @media (max-width: 1100px) { #side { width: 210px; } main { margin-left: 210px; padding: 16px; } }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
-  th { background: #f9fafb; font-weight: 600; }
-  tr.sel td { background: #eff6ff; }
-  button.b, button.s, button.d { font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; cursor: pointer; }
-  button.s { background: #fff; color: #1f2937; border-color: #d1d5db; }
-  button.d { background: #fff; color: #b91c1c; border-color: #fecaca; }
-  label { display: block; font-size: 12px; color: #4b5563; margin: 8px 0 3px; }
-  input, select, textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
-  textarea { min-height: 54px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
-  .tag { display: inline-block; background: #f3f4f6; border-radius: 4px; padding: 1px 6px; margin: 1px 3px 1px 0; font-size: 12px; }
-  .st { font-weight: 600; font-size: 12px; padding: 2px 7px; border-radius: 4px; }
-  .Draft { background: #f3f4f6; } .Ready { background: #dbeafe; } .Running { background: #fef3c7; } .Done { background: #dcfce7; } .Cancelled { background: #fee2e2; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-  .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
-  .stat b { display: block; font-size: 22px; color: #111827; } .stat span { font-size: 12px; color: #6b7280; }
-  tr.mod td { background: #f3f4f6; font-weight: 600; } tr.unit { cursor: pointer; } tr.unit:hover td { background: #eef2ff; }
-  .st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
-  .st-ok { background: #dcfce7; color: #166534; } .st-warn { background: #fef3c7; color: #92400e; } .st-err { background: #fee2e2; color: #991b1b; } .st-off { background: #f3f4f6; color: #4b5563; }
-  .msg { font-size: 13px; padding: 8px 10px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
-  .msg.err { background: #fee2e2; color: #991b1b; } .msg.ok { background: #dcfce7; color: #166534; } .msg.warn { background: #fef3c7; color: #92400e; }
-  .muted { color: #6b7280; font-size: 12px; }
-  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-  .hide { display: none; }
-  body.m-nguoi-moi .adv-only, body.m-nang-cao .novice-only { display: none !important; }
-  .step { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #eef0f3; border-radius: 6px; margin-bottom: 6px; background: #fff; }
-  .step.manual { background: #fafafa; }
-  .step.bad { border-color: #fca5a5; background: #fef2f2; }
-  .step .n { color: #6b7280; width: 22px; font-size: 12px; }
-  .step select.kind { width: 210px; flex: none; }
-  .step .body { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; }
-  .step .body select, .step .body input { width: auto; }
-  .step .w { font-size: 13px; color: #374151; }
-  .step .tools { display: flex; gap: 3px; }
-  .need { border-color: #f87171 !important; }
-  details.mp { position: relative; display: inline-block; }
-  details.mp > summary { list-style: none; cursor: pointer; border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 13px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  details.mp > summary.need { border-color: #f87171; }
-  details.mp .mpbody { position: absolute; z-index: 5; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; max-height: 260px; overflow: auto; min-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
-  .chk label { display: inline-flex; gap: 4px; align-items: center; margin: 0 10px 4px 0; font-size: 13px; color: #1f2937; }
-  .chk input { width: auto; }
-  .bar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; }
-  .bar > div { height: 100%; background: #16a34a; width: 0; transition: width .4s; }
-  .pill { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #e0e7ff; color: #3730a3; margin-left: 4px; }
-  .fail-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 10px; margin: 6px 0; font-size: 13px; }
-  .fail-box dt { font-weight: 600; color: #374151; margin-top: 4px; }
-  .fail-box dd { margin: 0 0 2px 0; }
-  .fail-box img { max-width: 480px; max-height: 300px; object-fit: contain; object-position: left top; border: 1px solid #e5e7eb; border-radius: 4px; margin-top: 6px; cursor: zoom-in; display: block; }
-  tr.grp { cursor: pointer; } tr.grp:hover td { background: #f8fafc; }
-  .c-ung-dung { color: #b91c1c; } .c-kich-ban { color: #7c3aed; } .c-moi-truong { color: #b45309; } .c-du-lieu { color: #0369a1; } .c-bug-da-biet { color: #6b7280; } .c-bug-da-sua { color: #15803d; } .c-chua-ro { color: #374151; }
-</style>
+<link rel="stylesheet" href="/workbench/styles.css" />
 </head>
 <body class="m-nguoi-moi">
 <aside id="side">
@@ -224,8 +133,8 @@ export const workbenchHtml = () => `<!doctype html>
         <div><label>Kết quả mong đợi (Expected Results)</label><textarea id="t-Expected Results"></textarea></div>
       </div>
       <div class="grid3">
-        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-auto" style="width:auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
-        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-bug" style="width:auto" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
+        <div><label class="chk-line"><input type="checkbox" id="t-auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
+        <div><label class="chk-line"><input type="checkbox" id="t-bug" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
         <div><label>Ghi chú (Note)</label><input id="t-note" /></div>
       </div>
       <div class="row" style="margin-top:14px"><strong style="flex:1">Các bước (Test Steps)</strong><span class="muted" id="t-screen"></span></div>
@@ -310,7 +219,7 @@ export const workbenchHtml = () => `<!doctype html>
         </div>
         <div id="s-count" class="msg ok">Chọn module để xem testcase</div>
         <div class="row" style="margin:8px 0 4px"><input id="s-cq" placeholder="Tìm mã hoặc nội dung testcase" style="flex:1" /><button class="s" id="s-tickall">Tick hết đang hiện</button><button class="s" id="s-untick">Bỏ tick hết</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="s-showall" style="width:auto" /> Hiện cả testcase không chạy</label></div>
-        <div style="max-height:340px;overflow:auto;border:1px solid #eef0f3;border-radius:6px"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
+        <div class="box-scroll"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
       </div>
       <div class="grid2">
         <div><label>Mô tả</label><textarea id="s-desc"></textarea></div>
@@ -352,7 +261,7 @@ export const workbenchHtml = () => `<!doctype html>
       <label>Tên *</label><input id="p-name" />
       <label>Chọn module hoặc suite cho plan *</label>
       <div class="grid2">
-        <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" style="max-height:260px;overflow:auto;border:1px solid #eef0f3;border-radius:6px;padding:6px"></div>
+        <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" class="box-scroll pad"></div>
           <details style="margin-top:6px"><summary class="muted">Bộ kỹ thuật</summary><div id="p-tsuites"></div></details></div>
         <div><div class="muted" style="margin-bottom:4px">Tổng testcase theo module</div><div id="p-count"></div></div>
       </div>
@@ -383,7 +292,7 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="r-parts"></div>
       <div id="r-recent"></div>
       <details id="r-logbox" style="margin-top:8px"><summary class="muted">Log chi tiết (dành cho người làm automation)</summary>
-        <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre>
+        <pre id="r-log" class="log"></pre>
       </details>
       <p class="muted adv-only">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
       <p class="muted novice-only">Testcase chạy trên máy này, vào môi trường test đã chọn. Các bước không đảo ngược được (Issue, Post, Cancel…) không bao giờ tự chạy.</p>
@@ -499,7 +408,45 @@ const $ = (id) => document.getElementById(id);
 const H = { 'Content-Type': 'application/json', 'x-workbench': '1' };
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 function lines(v) { return (v || '').split(/\\n/).map((x) => x.trim()).filter(Boolean); }
-function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (text) b.appendChild(el('div', text, 'msg ' + kind)); }
+// Báo trong trang chỉ cho lỗi và cảnh báo (cần giữ lại để đọc); báo thành công hiện bằng toast (Design System 8.10)
+function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (!text) return; if (kind === 'ok') { toast('ok', text); return; } b.appendChild(el('div', text, 'msg ' + kind)); }
+// Design System 10: ngày giờ dd/MM/yyyy HH:mm, giờ HH:mm; ô trống hiện "—"
+const pad2 = (n) => String(n).padStart(2, '0');
+function fmtDT(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return String(iso); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function fmtHM(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? String(iso) : pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+// Design System 8.10: toast góc trên-phải, tự ẩn sau 3 giây, có nút đóng
+function toast(kind, text) {
+  let box = $('toasts'); if (!box) { box = el('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = el('div', '', 'toast ' + (kind || 'ok')); t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  t.appendChild(el('div', text, 'tx'));
+  const x = el('button', '✕'); x.setAttribute('aria-label', 'Đóng thông báo'); x.onclick = () => t.remove(); t.appendChild(x);
+  box.appendChild(t); setTimeout(() => t.remove(), 3000);
+  return t;
+}
+// Design System 8.6: modal chuẩn thay cho confirm()/alert(): header/body/footer, Esc đóng, khóa focus trong modal, trả focus khi đóng
+function modal({ title, body, ok = 'Đồng ý', cancel = 'Hủy', danger = false, size = '' }) {
+  return new Promise((resolve) => {
+    const back = el('div', '', 'modal-backdrop'); const box = el('div', '', 'modal' + (size ? ' modal-' + size : ''));
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h = el('div', '', 'modal-h'); const ht = el('h3', title); ht.id = 'modal-t-' + Date.now(); box.setAttribute('aria-labelledby', ht.id); h.appendChild(ht);
+    const x = el('button', '✕', 'btn-ghost btn-sm'); x.setAttribute('aria-label', 'Đóng'); h.appendChild(x);
+    const b = el('div', body || '', 'modal-b'); const f = el('div', '', 'modal-f');
+    const no = cancel ? el('button', cancel, 's') : null; const yes = el('button', ok, danger ? 'btn-danger' : 'b');
+    if (no) f.appendChild(no); f.appendChild(yes);
+    box.appendChild(h); box.appendChild(b); box.appendChild(f); back.appendChild(box);
+    const prev = document.activeElement; document.body.appendChild(back);
+    const done = (v) => { back.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); resolve(v); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      if (e.key === 'Tab') { const fs = [...box.querySelectorAll('button')]; const i = fs.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); fs[fs.length - 1].focus(); } else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus(); } }
+    };
+    document.addEventListener('keydown', key, true);
+    x.onclick = () => done(false); if (no) no.onclick = () => done(false); yes.onclick = () => done(true);
+    yes.focus();
+  });
+}
+const confirmBox = (title, body, opt) => modal({ title, body, ...(opt || {}) });
+const alertBox = (title, body) => modal({ title, body, ok: 'Đã hiểu', cancel: '' });
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -572,7 +519,7 @@ function renderCases() {
   for (const c of CASES.filter((c) => c.sheet === sheet && (!q || (c.id + ' ' + c.summary).toLowerCase().includes(q)))) {
     const tr = el('tr'); if (curCase && curCase.id === c.id && curCase.sheet === c.sheet) tr.className = 'sel';
     tr.appendChild(el('td', c.id)); tr.appendChild(el('td', c.summary)); tr.appendChild(el('td', c.priority));
-    const td = el('td'); td.appendChild(el('span', c.auto || '–', 'st ' + (c.auto === 'Yes' ? 'Done' : 'Draft'))); if (c.bugKnown) td.appendChild(el('span', ' bug', 'muted')); tr.appendChild(td);
+    const td = el('td'); td.appendChild(el('span', c.auto || '—', 'st ' + (c.auto === 'Yes' ? 'Done' : 'Draft'))); if (c.bugKnown) td.appendChild(el('span', ' bug', 'muted')); tr.appendChild(td);
     tr.style.cursor = 'pointer'; tr.onclick = () => openCase(c); tb.appendChild(tr);
   }
 }
@@ -786,7 +733,7 @@ async function loadMode() {
   document.body.classList.remove('m-nguoi-moi', 'm-nang-cao'); document.body.classList.add('m-' + (modeInfo.mode || 'nguoi-moi'));
   $('f-mode').textContent = modeInfo.mode === 'nang-cao' ? 'Nâng cao' : 'Người mới';
   const lg = $('m-log'); lg.innerHTML = '';
-  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
+  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', fmtDT(x.at) + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
 }
 $('mode').onchange = async () => {
   const m = $('mode').value;

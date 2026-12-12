@@ -2,7 +2,7 @@
 // ô tìm trên mọi bảng, 1.1 Project, 1.2 Module & Submodule, 1.4 Môi trường & tài khoản.
 // Chạy sau ui.ts (dùng $, el, msg, api, tab). Mọi chữ từ dữ liệu gắn bằng textContent.
 
-const fmtAt = (iso) => { try { return new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); } catch { return iso || ''; } };
+const fmtAt = (iso) => fmtDT(iso);
 function emptyRow(tb, cols, text, btnText, onBtn) {
   const tr = el('tr'); const td = el('td'); td.colSpan = cols; const d = el('div', text, 'empty');
   if (btnText) { d.appendChild(el('br')); const b = el('button', btnText, 's'); b.onclick = onBtn; d.appendChild(b); }
@@ -43,7 +43,7 @@ async function loadBadges() {
   const b = await api('GET', '/api/qa/badges');
   const set = (id, n) => { const x = $(id); if (x) x.textContent = n ? String(n) : ''; };
   set('bd-labels', b.labels); set('bd-env', b.env); set('bd-sync', b.sync); set('bd-lint', b.lint);
-  const m = $('bd-modules'); if (m) { m.textContent = b.modules ? String(b.modules) : ''; m.style.background = '#374151'; }
+  const m = $('bd-modules'); if (m) { m.textContent = b.modules ? String(b.modules) : ''; m.classList.add('bd-neutral'); }
 }
 
 // ---------- M6: lịch sử thay đổi của từng trang (chỗ check lại ai đổi gì, lúc nào) ----------
@@ -71,6 +71,20 @@ for (const a of document.querySelectorAll('.hist .hist-all')) a.onclick = (e) =>
   HIST_LIMIT[page] = (HIST_LIMIT[page] || 5) > 5 ? 5 : 200; loadHist(page);
 };
 
+// ---------- Design System 8.5 + 11: bảng cuộn ngang trong khung, th scope="col" ----------
+function prepTables(root) {
+  for (const t of (root || document).querySelectorAll('table')) {
+    for (const th of t.querySelectorAll('th:not([scope])')) th.setAttribute('scope', 'col');
+    const p = t.parentElement;
+    if (t.dataset.wrapped || !p) continue;
+    t.dataset.wrapped = '1';
+    // Đã nằm trong khung cuộn riêng (max-height/overflow) thì chỉ cho cuộn ngang ở khung đó
+    if (getComputedStyle(p).overflowY === 'auto' || getComputedStyle(p).overflow === 'auto' || p.classList.contains('box-scroll')) { p.style.overflowX = 'auto'; continue; }
+    const w = el('div', '', 'tbl-wrap'); p.insertBefore(w, t); w.appendChild(t);
+  }
+}
+prepTables();
+
 // ---------- M5: ô tìm trên mọi bảng có data-search ----------
 function filterTable(t, q) {
   for (const tr of t.tBodies[0] ? t.tBodies[0].rows : []) {
@@ -79,12 +93,47 @@ function filterTable(t, q) {
   }
 }
 for (const t of document.querySelectorAll('table[data-search]')) {
-  const inp = el('input'); inp.className = 'tsearch'; inp.placeholder = t.dataset.search; inp.type = 'search';
-  t.parentElement.insertBefore(inp, t);
+  const inp = el('input'); inp.className = 'tsearch'; inp.placeholder = t.dataset.search; inp.type = 'search'; inp.setAttribute('aria-label', t.dataset.search);
+  const host = t.parentElement.classList.contains('tbl-wrap') ? t.parentElement : t;
+  host.parentElement.insertBefore(inp, host);
   inp.oninput = () => filterTable(t, inp.value.trim().toLowerCase());
   // Bảng vẽ lại (tải lại dữ liệu) thì lọc lại theo chữ đang gõ
   if (t.tBodies[0]) new MutationObserver(() => { if (inp.value) filterTable(t, inp.value.trim().toLowerCase()); }).observe(t.tBodies[0], { childList: true });
 }
+
+// ---------- Design System 8.9 + 11: nút chỉ có biểu tượng phải có aria-label (và tooltip) ----------
+const ICON_LABEL = { '↑': 'Lên một bậc', '↓': 'Xuống một bậc', '✕': 'Xóa dòng này', '×': 'Đóng', '▶': 'Chạy', '■': 'Dừng', '+': 'Thêm', '⧉': 'Nhân bản', '✎': 'Sửa' };
+function a11yButtons(root) {
+  for (const b of (root || document).querySelectorAll('button:not([aria-label])')) {
+    const tx = (b.textContent || '').trim();
+    if (/[\p{L}\p{N}]/u.test(tx)) continue;
+    const name = b.title || ICON_LABEL[tx] || 'Thao tác';
+    b.setAttribute('aria-label', name);
+    if (!b.dataset.tip && !b.title) b.dataset.tip = name;
+  }
+}
+let A11Y_PENDING = false;
+new MutationObserver(() => {
+  if (A11Y_PENDING) return; A11Y_PENDING = true;
+  requestAnimationFrame(() => { A11Y_PENDING = false; a11yButtons(); prepTables(); });
+}).observe(document.body, { childList: true, subtree: true });
+a11yButtons();
+
+// ---------- Design System 8.12: tab con có role tablist, phím ←/→ ----------
+for (const bar of document.querySelectorAll('.subtabs')) {
+  bar.setAttribute('role', 'tablist');
+  const tabs = [...bar.querySelectorAll('button')];
+  const sync = () => tabs.forEach((b) => { const on = b.classList.contains('on'); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  sync();
+  new MutationObserver(sync).observe(bar, { attributes: true, subtree: true, attributeFilter: ['class'] });
+  bar.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    e.preventDefault(); n.click(); n.focus();
+  });
+}
+for (const id of ['l-tab-list', 'l-detail', 'l-nolabel', 'l-tab-hist']) { const p = $(id); if (p) p.setAttribute('role', 'tabpanel'); }
 
 // ---------- 1.1 Project ----------
 async function loadProjects() {

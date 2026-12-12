@@ -9,7 +9,7 @@ let runFrom = 0, runTimer = null, runId = null;
 function titleOf(t) { return t.title.startsWith(t.id + ' ') ? t.title.slice(t.id.length + 1) : t.title; }
 const RUN_LABEL = { running: 'Đang chạy', passed: 'Đạt', failed: 'Có testcase fail', stopped: 'Đã dừng', error: 'Lỗi khi chạy', waiting: 'Chờ' };
 const ST_LABEL = { passed: 'Đạt', failed: 'Fail', timedOut: 'Fail (quá giờ)', interrupted: 'Fail (bị ngắt)', skipped: 'Bỏ qua', flaky: 'Chập chờn' };
-const ST_COLOR = { passed: '#16a34a', failed: '#b91c1c', timedOut: '#b91c1c', interrupted: '#b91c1c', flaky: '#d97706', skipped: '#6b7280' };
+const ST_COLOR = { passed: 'var(--color-success)', failed: 'var(--color-error)', timedOut: 'var(--color-error)', interrupted: 'var(--color-error)', flaky: 'var(--color-warning)', skipped: 'var(--color-text-muted)' };
 
 function filterText(f) {
   const p = [];
@@ -32,7 +32,7 @@ const scopeLabel = (unit) => { const c = (SCOPES || []).find((x) => x.unit === u
 function impactCell(s) {
   const ti = el('td', s.impact && s.impact.readOnly ? 'Chỉ đọc' : 'Tạo/đổi dữ liệu');
   ti.title = (s.impact && s.impact.reason) || '';
-  ti.style.color = s.impact && s.impact.readOnly ? '#166534' : '#92400e';
+  ti.style.color = s.impact && s.impact.readOnly ? 'var(--color-success)' : 'var(--color-warning)';
   return ti;
 }
 
@@ -65,7 +65,7 @@ async function loadAll() {
     tr.appendChild(tdN);
     tr.appendChild(el('td', scopeLabel(s.scope.unit)));
     tr.appendChild(el('td', scopeText(s.scope)));
-    const tc = el('td', s.count == null ? '–' : String(s.count)); if (s.count === 0) tc.style.color = '#6b7280'; tr.appendChild(tc);
+    const tc = el('td', s.count == null ? '—' : String(s.count), 'num'); if (s.count === 0 || s.count == null) tc.style.color = 'var(--color-text-muted)'; tr.appendChild(tc);
     tr.appendChild(impactCell(s));
     tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
     tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); sb.appendChild(tr);
@@ -212,7 +212,7 @@ function renderCases() {
   const rows = visibleCases();
   let lastUnit = '';
   for (const c of rows) {
-    if (c.unitLabel !== lastUnit && new Set(CASE_ROWS.map((x) => x.unit)).size > 1) { const tr = el('tr'); const td = el('td', c.unitLabel); td.colSpan = 7; td.style.fontWeight = '600'; td.style.background = '#f9fafb'; tr.appendChild(td); tb.appendChild(tr); lastUnit = c.unitLabel; }
+    if (c.unitLabel !== lastUnit && new Set(CASE_ROWS.map((x) => x.unit)).size > 1) { const tr = el('tr'); const td = el('td', c.unitLabel); td.colSpan = 7; td.style.fontWeight = '600'; td.style.background = 'var(--color-surface-alt)'; tr.appendChild(td); tb.appendChild(tr); lastUnit = c.unitLabel; }
     const tr = el('tr');
     const td0 = el('td'); const cb = el('input'); cb.type = 'checkbox'; cb.style.width = 'auto';
     cb.checked = tick ? TICKED.has(c.id) : c.run; cb.disabled = ro || !tick || (!c.run && !TICKED.has(c.id));
@@ -221,7 +221,7 @@ function renderCases() {
     tr.appendChild(el('td', c.id)); tr.appendChild(el('td', c.summary)); tr.appendChild(el('td', c.priority)); tr.appendChild(el('td', c.case)); tr.appendChild(el('td', c.role));
     const willRun = c.run && (!tick || TICKED.has(c.id));
     const st = el('td', willRun ? 'Sẽ chạy' : c.run ? 'Không tick' : 'Không: ' + c.reason);
-    st.style.color = willRun ? '#166534' : '#6b7280'; tr.appendChild(st);
+    st.style.color = willRun ? 'var(--color-success)' : 'var(--color-text-muted)'; tr.appendChild(st);
     tb.appendChild(tr);
   }
   if (!rows.length) { const tr = el('tr'); const td = el('td', $('s-unit').value && $('s-unit').value !== '-' ? 'Không có testcase nào hiện theo bộ lọc. File của module có thể chưa có testcase tự động: viết ở tab Test case.' : '', 'muted'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); }
@@ -237,7 +237,7 @@ $('s-save').onclick = async () => {
   msg('s-msg', 'ok', 'Đã lưu suite ' + r.suite.id + ' (' + r.suite.name + ')');
 };
 $('s-del').onclick = async () => {
-  if (!curSuite || !confirm('Xóa suite ' + curSuite + '?')) return;
+  if (!curSuite || !(await confirmBox('Xóa suite?', 'Xóa suite ' + curSuite + '? Testcase trong Excel không bị xóa.', { ok: 'Xóa suite', danger: true }))) return;
   const r = await api('DELETE', '/api/qa/suites/' + encodeURIComponent(curSuite));
   if (!r.ok) return msg('s-msg', 'err', r.message || r.error);
   $('s-form').classList.add('hide'); curSuite = null; loadAll();
@@ -281,13 +281,13 @@ function renderPlanList() {
       const a = el('div', p.lastRun.status === 'Error' ? 'Lần chạy gần nhất chưa xong (lỗi môi trường), trạng thái giữ nguyên' : 'Lần chạy gần nhất bị dừng, trạng thái giữ nguyên', 'muted'); a.style.fontSize = '12px'; tdSt.appendChild(a);
     }
     tr.appendChild(tdSt);
-    tr.appendChild(el('td', p.lastRun ? new Date(p.lastRun.endedAt || p.lastRun.at).toLocaleString('vi-VN') : ''));
+    tr.appendChild(el('td', p.lastRun ? fmtDT(p.lastRun.endedAt || p.lastRun.at) : ''));
     tr.style.cursor = 'pointer'; tr.onclick = () => openPlan(p); pb.appendChild(tr);
   }
   if (!plans.length) { const tr = el('tr'); const td = el('td', 'Chưa có plan.', 'muted'); td.colSpan = 8; tr.appendChild(td); pb.appendChild(tr); }
 }
 function suiteCheck(box, s, on) {
-  const lab = el('label'); lab.style.display = 'flex'; lab.style.gap = '6px'; lab.style.alignItems = 'center'; lab.style.margin = '2px 0'; lab.style.color = '#1f2937';
+  const lab = el('label'); lab.style.display = 'flex'; lab.style.gap = '6px'; lab.style.alignItems = 'center'; lab.style.margin = '2px 0'; lab.style.color = 'var(--color-text)';
   const cb = el('input'); cb.type = 'checkbox'; cb.value = s.id; cb.style.width = 'auto'; cb.checked = on; cb.onchange = refreshPlanCount;
   lab.appendChild(cb);
   lab.appendChild(el('span', (s.builtin ? s.module + ' – tất cả testcase tự động' : s.name + ' (' + s.id + ')')));
@@ -334,8 +334,8 @@ function groupTable(groups, onPick) {
   const sum = { total: 0, passed: 0, failed: 0, skipped: 0, flaky: 0 };
   for (const g of groups || []) {
     const tr = el('tr'); if (onPick) { tr.className = 'grp'; tr.onclick = () => onPick(g); tr.title = 'Bấm để chỉ xem testcase của dòng này'; }
-    for (const v of [g.module, g.submodule || '–', g.total, g.passed, g.failed, g.skipped, g.flaky]) tr.appendChild(el('td', String(v)));
-    if (g.failed) tr.cells[4].style.color = '#b91c1c';
+    for (const v of [g.module, g.submodule || '—', g.total, g.passed, g.failed, g.skipped, g.flaky]) tr.appendChild(el('td', String(v)));
+    if (g.failed) tr.cells[4].style.color = 'var(--color-error)';
     for (const k of Object.keys(sum)) sum[k] += g[k];
     tb.appendChild(tr);
   }
@@ -346,7 +346,7 @@ async function loadPlanSummary(id) {
   const box = $('p-summary'); box.innerHTML = '';
   const r = await api('GET', '/api/qa/plans/' + encodeURIComponent(id) + '/summary');
   if (!r.run) return;
-  box.appendChild(el('h4', 'Bảng tổng lần chạy gần nhất (' + new Date(r.run.endedAt || r.run.at).toLocaleString('vi-VN') + ', ' + r.run.status + ')'));
+  box.appendChild(el('h4', 'Bảng tổng lần chạy gần nhất (' + fmtDT(r.run.endedAt || r.run.at) + ', ' + r.run.status + ')'));
   if (r.error) { box.appendChild(el('div', r.error, 'msg warn')); return; }
   if (r.environmentStatus === 'ENVIRONMENT_ERROR') box.appendChild(el('div', 'Môi trường lỗi: ' + (r.environmentError || ''), 'msg err'));
   box.appendChild(groupTable(r.groups));
@@ -370,7 +370,7 @@ $('p-save').onclick = async () => {
   msg('p-msg', warns ? 'warn' : 'ok', 'Đã lưu ' + r.plan.id + (warns ? '\n' + warns : ''));
 };
 $('p-del').onclick = async () => {
-  if (!curPlan || !confirm('Xóa plan ' + curPlan + '?')) return;
+  if (!curPlan || !(await confirmBox('Xóa plan?', 'Xóa plan ' + curPlan + '? Suite và kết quả cũ không bị xóa.', { ok: 'Xóa plan', danger: true }))) return;
   const r = await api('DELETE', '/api/qa/plans/' + encodeURIComponent(curPlan));
   if (!r.ok) return msg('p-msg', 'err', r.message || r.error);
   $('p-form').classList.add('hide'); curPlan = null; loadAll();
@@ -391,14 +391,14 @@ $('p-preview').onclick = async () => {
 // ---------- Chạy (U.11: tiến độ) ----------
 async function startRunUi(kind, id, env) {
   if (!id) return;
-  if (!confirm('Chạy ' + (kind === 'plan' ? 'plan ' : 'suite ') + id + ' trên máy này?\nTest sẽ đăng nhập và thao tác trên môi trường ' + (env || 'test') + '.')) return;
+  if (!(await confirmBox('Chạy ' + (kind === 'plan' ? 'plan ' : 'suite ') + id + '?', 'Test sẽ chạy trên máy này, đăng nhập và thao tác trên môi trường ' + (env || 'test').toUpperCase() + '.', { ok: '▶ Chạy' }))) return;
   const r = await api('POST', '/api/qa/run', { kind, id });
-  if (!r.ok) { alert(r.error || 'Không chạy được'); return; }
+  if (!r.ok) { alertBox('Không chạy được', r.error || 'Không chạy được'); return; }
   runFrom = 0; $('r-log').textContent = ''; tab('run');
 }
 $('s-run').onclick = () => startRunUi('suite', curSuite, 'test');
 $('p-run').onclick = () => startRunUi('plan', curPlan, $('p-env').value);
-$('r-stop').onclick = async () => { const r = await api('POST', '/api/qa/run/stop', {}); if (!r.ok) alert(r.error); };
+$('r-stop').onclick = async () => { const r = await api('POST', '/api/qa/run/stop', {}); if (!r.ok) alertBox('Không dừng được', r.error || ''); };
 async function pollRun() {
   clearTimeout(runTimer);
   const r = await api('GET', '/api/qa/run?from=' + runFrom);
@@ -409,13 +409,13 @@ async function pollRun() {
   if (r.log && r.log.length) { logBox.textContent += r.log.join('\n') + '\n'; if (logBox.textContent.length > 400000) logBox.textContent = logBox.textContent.slice(-300000); }
   runFrom = r.next || runFrom;
   if (atBottom) logBox.scrollTop = logBox.scrollHeight;
-  $('r-status').textContent = (run.kind === 'plan' ? 'Plan ' : 'Suite ') + run.target + ' · ' + (RUN_LABEL[run.status] || run.status) + ' · bắt đầu ' + new Date(run.startedAt).toLocaleTimeString('vi-VN') + (run.endedAt ? ' · xong ' + new Date(run.endedAt).toLocaleTimeString('vi-VN') : '');
+  $('r-status').textContent = (run.kind === 'plan' ? 'Plan ' : 'Suite ') + run.target + ' · ' + (RUN_LABEL[run.status] || run.status) + ' · bắt đầu ' + fmtHM(run.startedAt) + (run.endedAt ? ' · xong ' + fmtHM(run.endedAt) : '');
   $('r-stop').classList.toggle('hide', run.status !== 'running');
-  $('run-dot').textContent = run.status === 'running' ? '●' : ''; $('run-dot').style.color = '#16a34a';
+  $('run-dot').textContent = run.status === 'running' ? '●' : ''; $('run-dot').style.color = 'var(--color-success)';
   const pg = r.progress || { done: 0, total: 0 };
   $('r-prog').classList.remove('hide');
   $('r-bar').style.width = (pg.total ? Math.round((pg.done / pg.total) * 100) : 0) + '%';
-  $('r-bar').style.background = pg.failed ? '#dc2626' : '#16a34a';
+  $('r-bar').classList.toggle('bar-fail', !!pg.failed);
   const head = run.status === 'running' ? (pg.current && pg.current !== 'đăng nhập' ? 'Đang chạy testcase ' + Math.min(pg.done + 1, pg.total || pg.done + 1) + '/' + (pg.total || '?') + ' (' + pg.current + ')' : pg.current === 'đăng nhập' ? 'Đang đăng nhập vào môi trường test…' : 'Đã xong ' + pg.done + '/' + (pg.total || '?') + ' testcase')
     : 'Xong ' + pg.done + '/' + pg.total + ' testcase';
   $('r-ptext').textContent = head + (pg.unknown ? ' (bộ kỹ thuật chưa chạy nên chưa biết tổng)' : '') + ' · Đạt ' + (pg.passed || 0) + ' · Fail ' + (pg.failed || 0) + ' · Bỏ qua ' + (pg.skipped || 0) + (pg.notRun ? ' · Không chạy được ' + pg.notRun + ' (xem kết quả bên dưới)' : '');
@@ -446,9 +446,9 @@ async function loadResults() {
   for (const x of r.results) {
     const s = x.summary || {}; const tr = el('tr'); tr.style.cursor = 'pointer'; tr.onclick = () => openResult(x.runId);
     const what = x.kind ? (x.kind === 'plan' ? 'Plan ' : 'Suite ') + x.target : x.runId;
-    for (const v of [x.generatedAt ? new Date(x.generatedAt).toLocaleString('vi-VN') : '', what, x.environment + (x.environmentStatus === 'ENVIRONMENT_ERROR' ? ' (lỗi môi trường)' : ''), s.total, s.passed, s.failed, s.skipped, dur(s.durationMs)]) tr.appendChild(el('td', v == null ? '' : String(v)));
-    if (s.failed) tr.cells[5].style.color = '#b91c1c';
-    if (x.environmentStatus === 'ENVIRONMENT_ERROR') tr.cells[2].style.color = '#b45309';
+    for (const v of [fmtDT(x.generatedAt), what, x.environment + (x.environmentStatus === 'ENVIRONMENT_ERROR' ? ' (lỗi môi trường)' : ''), s.total, s.passed, s.failed, s.skipped, dur(s.durationMs)]) tr.appendChild(el('td', v == null ? '' : String(v)));
+    if (s.failed) tr.cells[5].style.color = 'var(--color-error)';
+    if (x.environmentStatus === 'ENVIRONMENT_ERROR') tr.cells[2].style.color = 'var(--color-warning)';
     tb.appendChild(tr);
   }
 }
@@ -456,10 +456,10 @@ $('r-reload').onclick = loadResults;
 let RES = null, GSEL = null;
 async function openResult(id, quiet) {
   const r = await api('GET', '/api/qa/results/' + encodeURIComponent(id));
-  if (r.error) { if (!quiet) alert(r.error); return; }
+  if (r.error) { if (!quiet) alertBox('Không mở được kết quả', r.error); return; }
   RES = r; GSEL = null;
   $('r-detail').classList.remove('hide'); $('r-detail').dataset.run = id;
-  $('r-dtitle').textContent = (RES.kind ? (RES.kind === 'plan' ? 'Plan ' : 'Suite ') + RES.target + ' · ' : '') + 'chạy lúc ' + (RES.generatedAt ? new Date(RES.generatedAt).toLocaleString('vi-VN') : '') + ' · ' + (RES.environment || '') + (RES.build && RES.build !== 'unknown' ? ' · build ' + RES.build : '');
+  $('r-dtitle').textContent = (RES.kind ? (RES.kind === 'plan' ? 'Plan ' : 'Suite ') + RES.target + ' · ' : '') + 'chạy lúc ' + fmtDT(RES.generatedAt) + ' · ' + (RES.environment || '') + (RES.build && RES.build !== 'unknown' ? ' · build ' + RES.build : '');
   const env = $('r-env'); env.innerHTML = '';
   if (RES.environmentStatus === 'ENVIRONMENT_ERROR') env.appendChild(el('div', 'Lỗi môi trường: ' + (RES.environmentError || '') + '. Không phải lỗi testcase: kiểm tra tab Kiểm tra máy hoặc thử mở TEST bằng tay, rồi chạy lại.', 'msg err'));
   for (const p of RES.parts || []) if (p.note) env.appendChild(el('div', p.label + ': ' + p.note, 'msg warn'));
@@ -518,7 +518,7 @@ function bugDraftText(t) {
     'Mã testcase: ' + t.id,
     'Module: ' + mod,
     'Mức độ gợi ý: ' + ({ P1: 'High', P2: 'Medium', P3: 'Low' }[tc.priority || t.priority] || '(chọn)'),
-    'Môi trường: ' + (RES.environment || '').toUpperCase() + (RES.build && RES.build !== 'unknown' ? ', build ' + RES.build : '') + ', chạy lúc ' + (RES.generatedAt ? new Date(RES.generatedAt).toLocaleString('vi-VN') : ''),
+    'Môi trường: ' + (RES.environment || '').toUpperCase() + (RES.build && RES.build !== 'unknown' ? ', build ' + RES.build : '') + ', chạy lúc ' + fmtDT(RES.generatedAt),
     '',
     'Tiền điều kiện:', tc.precondition || '(không ghi)',
     '',
