@@ -4,38 +4,51 @@ Dành cho người làm nghiệp vụ chưa dùng automation bao giờ. Đọc t
 
 ## 1. Một trang: 4 bước
 
+**Trước khi bắt đầu: nhìn menu trái**
+Menu trái chia 4 nhóm theo thứ tự làm việc: **1. Thiết lập hệ thống** (1.1 Project … 1.7 Kiểm tra máy), **2. Testcase**, **3. Suite & plan**, **4. Chạy & kết quả**. Nhóm **5. Nâng cao** chỉ hiện khi Lead bật chế độ Nâng cao. Số nhỏ cạnh mục menu là số việc còn cần xử lý ở trang đó. Chân menu luôn ghi project đang mở, môi trường (TEST) và chế độ (Người mới).
+
+Mở Workbench là vào trang **Tổng quan**: thẻ số tổng, việc còn thiếu và nút đi thẳng tới trang cần sửa.
+
+![Trang Tổng quan](hinh-nhap-mon/0-tong-quan.png)
+
+Nếu máy có nhiều project (ví dụ FMS và một project khác), chọn **1.1 Project** ở menu trái, bấm **Mở project này** ở dòng cần mở, rồi bấm **Mở project** trong hộp hỏi lại. Workbench tải lại ở project mới, không cần cài lại. Bài tập dưới đây làm trên project **FMS (Oxen One)**: chân menu phải ghi đúng tên này.
+
+![Trang 1.1 Project](hinh-nhap-mon/0b-chon-project.png)
+
 **Bước 1. Mở Workbench và kiểm tra máy**
 Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ mở `http://127.0.0.1:3000/workbench`. Ở menu trái chọn **1.7 Kiểm tra máy**:
 - Xanh: dùng được.
 - Vàng: nên xem lại.
 - Đỏ: phải sửa trước khi chạy. Mỗi dòng đỏ có cột "Cách sửa".
 
-![Tab Kiểm tra máy](hinh-nhap-mon/1-kiem-tra-may.png)
+Tài khoản test (tên đăng nhập, mật khẩu) nhập ở **1.4 Môi trường & tài khoản**, bấm **Lưu tài khoản**, rồi quay lại 1.7 bấm **Đăng nhập và lưu phiên** ở dòng vai vừa đổi.
+
+![Trang 1.7 Kiểm tra máy](hinh-nhap-mon/1-kiem-tra-may.png)
 
 **Bước 2. Viết testcase đầu tiên**
-1. Ở menu trái chọn **2.1 Testcase theo module**, chọn Module (ví dụ Partner) rồi chọn Chức năng (sheet), ví dụ Search.
-2. Bấm **+ Testcase mới**. Muốn có sẵn khung thì chọn một mẫu trong ô "Tạo từ mẫu…".
-3. Điền Mô tả ngắn, chọn Loại case, Ưu tiên. Mã testcase tự sinh.
-4. Ở **Các bước**, mỗi bước chọn một câu có sẵn rồi chọn tên ô hoặc nút từ danh sách. Dưới mỗi bước có một dòng "Ví dụ".
+1. Ở menu trái chọn **2.1 Testcase theo module**, chọn Module (ví dụ Partner) rồi chọn Chức năng, ví dụ Search. Số trong ngoặc là số testcase đã có.
+2. Bấm **+ Testcase mới** ở góc phải đầu trang. Muốn có sẵn khung thì chọn một mẫu trong ô "Tạo từ mẫu…".
+3. Điền **Mô tả ngắn (Summary)**, chọn **Loại case (Case)** và **Ưu tiên (Priority)**. Mã testcase tự sinh khi lưu.
+4. Ở **Các bước (Test Steps)**, mỗi bước chọn một câu có sẵn rồi chọn tên ô hoặc nút từ danh sách. Dưới mỗi bước có một dòng "Ví dụ". Bấm **+ Thêm bước** để thêm bước.
 5. Bấm **Kiểm tra các bước**. Máy báo bước nào sai, sai ở đâu.
-6. Bấm **Lưu vào Excel**.
+6. Bấm **Lưu vào Excel**. Lưu xong, một ô nhỏ màu xanh hiện ở góc trên-phải màn hình, ví dụ "Đã lưu TC-PARTNER-…".
 
 ![Viết testcase](hinh-nhap-mon/2-viet-testcase.png)
 
 **Bước 3. Gom testcase vào suite và chạy**
-1. Ở menu trái chọn **3.1 Suite**. Mỗi module đã có sẵn suite "Tất cả testcase tự động"; bấm vào dòng đó rồi bấm **▶ Chạy suite**.
-2. Muốn chỉ chạy một phần thì bấm **+ Suite mới**, chọn Module, tick bộ lọc (ví dụ Priority P1) hoặc tick từng testcase. Ô xanh cho biết **bao nhiêu testcase sẽ chạy**.
-3. Bấm **Lưu**, rồi **▶ Chạy suite**.
+1. Ở menu trái chọn **3.1 Suite**. Mỗi module đã có sẵn suite "Tất cả testcase tự động" (chip **Mặc định**); bấm vào dòng đó rồi bấm **▶ Chạy suite**.
+2. Muốn chỉ chạy một phần thì bấm **+ Suite mới** ở góc phải đầu trang, chọn **Module › Submodule**, đặt **Tên suite**, tick bộ lọc (ví dụ Priority P1) hoặc chọn "Chỉ những testcase tôi tick" rồi tick từng testcase. Ô xanh cho biết **bao nhiêu testcase sẽ chạy**.
+3. Bấm **Lưu**, rồi **▶ Chạy suite**. Hộp hỏi lại hiện ra: bấm **▶ Chạy** để chạy, **Hủy** (hoặc phím Esc) để thôi.
 
 ![Tạo suite theo module](hinh-nhap-mon/3-tao-suite.png)
 
 **Bước 4. Đọc kết quả**
-1. Tab **Chạy & kết quả** hiện thanh tiến độ "Đang chạy testcase 5/23".
-2. Chạy xong, bảng tổng theo module hiện ra trước, rồi tới từng testcase.
-3. Testcase fail mở sẵn khung lỗi gồm: bước lỗi, màn, mong đợi, thực tế, việc nên làm, ảnh chụp màn hình và **Nguyên nhân gợi ý**.
+1. Bấm Chạy xong, Workbench tự chuyển sang **4.1 Lượt chạy**, có thanh tiến độ "Đang chạy testcase 5/23".
+2. Chạy xong, chọn **4.2 Kết quả & bug nháp**, bấm vào lần chạy. Bảng tổng theo module hiện ra trước, rồi tới từng testcase.
+3. Testcase fail mở sẵn khung lỗi gồm: **Nguyên nhân gợi ý**, bước lỗi, màn hình, mong đợi, thực tế, việc nên làm và ảnh chụp màn hình.
 4. Nếu là lỗi ứng dụng, bấm **Tạo bug nháp**, sửa lại rồi bấm **Chép bug nháp** và dán vào bug log.
 
-![Đọc kết quả](hinh-nhap-mon/4-doc-ket-qua.png)
+![Trang 4.2 Kết quả & bug nháp](hinh-nhap-mon/4-doc-ket-qua.png)
 
 | Nguyên nhân gợi ý | Nghĩa là | Việc nên làm |
 | --- | --- | --- |
@@ -111,4 +124,6 @@ Cả 3 đáp án chỉ đọc, chạy được ở chế độ Người mới. B
 | "Bước N: màn X không có nút Y" khi bấm Kiểm tra các bước | Chọn tên từ danh sách thay vì gõ; nếu danh sách không có thì màn chưa được cập nhật nhãn, báo Lead |
 | Suite báo "0 testcase sẽ chạy" | Testcase chưa bật Chạy tự động, hoặc có bước lưu dữ liệu (Người mới không chạy). Tick "Hiện cả testcase không chạy" để xem lý do |
 | Kết quả có dải đỏ "Lỗi môi trường" | Không phải lỗi testcase: vào 1.7 Kiểm tra máy, thử mở TEST bằng tay |
+| Chân menu ghi project khác FMS (Oxen One) | Vào 1.1 Project, bấm Mở project này ở dòng FMS |
+| Bấm Lưu mà không thấy ô xanh góc trên-phải, chỉ thấy dòng đỏ | Đọc dòng đỏ ngay dưới nút vừa bấm: đó là lý do chưa lưu được |
 | Không chọn được chế độ Nâng cao | Cần PIN của Lead QA |
