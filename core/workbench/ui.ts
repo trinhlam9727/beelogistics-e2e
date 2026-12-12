@@ -688,7 +688,10 @@ $('pin-save').onclick = async () => {
 };
 async function loadEnvForm() {
   const r = await api('GET', '/api/qa/env');
-  const box = $('e-fields'); box.innerHTML = '';
+  const box = $('e-fields');
+  // Q-GATE: mở trang rồi gõ ngay thì chữ đang gõ vào ô cũ không bị mất khi form vẽ lại
+  const typed = {}; for (const i of box.querySelectorAll('input')) if (i.value && i.dataset.key) typed[i.dataset.key] = i.value;
+  box.innerHTML = '';
   $('e-file').textContent = 'config/.env.' + (r.env || 'test');
   for (const f of r.fields || []) {
     const lab = el('label', f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : ''));
@@ -698,6 +701,7 @@ async function loadEnvForm() {
     if (f.secret) inp.type = 'password';
     else if (f.key === 'BASE_URL') inp.value = f.value || '';
     else inp.placeholder = f.has ? 'đã có, để trống nếu không đổi' : 'chưa có';
+    if (typed[f.key] !== undefined) inp.value = typed[f.key];
     box.appendChild(lab); box.appendChild(inp);
   }
 }
@@ -706,7 +710,7 @@ $('e-save').onclick = async () => {
   for (const inp of $('e-fields').querySelectorAll('input')) if (inp.value.trim()) values[inp.dataset.key] = inp.value;
   const r = await api('POST', '/api/qa/env', values);
   msg('e-msg', r.ok ? 'ok' : 'err', r.ok ? 'Đã lưu ' + r.changed.length + ' ô. Bấm "Đăng nhập và lưu phiên" ở vai vừa đổi để kiểm tài khoản.' : (r.error || 'Lỗi'));
-  if (r.ok) { loadEnvForm(); loadSessions(); loadHist('env'); }
+  if (r.ok) { for (const inp of $('e-fields').querySelectorAll('input')) inp.value = ''; loadEnvForm(); loadSessions(); loadHist('env'); }
 };
 async function loadSync(fetchMain) {
   const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));
