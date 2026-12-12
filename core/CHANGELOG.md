@@ -14,6 +14,7 @@ Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/pac
 - Sửa lỗi (gốc của J4 đỏ trên CI run 49017270784): trang 1.4 Môi trường & tài khoản vẽ lại các ô mỗi lần mở trang; người dùng gõ ngay khi form đang tải lại thì ô đang gõ bị thay giữa chừng, mất chữ, bấm Lưu báo "Chưa điền ô nào". Nay form đã có đúng các ô thì chỉ cập nhật nhãn/gợi ý tại chỗ, không thay ô; đổi môi trường mới vẽ lại và không mang chữ đã gõ sang môi trường khác. Test TC-WB-UI-25 (đỏ trên code cũ: chỉ còn "Mat" của "MatKhauMoi-456").
 - Q-GATE: `okToast` chỉ nhận toast xanh mới chưa đọc và đánh dấu đã đọc, để bước sau không nhận nhầm toast cũ cùng chữ còn hiện.
 - Test giao diện trên Windows: xóa thư mục tạm có thử lại (tiến trình con còn đứng trong thư mục vài trăm ms sau khi đóng trình duyệt làm UI-10/UI-15 đỏ EPERM ở bước dọn, không phải ở bước kiểm).
+- Sửa lỗi Đồng bộ (gốc của Q-GATE J13 đỏ trên Windows, run 49020757987): bấm "Kiểm tra lại" rồi bấm ngay "Lấy bản mới nhất" làm hai lệnh `git fetch` chạy chồng; lệnh của "Lấy bản mới" hỏng vì khóa mà không báo, máy so với main cũ nên tưởng bản gửi duyệt chưa được gộp và ở lại nhánh wb/. Nay mọi lệnh git của Đồng bộ chạy lần lượt. Test TC-WB-G37b (giả lập khóa fetch kiểu Windows; đỏ trên code cũ với đúng câu "chưa được Lead QA gộp", xanh sau khi sửa). J13 chờ câu kết quả thật "đã đưa máy về bản chính".
 
 ## 0.6.4 – 13/12/2026 (Q-GATE, PR 56)
 Cổng chất lượng Q-GATE: test đi đúng đường người dùng thật (Workbench thật, git thật, trang giả lập) và chạy cả trên Windows. Bộ hành trình tìm ra 5 lỗi thật, đã sửa ở đây:

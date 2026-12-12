@@ -1426,6 +1426,44 @@ test('TC-WB-G37 sau Đồng bộ lên: báo "bản gửi duyệt lúc …"; Lấ
   assert.ok(fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'), 'thay đổi đã nằm trong main');
 }));
 
+test('TC-WB-G37b (Q-GATE J13 Windows) bấm "Kiểm tra lại" rồi bấm ngay "Lấy bản mới nhất" sau khi Lead đã gộp: hai lần lấy bản mới không giẫm nhau, máy về bản chính', () => inTmp(async (dir) => {
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work); g(work, 'config', 'core.autocrlf', 'false');
+  fs.mkdirSync(path.join(work, 'qa')); fs.writeFileSync(path.join(work, 'qa', 'suites.json'), '[]');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  const lead = path.join(dir, 'lead'); g(dir, 'clone', '-q', remote, lead); g(lead, 'config', 'user.email', 'l@t'); g(lead, 'config', 'user.name', 'lead');
+  process.chdir(work);
+  // Giả lập git trên Windows: lệnh fetch chạy lâu và giữ khóa; fetch thứ hai chạy chồng thì hỏng (như khóa file của Windows)
+  const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+  const prevPath = process.env.PATH;
+  if (process.platform !== 'win32') {
+    const bin = path.join(dir, 'bin'); fs.mkdirSync(bin);
+    const lock = path.join(dir, 'fetch.lock');
+    fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh
+if [ "$1" = "fetch" ]; then
+  if ! mkdir "${lock}" 2>/dev/null; then echo "fatal: Unable to create FETCH_HEAD.lock: File exists" >&2; exit 128; fi
+  sleep 0.6; "${realGit}" "$@"; rc=$?; rmdir "${lock}"; exit $rc
+fi
+exec "${realGit}" "$@"
+`, { mode: 0o755 });
+    process.env.PATH = bin + path.delimiter + prevPath;
+  }
+  try {
+  for (let i = 1; i <= 3; i++) {
+    fs.writeFileSync('qa/suites.json', `[{"id":"SUITE-${i}"}]`);
+    const up = await syncUp('Thêm suite ' + i, 'Lan' + i);
+    assert.equal(up.ok, true, up.error ?? '');
+    g(lead, 'pull', '-q', 'origin', 'main'); g(lead, 'fetch', '-q', 'origin', up.branch!);
+    g(lead, 'merge', '--no-ff', '-q', '-m', 'Merge ' + up.branch, `origin/${up.branch}`); g(lead, 'push', '-q', 'origin', 'main');
+    // Như người dùng: trang Đồng bộ đang "Kiểm tra lại" (có lấy bản mới) thì bấm "Lấy bản mới nhất"
+    const [, down] = await Promise.all([syncStatus(true), new Promise((r) => setTimeout(r, 150)).then(() => syncDown())]);
+    assert.equal(down.ok, true, down.error ?? '');
+    assert.equal(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', `lần ${i}: đã về bản chính (${down.log.join(' | ')})`);
+    assert.equal(g(work, 'rev-parse', 'HEAD'), g(remote, 'rev-parse', 'main'));
+  }
+  } finally { process.env.PATH = prevPath; }
+}));
+
 // ---------- G-42 + G-41 + G-40: đăng nhập theo đúng đường người dùng bấm ----------
 test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến trình con login-role.ts, project.json có path tương đối "/login": đăng nhập được, lưu phiên; sai mật khẩu thì dòng vai đỏ và câu báo không bị ghi đè (G-41); vai có phiên vẫn có nút Đăng nhập lại (G-40)', { timeout: 180_000 }, async (t) => {
   const exe = chromiumExe();

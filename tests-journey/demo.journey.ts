@@ -236,8 +236,9 @@ test('J13 Lấy bản mới nhất: máy về main đúng bằng main trên remo
   expect(keep.length).toBe(2);
   await page.click('#y-refresh');
   await page.click('#y-down');
-  await expect(page.locator('#y-msgbox')).not.toContainText(/Lỗi|trùng/, { timeout: 60_000 });
-  await expect(page.locator('#y-msgbox')).not.toContainText('Đang lấy bản mới');
+  // Chờ câu kết quả thật (không chỉ "hết chữ Đang lấy"): nếu hỏng, lỗi hiện đúng câu máy báo
+  await expect(page.locator('#y-msgbox')).toContainText(/Đã lấy bản mới nhất|Lỗi|trùng|chưa được Lead QA gộp/, { timeout: 120_000 });
+  await expect(page.locator('#y-msgbox')).toContainText('đã đưa máy về bản chính');
   expect(git(w.repo, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
   expect(git(w.repo, 'rev-parse', 'HEAD')).toBe(git(w.remote, 'rev-parse', 'main'));
   expect(machineFiles()).toEqual(keep);
