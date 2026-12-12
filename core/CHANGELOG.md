@@ -2,6 +2,12 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.3 – 13/12/2026
+- G-42: đăng nhập từ Workbench (nút "Đăng nhập và lưu phiên"/"Đăng nhập lại" → `tools/login-role.ts`) hỏng với "Cannot navigate to invalid URL" vì trang không có baseURL mà `login.path` là đường tương đối. Sửa hai lớp: `login-role.ts` mở trang có `baseURL` của môi trường; `ConfiguredLogin(page, baseUrl)` tự ghép `login.path` với địa chỉ môi trường (`loginUrl()`), trang không có địa chỉ thì báo câu thường. `loginRole()` truyền địa chỉ môi trường.
+- G-41: kết quả đăng nhập hiện ở ô riêng dưới bảng Kiểm tra máy, không còn bị "Đang kiểm tra…" ghi đè; đăng nhập hỏng thì dòng vai đỏ, kèm câu lỗi dễ hiểu và giờ thử.
+- G-40: vai đã có phiên luôn có nút "Đăng nhập lại", kể cả phiên còn hạn.
+- Test TC-WB-G42 đi đúng đường người dùng: trang Workbench → API → tiến trình con login-role.ts → trang giả lập có `login.path` "/login" (sai mật khẩu rồi đúng mật khẩu). Chạy trên mã cũ thì đỏ đúng câu lỗi trên máy Lead QA. TC-WB-G42b cho `loginUrl()`.
+
 ## 0.6.2 – 13/12/2026
 - G-39: unit test lõi chạy trên bản chụp dữ liệu FMS đóng băng `workbench/fixtures/fms-snapshot/` (chép sang thư mục tạm mỗi lần chạy; phần mã của project được nối tới bản thật để `playwright --list` chạy được), không đọc `projects/fms/` thật nữa. QA thêm màn, testcase, suite rồi gửi lên thì CI không đỏ vì con số đổi. Dữ liệu thật vẫn được kiểm bằng lint-qa, lint-modules và TC-CORE-S04 (chỉ kiểm hợp lệ).
 - `fixtures/use-test-project.ts`: xuất `LIVE_PROJECT` (đổi được bằng `QA_LIVE_PROJECT_DIR`) và `SNAPSHOT_PROJECT`; bỏ `QA_PROJECT_DIR` của máy khi chạy test.

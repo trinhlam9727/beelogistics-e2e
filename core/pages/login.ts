@@ -10,7 +10,11 @@ import { describeCfg, locateCfg } from '../locator-cfg';
  * nhập tài khoản, bấm nút, chờ dấu hiệu đã vào, làm các bước kiểm sau. Lõi không biết giao diện riêng của ứng dụng (S.2.4).
  */
 export class ConfiguredLogin {
-  constructor(private readonly page: Page) {}
+  /**
+   * @param baseUrl địa chỉ môi trường. G-42: ngoài Playwright test (Workbench gọi login-role.ts, thu nhãn tự đăng nhập), trang có thể
+   * không có baseURL nên `goto('/login')` hỏng ("Cannot navigate to invalid URL"). Có baseUrl thì luôn ghép thành địa chỉ đầy đủ.
+   */
+  constructor(private readonly page: Page, private readonly baseUrl?: string) {}
 
   private get cfg() {
     const c = loadProject().login;
@@ -18,8 +22,21 @@ export class ConfiguredLogin {
     return c;
   }
 
+  /** Địa chỉ trang đăng nhập: path tuyệt đối (http…) giữ nguyên; path tương đối ghép với baseUrl nếu có */
+  loginUrl(): string {
+    const p = this.cfg.path;
+    if (/^https?:\/\//i.test(p) || !this.baseUrl) return p;
+    return new URL(p, this.baseUrl).href;
+  }
+
   async goto() {
-    await this.page.goto(this.cfg.path);
+    const url = this.loginUrl();
+    try {
+      await this.page.goto(url);
+    } catch (e) {
+      if (/invalid URL/i.test(String((e as Error)?.message))) throw new Error(`Chưa có địa chỉ môi trường để mở trang đăng nhập "${url}": điền địa chỉ môi trường (BASE_URL) rồi thử lại`);
+      throw e;
+    }
     await this.steps(this.cfg.before);
   }
 
@@ -58,7 +75,7 @@ export async function loginRole(page: Page, role: string = defaultRole()): Promi
   const { env, authFile } = await import('../env');
   const acc = env.users[role];
   if (!acc?.user || !acc?.password) throw new Error(`Thiếu ${cfg.userVar} hoặc ${cfg.passVar} trong config/.env.${env.name} (Workbench: Kiểm tra máy → Tài khoản đăng nhập)`);
-  const login = new ConfiguredLogin(page);
+  const login = new ConfiguredLogin(page, env.baseUrl);
   await login.goto();
   await login.login(acc.user, acc.password);
   await login.expectLoggedIn();
