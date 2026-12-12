@@ -12,83 +12,47 @@ export const workbenchHtml = () => `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>QA Workbench – ${esc(loadProject().title)}</title>
-<style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f7f9; color: #1f2937; }
-  header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 24px; display: flex; gap: 20px; align-items: center; }
-  header h1 { font-size: 18px; margin: 0; }
-  header a { color: #1d4ed8; text-decoration: none; font-size: 14px; }
-  nav button { background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 4px; margin-right: 14px; font-size: 14px; cursor: pointer; color: #4b5563; }
-  nav button.on { border-color: #1d4ed8; color: #111827; font-weight: 600; }
-  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
-  th { background: #f9fafb; font-weight: 600; }
-  tr.sel td { background: #eff6ff; }
-  button.b { font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; cursor: pointer; }
-  button.s { background: #fff; color: #1f2937; border-color: #d1d5db; }
-  button.d { background: #fff; color: #b91c1c; border-color: #fecaca; }
-  label { display: block; font-size: 12px; color: #4b5563; margin: 8px 0 3px; }
-  input, select, textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
-  textarea { min-height: 54px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
-  .tag { display: inline-block; background: #f3f4f6; border-radius: 4px; padding: 1px 6px; margin: 1px 3px 1px 0; font-size: 12px; }
-  .st { font-weight: 600; font-size: 12px; padding: 2px 7px; border-radius: 4px; }
-  .Draft { background: #f3f4f6; } .Ready { background: #dbeafe; } .Running { background: #fef3c7; } .Done { background: #dcfce7; } .Cancelled { background: #fee2e2; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
-  .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
-  .stat b { display: block; font-size: 22px; color: #111827; } .stat span { font-size: 12px; color: #6b7280; }
-  tr.mod td { background: #f3f4f6; font-weight: 600; } tr.unit { cursor: pointer; } tr.unit:hover td { background: #eef2ff; }
-  .st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
-  .st-ok { background: #dcfce7; color: #166534; } .st-warn { background: #fef3c7; color: #92400e; } .st-err { background: #fee2e2; color: #991b1b; } .st-off { background: #f3f4f6; color: #4b5563; }
-  .msg { font-size: 13px; padding: 8px 10px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
-  .msg.err { background: #fee2e2; color: #991b1b; } .msg.ok { background: #dcfce7; color: #166534; } .msg.warn { background: #fef3c7; color: #92400e; }
-  .muted { color: #6b7280; font-size: 12px; }
-  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-  .hide { display: none; }
-  body.m-nguoi-moi .adv-only, body.m-nang-cao .novice-only { display: none; }
-  .step { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #eef0f3; border-radius: 6px; margin-bottom: 6px; background: #fff; }
-  .step.manual { background: #fafafa; }
-  .step.bad { border-color: #fca5a5; background: #fef2f2; }
-  .step .n { color: #6b7280; width: 22px; font-size: 12px; }
-  .step select.kind { width: 210px; flex: none; }
-  .step .body { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; }
-  .step .body select, .step .body input { width: auto; }
-  .step .w { font-size: 13px; color: #374151; }
-  .step .tools { display: flex; gap: 3px; }
-  .need { border-color: #f87171 !important; }
-  details.mp { position: relative; display: inline-block; }
-  details.mp > summary { list-style: none; cursor: pointer; border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 13px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  details.mp > summary.need { border-color: #f87171; }
-  details.mp .mpbody { position: absolute; z-index: 5; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; max-height: 260px; overflow: auto; min-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
-  .chk label { display: inline-flex; gap: 4px; align-items: center; margin: 0 10px 4px 0; font-size: 13px; color: #1f2937; }
-  .chk input { width: auto; }
-  .bar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; }
-  .bar > div { height: 100%; background: #16a34a; width: 0; transition: width .4s; }
-  .pill { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #e0e7ff; color: #3730a3; margin-left: 4px; }
-  .fail-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 10px; margin: 6px 0; font-size: 13px; }
-  .fail-box dt { font-weight: 600; color: #374151; margin-top: 4px; }
-  .fail-box dd { margin: 0 0 2px 0; }
-  .fail-box img { max-width: 480px; max-height: 300px; object-fit: contain; object-position: left top; border: 1px solid #e5e7eb; border-radius: 4px; margin-top: 6px; cursor: zoom-in; display: block; }
-  tr.grp { cursor: pointer; } tr.grp:hover td { background: #f8fafc; }
-  .c-ung-dung { color: #b91c1c; } .c-kich-ban { color: #7c3aed; } .c-moi-truong { color: #b45309; } .c-du-lieu { color: #0369a1; } .c-bug-da-biet { color: #6b7280; } .c-bug-da-sua { color: #15803d; } .c-chua-ro { color: #374151; }
-</style>
+<link rel="stylesheet" href="/workbench/styles.css" />
 </head>
-<body>
-<header>
-  <h1>QA Workbench</h1>
-  <nav><button id="t-home" class="on">Tổng quan</button><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-labels">Màn &amp; nhãn</button><button id="t-suite">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button><button id="t-sync">Đồng bộ <span id="sync-dot"></span></button></nav>
-  <span style="margin-left:auto" class="muted">Chế độ</span><select id="mode" style="width:auto"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select>
-  <a href="/">← Test case (Excel)</a>
-</header>
+<body class="m-nguoi-moi">
+<aside id="side">
+  <div class="brand"><b>QA Workbench</b><span>${esc(loadProject().title)}</span></div>
+  <nav id="menu">
+    <button class="mi on" id="t-home"><span class="code">◉</span>Tổng quan</button>
+    <div class="grp">1. Thiết lập hệ thống</div>
+    <button class="mi" id="t-project"><span class="code">1.1</span>Project</button>
+    <button class="mi" id="t-modules"><span class="code">1.2</span>Module &amp; Submodule<span class="bd" id="bd-modules" title="Số module"></span></button>
+    <button class="mi" id="t-labels"><span class="code">1.3</span>Màn &amp; nhãn<span class="bd" id="bd-labels" title="Số màn chưa có nhãn"></span></button>
+    <button class="mi" id="t-env"><span class="code">1.4</span>Môi trường &amp; tài khoản<span class="bd" id="bd-env" title="Vai chưa có phiên đăng nhập"></span></button>
+    <button class="mi" id="t-pin"><span class="code">1.5</span>Chế độ &amp; PIN</button>
+    <button class="mi" id="t-sync"><span class="code">1.6</span>Đồng bộ GitHub<span class="bd" id="bd-sync" title="File chưa đồng bộ"></span><span id="sync-dot" class="hide"></span></button>
+    <button class="mi" id="t-health"><span class="code">1.7</span>Kiểm tra máy<span class="bd" id="bd-health" title="Mục phải sửa"></span></button>
+    <div class="grp">2. Testcase</div>
+    <button class="mi" id="t-tc"><span class="code">2.1</span>Testcase theo module</button>
+    <div class="grp">3. Suite &amp; plan</div>
+    <button class="mi" id="t-suite"><span class="code">3.1</span>Suite</button>
+    <button class="mi" id="t-plan"><span class="code">3.2</span>Plan</button>
+    <div class="grp">4. Chạy &amp; kết quả</div>
+    <button class="mi" id="t-run"><span class="code">4.1</span>Lượt chạy<span class="bd" id="run-dot"></span></button>
+    <button class="mi" id="t-results"><span class="code">4.2</span>Kết quả &amp; bug nháp</button>
+    <div class="grp adv-only">5. Nâng cao</div>
+    <button class="mi adv-only" id="t-lint"><span class="code">5.1</span>Kiểm tra testcase<span class="bd" id="bd-lint" title="Lỗi cấu hình"></span></button>
+    <button class="mi adv-only" id="t-tech"><span class="code">5.2</span>Bộ kỹ thuật</button>
+    <a class="mi adv-only" href="/"><span class="code">5.3</span> Trang testcase cũ (Excel) ↗</a>
+  </nav>
+  <div class="foot">
+    <span>Project</span><b id="f-project">${esc(loadProject().title)}</b>
+    <span>Môi trường</span><b id="f-env"></b>
+    <span>Chế độ</span><span><b id="f-mode"></b> · <a id="f-modelink">đổi</a></span>
+    <span>Người dùng</span><span><b id="f-user"></b> · <a id="f-userlink">sửa</a></span>
+  </div>
+</aside>
 <main>
   <div id="ver-banner" class="msg warn hide" style="margin:0 0 12px"></div>
 
   <section id="v-home">
+    <div class="phead"><span class="pc">Tổng quan</span><div><h2>Tình hình bộ testcase</h2><p>Module nào sẵn sàng, còn thiếu gì, lần chạy gần nhất ra sao. Bấm một dòng để mở module đó.</p></div><div class="pa"><span id="h-env" class="muted"></span><button class="s" id="h-refresh">Làm mới</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1;font-size:16px">Tổng quan</strong><span id="h-env" class="muted"></span><button class="s" id="h-refresh">Làm mới</button></div>
       <div id="h-cards" class="stats"></div>
       <div id="h-next"></div>
     </div>
@@ -100,15 +64,16 @@ export const workbenchHtml = () => `<!doctype html>
   </section>
 
   <section id="v-labels" class="hide">
-    <div class="card">
-      <div class="row"><strong style="flex:1;font-size:16px">Màn &amp; nhãn</strong><span id="l-sum" class="muted"></span></div>
-      <p class="muted">Mỗi màn cần đường dẫn để bộ thu thập mở được. Thu xong mới viết được bước tự động trên màn đó. Thu nhãn chỉ đọc giao diện trên môi trường test bằng phiên đã đăng nhập, không lưu dữ liệu. Bấm tên một màn để xem nhãn.</p>
+    <div class="phead"><span class="pc">1.3</span><div><h2>Màn &amp; nhãn</h2><p>Màn của từng module, nhãn đã thu trên mỗi màn, và lịch sử thu nhãn. Có nhãn thì mới viết được bước tự động trên màn đó.</p></div><div class="pa"><span id="l-sum" class="muted"></span><button class="s adv-only" id="l-add">+ Thêm màn</button></div></div>
+    <div class="subtabs" id="l-tabs"><button data-lt="list" class="on">Danh sách màn</button><button data-lt="labels">Nhãn của màn</button><button data-lt="hist">Lịch sử thu nhãn</button></div>
+    <div class="card" id="l-tab-list">
+      <p class="muted">Mỗi màn cần đường dẫn để bộ thu nhãn mở được. Thu nhãn chỉ đọc giao diện trên môi trường test, không lưu dữ liệu. Bấm tên một màn để xem nhãn.</p>
       <div class="row">
         <div style="flex:1"><label>Module</label><select id="l-mod"></select></div>
         <div style="flex:1" id="l-subbox"><label>Submodule</label><select id="l-sub"></select></div>
       </div>
       <table style="margin-top:10px"><thead><tr><th class="adv-only" style="width:28px"><input type="checkbox" id="l-all" title="Chọn tất cả" style="width:auto" /></th><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
-      <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn 0 màn đã chọn</button><button class="s" id="l-add">+ Thêm màn</button></div>
+      <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn 0 màn đã chọn</button></div>
       <p class="muted novice-only">Thêm, sửa, xoá màn và thu nhãn do Lead QA làm ở chế độ Nâng cao. Người mới xem được danh sách màn và nhãn.</p>
       <div id="l-prog"></div>
       <div id="l-msg"></div>
@@ -119,14 +84,20 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="l-fwarn"></div>
       <div class="row" style="margin-top:8px"><input id="l-pin" type="password" placeholder="Mã PIN Lead QA" class="hide" style="width:180px" autocomplete="off" /><button class="b" id="l-save">Lưu màn</button><button class="s" id="l-cancel">Hủy</button></div>
     </div>
-    <div class="card hide" id="l-detail">
+    <div class="card hide" id="l-detail" data-lt-card="labels">
       <div class="row"><strong style="flex:1" id="l-dtitle">Nhãn</strong><input id="l-q" placeholder="Tìm nhãn" style="width:220px" /><button class="s" id="l-dclose">Đóng</button></div>
       <div id="l-diff"></div>
       <div style="max-height:420px;overflow:auto"><table><thead><tr><th>Nhãn</th><th style="width:150px">Loại</th><th>Vùng</th><th style="width:110px">Testcase dùng</th></tr></thead><tbody id="l-lbody"></tbody></table></div>
     </div>
+    <div class="card hide" id="l-nolabel" data-lt-card="labels"><div class="empty">Chưa chọn màn nào. Ở tab Danh sách màn, bấm tên một màn đã có nhãn để xem.<br /><button class="s" id="l-golist">Mở danh sách màn</button></div></div>
+    <div class="hide" id="l-tab-hist" data-lt-card="hist">
+      <div class="card hist" data-page="labels"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    </div>
+    <div class="note"><b>Lưu ý</b>Xóa màn hoặc đổi đường dẫn của màn đang có testcase dùng sẽ làm các testcase đó chạy sai; Workbench báo trước tên testcase bị ảnh hưởng và cần mã PIN Lead QA. Đổi tên chỉ làm được với màn chưa có nhãn.</div>
   </section>
 
   <section id="v-tc" class="hide">
+    <div class="phead"><span class="pc">2.1</span><div><h2>Testcase theo module</h2><p>Chọn module, submodule và chức năng để xem, thêm hoặc sửa testcase. Bước tự động viết bằng câu có sẵn.</p></div><div class="pa"><button class="b" id="u-new-top">+ Testcase mới</button></div></div>
     <div class="card">
       <div class="row">
         <div style="flex:1"><label>Module</label><select id="u-mod"></select></div>
@@ -139,7 +110,7 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="u-msg"></div>
       <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
         <select id="u-tpl" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" style="width:auto"></select>
-        <button class="b" id="u-new">+ Testcase mới</button></div>
+        <button class="b hide" id="u-new" aria-hidden="true" tabindex="-1">+ Testcase mới</button></div>
       <div style="max-height:320px;overflow:auto"><table><thead><tr><th style="width:40px">STT</th><th>Mã</th><th>Summary</th><th>Ưu tiên</th><th>Tự động</th></tr></thead><tbody id="u-body"></tbody></table></div>
     </div>
     <div class="card hide" id="t-form">
@@ -162,8 +133,8 @@ export const workbenchHtml = () => `<!doctype html>
         <div><label>Kết quả mong đợi (Expected Results)</label><textarea id="t-Expected Results"></textarea></div>
       </div>
       <div class="grid3">
-        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-auto" style="width:auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
-        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-bug" style="width:auto" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
+        <div><label class="chk-line"><input type="checkbox" id="t-auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
+        <div><label class="chk-line"><input type="checkbox" id="t-bug" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
         <div><label>Ghi chú (Note)</label><input id="t-note" /></div>
       </div>
       <div class="row" style="margin-top:14px"><strong style="flex:1">Các bước (Test Steps)</strong><span class="muted" id="t-screen"></span></div>
@@ -222,14 +193,12 @@ export const workbenchHtml = () => `<!doctype html>
   </section>
 
   <section id="v-suite" class="hide">
+    <div class="phead"><span class="pc">3.1</span><div><h2>Suite</h2><p>Nhóm testcase để chạy cùng nhau. Mỗi module có sẵn suite "Tất cả testcase tự động".</p></div><div class="pa"><button class="b" id="s-new-top">+ Suite mới</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b" id="s-new">+ Suite mới</button></div>
+      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b hide" id="s-new" aria-hidden="true" tabindex="-1">+ Suite mới</button></div>
       <p class="muted">Mỗi module và submodule có sẵn suite "Tất cả testcase tự động" (dòng có nhãn Mặc định). Bấm một dòng để xem, chạy, hoặc tạo suite riêng từ đó. <span id="s-emptynote"></span></p>
       <table><thead><tr><th>Suite</th><th>Module › Submodule</th><th>Chọn testcase</th><th>Số testcase sẽ chạy</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
-    <details class="card" id="s-tech"><summary><strong>Bộ kỹ thuật</strong> <span class="muted">(E2E, smoke, ma trận trạng thái: do người làm automation soạn; người dùng nghiệp vụ chỉ xem và chạy theo quyền)</span></summary>
-      <table style="margin-top:10px"><thead><tr><th>Mã</th><th>Tên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-tbody"></tbody></table>
-    </details>
     <div class="card hide" id="s-form">
       <div class="row"><strong id="s-title" style="flex:1">Suite</strong><span id="s-badge"></span></div>
       <div class="grid3">
@@ -250,7 +219,7 @@ export const workbenchHtml = () => `<!doctype html>
         </div>
         <div id="s-count" class="msg ok">Chọn module để xem testcase</div>
         <div class="row" style="margin:8px 0 4px"><input id="s-cq" placeholder="Tìm mã hoặc nội dung testcase" style="flex:1" /><button class="s" id="s-tickall">Tick hết đang hiện</button><button class="s" id="s-untick">Bỏ tick hết</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="s-showall" style="width:auto" /> Hiện cả testcase không chạy</label></div>
-        <div style="max-height:340px;overflow:auto;border:1px solid #eef0f3;border-radius:6px"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
+        <div class="box-scroll"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
       </div>
       <div class="grid2">
         <div><label>Mô tả</label><textarea id="s-desc"></textarea></div>
@@ -277,8 +246,9 @@ export const workbenchHtml = () => `<!doctype html>
   </section>
 
   <section id="v-plan" class="hide">
+    <div class="phead"><span class="pc">3.2</span><div><h2>Plan</h2><p>Một đợt test (ví dụ một bản phát hành) gồm nhiều suite, có trạng thái và kết quả gộp.</p></div><div class="pa"><button class="b" id="p-new">+ Plan mới</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Danh sách plan</strong><button class="b" id="p-new">+ Plan mới</button></div>
+      <div class="row"><strong style="flex:1">Danh sách plan</strong></div>
       <table><thead><tr><th>Mã</th><th>Tên</th><th>Build</th><th>Môi trường</th><th>Suite</th><th>Thời gian</th><th>Trạng thái</th><th>Lần chạy gần nhất</th></tr></thead><tbody id="p-body"></tbody></table>
     </div>
     <div class="card hide" id="p-form">
@@ -291,7 +261,7 @@ export const workbenchHtml = () => `<!doctype html>
       <label>Tên *</label><input id="p-name" />
       <label>Chọn module hoặc suite cho plan *</label>
       <div class="grid2">
-        <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" style="max-height:260px;overflow:auto;border:1px solid #eef0f3;border-radius:6px;padding:6px"></div>
+        <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" class="box-scroll pad"></div>
           <details style="margin-top:6px"><summary class="muted">Bộ kỹ thuật</summary><div id="p-tsuites"></div></details></div>
         <div><div class="muted" style="margin-bottom:4px">Tổng testcase theo module</div><div id="p-count"></div></div>
       </div>
@@ -315,17 +285,22 @@ export const workbenchHtml = () => `<!doctype html>
 
 
   <section id="v-run" class="hide">
+    <div class="phead"><span class="pc">4.1</span><div><h2>Lượt chạy</h2><p>Lượt đang chạy, tiến độ từng suite và kết quả ngay khi xong. Mỗi lúc chỉ chạy một lượt.</p></div><div class="pa"><button class="s" id="r-gosuite">Chọn suite để chạy</button></div></div>
     <div class="card">
       <div class="row"><strong style="flex:1">Lượt chạy hiện tại</strong><span id="r-status" class="muted">Chưa chạy lượt nào từ lúc mở Workbench</span><button class="d" id="r-stop">■ Dừng</button></div>
       <div id="r-prog" class="hide"><div class="bar"><div id="r-bar"></div></div><div id="r-ptext" style="font-size:14px;margin:6px 0"></div></div>
       <div id="r-parts"></div>
       <div id="r-recent"></div>
       <details id="r-logbox" style="margin-top:8px"><summary class="muted">Log chi tiết (dành cho người làm automation)</summary>
-        <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre>
+        <pre id="r-log" class="log"></pre>
       </details>
       <p class="muted adv-only">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
       <p class="muted novice-only">Testcase chạy trên máy này, vào môi trường test đã chọn. Các bước không đảo ngược được (Issue, Post, Cancel…) không bao giờ tự chạy.</p>
     </div>
+  </section>
+
+  <section id="v-results" class="hide">
+    <div class="phead"><span class="pc">4.2</span><div><h2>Kết quả &amp; bug nháp</h2><p>Kết quả các lần chạy, nguyên nhân gợi ý cho từng testcase Fail và bug nháp để báo.</p></div><div class="pa"></div></div>
     <div class="card">
       <div class="row"><strong style="flex:1">Kết quả các lần chạy</strong><a href="/dashboard" target="_blank">Dashboard tổng</a><button class="s" id="r-reload">Tải lại</button></div>
       <div style="max-height:260px;overflow:auto"><table><thead><tr><th>Lúc</th><th>Chạy gì</th><th>Môi trường</th><th>Tổng</th><th>Pass</th><th>Fail</th><th>Skip</th><th>Thời gian</th></tr></thead><tbody id="r-body"></tbody></table></div>
@@ -340,71 +315,177 @@ export const workbenchHtml = () => `<!doctype html>
     </div>
   </section>
 
-  <div class="card hide" id="m-card">
-    <strong>Chuyển sang chế độ Nâng cao</strong>
-    <p class="muted">Nâng cao cho phép chạy suite tạo hoặc sửa dữ liệu trên TEST và sửa suite kỹ thuật. Chỉ Lead QA bật, bằng mã PIN. Mỗi lần đổi chế độ đều được ghi lại.</p>
-    <p class="muted" id="m-hint"></p>
-    <div class="row"><div style="flex:1"><label>Mã PIN của Lead QA</label><input id="m-pin" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên người bật</label><input id="m-who" placeholder="Trinh" /></div></div>
-    <div class="row" style="margin-top:12px"><button class="b" id="m-ok">Bật Nâng cao</button><button class="s" id="m-cancel">Hủy, giữ Người mới</button></div>
-    <div id="m-msg"></div>
-    <details style="margin-top:8px"><summary class="muted">Lịch sử đổi chế độ</summary><div id="m-log" class="muted"></div></details>
-  </div>
+  <section id="v-tech" class="hide">
+    <div class="phead"><span class="pc">5.2</span><div><h2>Bộ kỹ thuật</h2><p>E2E, smoke, ma trận trạng thái do người làm automation soạn. Chỉ hiện ở chế độ Nâng cao.</p></div><div class="pa"></div></div>
+    <details class="card" id="s-tech" open><summary><strong>Bộ kỹ thuật</strong> <span class="muted">(E2E, smoke, ma trận trạng thái: do người làm automation soạn; người dùng nghiệp vụ chỉ xem và chạy theo quyền)</span></summary>
+      <table style="margin-top:10px"><thead><tr><th>Mã</th><th>Tên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-tbody"></tbody></table>
+    </details>
+  </section>
+
 
   <section id="v-health" class="hide">
-    <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
+    <div class="phead"><span class="pc">1.7</span><div><h2>Kiểm tra máy</h2><p>Máy đã đủ điều kiện chạy test chưa: trình duyệt, Git, tài khoản, phiên đăng nhập, vào được môi trường test.</p></div><div class="pa"><button class="b" id="h-run">Kiểm tra lại</button></div></div>
+    <div class="card">
     <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
     <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-loginmsg"></div><div id="h-msg"></div></div>
-    <div class="card" id="pin-card"><strong>Mã PIN Lead QA</strong>
-      <p class="muted">Chỉ người có mã PIN mới bật được chế độ Nâng cao trên máy này. Lead QA đặt một lần khi cài máy; đổi PIN cần nhập PIN hiện tại. Mã chỉ lưu dạng mã hóa trên máy, không lên GitHub.</p>
-      <div class="row"><div style="flex:1" id="pin-oldbox"><label>PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label>PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label>Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
-      <div class="row" style="margin-top:12px"><button class="b" id="pin-save">Lưu PIN</button></div><div id="pin-msg"></div>
+  </section>
+
+  <section id="v-env" class="hide">
+    <div class="phead"><span class="pc">1.4</span><div><h2>Môi trường &amp; tài khoản</h2><p>Chọn môi trường test, điền tài khoản từng vai và đăng nhập để lưu phiên. Mật khẩu chỉ lưu trên máy này.</p></div><div class="pa"></div></div>
+    <div class="card"><div class="row"><div style="width:260px"><label>Môi trường đang dùng</label><select id="e-env"></select></div><div id="e-envmsg" style="flex:1;align-self:flex-end"></div></div></div>
+    <div class="card"><div class="row"><strong style="flex:1">Phiên đăng nhập từng vai</strong><button class="s" id="e-refresh">Làm mới</button></div>
+      <table data-search="Tìm vai"><thead><tr><th>Vai</th><th style="width:140px">Tài khoản</th><th style="width:220px">Phiên đăng nhập</th><th style="width:190px"></th></tr></thead><tbody id="e-sessions"></tbody></table><div id="e-loginmsg"></div>
     </div>
-    <div class="card"><strong>Tài khoản đăng nhập môi trường test</strong>
-      <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này (file <code id="e-file">config/.env.test</code>), không đưa lên GitHub, không hiện lại ở đây.</p>
+    <div class="card" id="e-card"><strong>Tài khoản</strong>
+      <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này, không đưa lên GitHub, không hiện lại ở đây.<span class="adv-only"> File cấu hình: <code id="e-file">config/.env.test</code>.</span></p>
       <div id="e-fields"></div>
       <div class="row" style="margin-top:12px"><button class="b" id="e-save">Lưu tài khoản</button></div><div id="e-msg"></div>
     </div>
+    <div class="card hist" data-page="env"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    <div class="note"><b>Lưu ý</b>Sai mật khẩu nhiều lần có thể làm khóa tài khoản trên môi trường test: Workbench chỉ thử đăng nhập một lần mỗi lần bấm. Đổi môi trường thì lượt chạy, thu nhãn và Kiểm tra máy đều dùng môi trường mới.</div>
+  </section>
+
+  <section id="v-pin" class="hide">
+    <div class="phead"><span class="pc">1.5</span><div><h2>Chế độ &amp; PIN</h2><p>Người mới chỉ chạy được testcase chỉ đọc. Nâng cao (Lead QA, cần mã PIN) sửa được cấu hình và chạy bộ ghi dữ liệu.</p></div><div class="pa"></div></div>
+    <div class="card" id="m-card"><div class="row"><strong style="flex:1">Chế độ đang dùng</strong><select id="mode" style="width:180px"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select></div>
+      <div id="m-pinbox" class="hide"><p class="muted" id="m-hint"></p>
+        <div class="row"><div style="flex:1"><label>Mã PIN của Lead QA</label><input id="m-pin" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên người bật</label><input id="m-who" placeholder="Trinh" /></div></div>
+        <div class="row" style="margin-top:12px"><button class="b" id="m-ok">Bật Nâng cao</button><button class="s" id="m-cancel">Hủy, giữ Người mới</button></div></div>
+      <div id="m-msg"></div>
+      <details style="margin-top:8px"><summary class="muted">Nhật ký đổi chế độ trên máy này</summary><div id="m-log" class="muted"></div></details>
+    </div>
+    <div class="card" id="pin-card"><strong>Mã PIN Lead QA</strong>
+      <p class="muted">Chỉ người có mã PIN mới bật được chế độ Nâng cao trên máy này. Lead QA đặt một lần khi cài máy; đổi PIN cần nhập PIN hiện tại. Mã chỉ lưu dạng mã hóa trên máy.</p>
+      <div class="row"><div style="flex:1" id="pin-oldbox"><label>PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label>PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label>Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="pin-save">Lưu PIN</button></div><div id="pin-msg"></div>
+    </div>
+    <div class="card hist" data-page="mode"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    <div class="note"><b>Lưu ý</b>Không gửi mã PIN qua chat hay email. Người mới không đặt hay đổi được PIN; quên PIN thì Lead QA xóa cài đặt máy và đặt lại.</div>
   </section>
 
   <section id="v-sync" class="hide">
+    <div class="phead"><span class="pc">1.6</span><div><h2>Đồng bộ GitHub</h2><p>Gửi testcase, suite, plan và cấu hình màn đã sửa trên máy này lên GitHub để Lead QA duyệt, và lấy bản mới nhất về.</p></div><div class="pa"><button class="s" id="y-refresh">Kiểm tra lại</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Đồng bộ với GitHub</strong><button class="s" id="y-refresh">Kiểm tra lại</button></div>
       <div id="y-status"></div>
-      <p class="muted">Đồng bộ lên chỉ đưa testcase, suite, plan (thư mục specs, qa, scenarios, rules, flows) lên một <b>nhánh riêng</b>, không bao giờ đẩy thẳng main. Sau đó bấm link tạo Pull Request để Lead QA xem và gộp.</p>
+      <p class="muted">Đồng bộ lên chỉ gửi testcase, suite, plan và cấu hình màn &amp; nhãn lên một <b>bản riêng</b> trên GitHub, không bao giờ ghi thẳng vào bản chính. Sau đó bấm link để Lead QA xem và gộp.</p>
+      <p class="muted adv-only">Thư mục được gửi: specs, qa, scenarios, rules, flows, config/modules.json, config/labels.json, config/harvest.json. Nhánh riêng dạng wb/&lt;tên&gt;-&lt;thời điểm&gt;, không đẩy main.</p>
       <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="${ph('syncMessage', 'Thêm 5 testcase tìm kiếm')}" />
       <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
       <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>
       <div id="y-msgbox"></div>
     </div>
+    <div class="card hist" data-page="sync"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    <div class="note"><b>Lưu ý</b>Lấy bản mới xong thì đóng cửa sổ Workbench và mở lại, để dùng đúng bản mới. Máy còn thay đổi chưa gửi thì không lấy bản mới được: gửi lên trước.</div>
   </section>
 
   <section id="v-lint" class="hide">
-    <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
+    <div class="phead"><span class="pc">5.1</span><div><h2>Kiểm tra testcase</h2><p>Kiểm tra cấu hình suite, plan và module có lỗi không (mã trùng, testcase không tìm thấy, màn không có trong danh mục).</p></div><div class="pa"><button class="b" id="l-run">Kiểm tra lại</button></div></div>
+    <div class="card"><div id="l-out"></div></div>
   </section>
-  <p class="muted">Testcase, suite và plan lưu ngay trên máy này (mỗi lần lưu testcase có bản sao lưu tự động). Khi xong việc, bấm tab Đồng bộ để gửi lên cho Lead QA duyệt.</p>
+
+  <section id="v-project" class="hide">
+    <div class="phead"><span class="pc">1.1</span><div><h2>Project</h2><p>Project đang mở trên Workbench và các project khác trên máy này. Mỗi project có cấu hình, module và testcase riêng.</p></div><div class="pa"></div></div>
+    <div class="card"><table data-search="Tìm project"><thead><tr><th>Project</th><th style="width:120px">Trạng thái</th><th style="width:110px">Môi trường</th><th style="width:90px">Vai</th><th style="width:100px">Module</th></tr></thead><tbody id="pj-body"></tbody></table>
+      <p class="muted" id="pj-hint"></p></div>
+    <div class="card hist" data-page="project"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    <div class="note"><b>Lưu ý</b>Mỗi project dùng cấu hình riêng (môi trường, tài khoản, module, màn). Testcase của project này không chạy được trên project khác.</div>
+  </section>
+
+  <section id="v-modules" class="hide">
+    <div class="phead"><span class="pc">1.2</span><div><h2>Module &amp; Submodule</h2><p>Cây Module › Submodule dùng để chia testcase, suite và màn. Mỗi submodule một file testcase.</p></div><div class="pa"><button class="b adv-only" id="md-addmod">+ Module</button></div></div>
+    <div class="card hide adv-only" id="md-form"><strong id="md-ftitle">Thêm module</strong>
+      <div class="grid3"><div><label id="md-lname">Tên module</label><input id="md-name" /></div><div id="md-subbox"><label>Submodule đầu tiên (để trống nếu module chỉ có một file testcase)</label><input id="md-sub" /></div><div style="align-self:flex-end" class="row"><button class="b" id="md-save">Lưu</button><button class="s" id="md-cancel">Hủy</button></div></div>
+      <div id="md-fmsg"></div></div>
+    <div class="card"><table data-search="Tìm module hoặc submodule"><thead><tr><th>Module › Submodule</th><th style="width:110px">Testcase</th><th style="width:90px">Số màn</th><th style="width:340px" class="adv-only"></th></tr></thead><tbody id="md-body"></tbody></table><div id="md-msg"></div>
+      <p class="muted novice-only">Thêm, đổi tên và đổi thứ tự module do Lead QA làm ở chế độ Nâng cao.</p></div>
+    <div class="card hist" data-page="modules"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
+    <div class="note"><b>Lưu ý</b>Đổi tên chỉ đổi tên hiển thị; mã module và file testcase giữ nguyên để testcase, suite cũ không gãy. Chỉ xóa được module/submodule còn trống (chưa có màn, chưa có file testcase).</div>
+  </section>
+  <p class="muted">Testcase, suite và plan lưu ngay trên máy này (mỗi lần lưu testcase có bản sao lưu tự động). Khi xong việc, vào 1.6 Đồng bộ GitHub để gửi lên cho Lead QA duyệt.</p>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
 const H = { 'Content-Type': 'application/json', 'x-workbench': '1' };
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 function lines(v) { return (v || '').split(/\\n/).map((x) => x.trim()).filter(Boolean); }
-function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (text) b.appendChild(el('div', text, 'msg ' + kind)); }
+// Báo trong trang chỉ cho lỗi và cảnh báo (cần giữ lại để đọc); báo thành công hiện bằng toast (Design System 8.10)
+// Kết quả thao tác "ok" ngắn đi ra toast (Design System 8.10). Ô trạng thái cần đọc lại (tình trạng máy, kết quả đăng nhập, nhật ký đồng bộ) giữ tại chỗ.
+const KEEP_INLINE = new Set(['h-msg', 'h-loginmsg', 'e-loginmsg', 'y-msgbox']);
+function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (!text) return; if (kind === 'ok' && !KEEP_INLINE.has(box)) { toast('ok', text); return; } b.appendChild(el('div', text, 'msg ' + kind)); }
+// Design System 10: ngày giờ dd/MM/yyyy HH:mm, giờ HH:mm; ô trống hiện "—"
+const pad2 = (n) => String(n).padStart(2, '0');
+function fmtDT(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return String(iso); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+// Ngày không có giờ (yyyy-MM-dd của ô date) → dd/MM/yyyy
+function fmtD(v) { const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (v || '—'); }
+function fmtHM(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? String(iso) : pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+// Design System 8.10: toast góc trên-phải, tự ẩn sau 3 giây, có nút đóng
+function toast(kind, text) {
+  let box = $('toasts'); if (!box) { box = el('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = el('div', '', 'toast ' + (kind || 'ok')); t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  // Đếm toast để test (và Q-GATE) chờ đúng thông báo của thao tác vừa bấm
+  document.body.dataset.toasts = String(Number(document.body.dataset.toasts || 0) + 1); document.body.dataset.lastToast = kind || 'ok';
+  t.appendChild(el('div', text, 'tx'));
+  const x = el('button', '✕'); x.setAttribute('aria-label', 'Đóng thông báo'); x.onclick = () => t.remove(); t.appendChild(x);
+  // 3 giây; rê chuột lên thì giữ lại để đọc hết
+  let timer = setTimeout(() => t.remove(), 3000);
+  t.onmouseenter = () => clearTimeout(timer); t.onmouseleave = () => { timer = setTimeout(() => t.remove(), 1500); };
+  box.appendChild(t);
+  return t;
+}
+// Design System 8.6: modal chuẩn thay cho confirm()/alert(): header/body/footer, Esc đóng, khóa focus trong modal, trả focus khi đóng
+function modal({ title, body, ok = 'Đồng ý', cancel = 'Hủy', danger = false, size = '' }) {
+  return new Promise((resolve) => {
+    const back = el('div', '', 'modal-backdrop'); const box = el('div', '', 'modal' + (size ? ' modal-' + size : ''));
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h = el('div', '', 'modal-h'); const ht = el('h3', title); ht.id = 'modal-t-' + Date.now(); box.setAttribute('aria-labelledby', ht.id); h.appendChild(ht);
+    const x = el('button', '✕', 'btn-ghost btn-sm'); x.setAttribute('aria-label', 'Đóng'); h.appendChild(x);
+    const b = el('div', body || '', 'modal-b'); const f = el('div', '', 'modal-f');
+    const no = cancel ? el('button', cancel, 's') : null; const yes = el('button', ok, danger ? 'btn-danger' : 'b');
+    if (no) f.appendChild(no); f.appendChild(yes);
+    box.appendChild(h); box.appendChild(b); box.appendChild(f); back.appendChild(box);
+    const prev = document.activeElement; document.body.appendChild(back);
+    const done = (v) => { back.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); resolve(v); };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      if (e.key === 'Tab') { const fs = [...box.querySelectorAll('button')]; const i = fs.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); fs[fs.length - 1].focus(); } else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus(); } }
+    };
+    document.addEventListener('keydown', key, true);
+    x.onclick = () => done(false); if (no) no.onclick = () => done(false); yes.onclick = () => done(true);
+    yes.focus();
+  });
+}
+const confirmBox = (title, body, opt) => modal({ title, body, ...(opt || {}) });
+const alertBox = (title, body) => modal({ title, body, ok: 'Đã hiểu', cancel: '' });
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   return { ok: r.ok, ...j };
 }
+const PAGES = ['home', 'project', 'modules', 'labels', 'env', 'pin', 'sync', 'health', 'tc', 'suite', 'plan', 'run', 'results', 'lint', 'tech'];
+const HIST_PAGE = { project: 'project', modules: 'modules', env: 'env', pin: 'mode', sync: 'sync' };
 function tab(name) {
-  for (const t of ['home', 'health', 'tc', 'labels', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  if (!PAGES.includes(name)) name = 'home';
+  // Mục Nâng cao không mở ở chế độ Người mới
+  if ((name === 'lint' || name === 'tech') && document.body.classList.contains('m-nguoi-moi')) name = 'home';
+  for (const t of PAGES) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  window.scrollTo(0, 0);
   if (name === 'home') loadHome();
+  if (name === 'project') loadProjects();
+  if (name === 'modules') loadModules();
   if (name === 'labels') initLabels();
+  if (name === 'env') loadEnvPage();
+  if (name === 'pin') { loadMode(); loadPinCard(); }
   if (name === 'lint') runLint();
-  if (name === 'health') { runHealth(); loadEnvForm(); loadPinCard(); }
+  if (name === 'health') runHealth();
   if (name === 'sync') loadSync(true);
   if (name === 'tc') { if (!CAT) initTc(); initModuleTc(); }
-  if (name === 'run') { pollRun(); loadResults(); }
+  if (name === 'run') pollRun();
+  if (name === 'results') loadResults();
+  if (HIST_PAGE[name]) loadHist(HIST_PAGE[name]);
+  loadBadges();
 }
-$('t-home').onclick = () => tab('home'); $('t-labels').onclick = () => tab('labels'); $('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
+for (const b of document.querySelectorAll('#menu button.mi')) b.onclick = () => tab(b.id.slice(2));
 
 async function runLint() {
   const r = await api('GET', '/api/qa/lint');
@@ -447,7 +528,7 @@ function renderCases() {
   for (const c of CASES.filter((c) => c.sheet === sheet && (!q || (c.id + ' ' + c.summary).toLowerCase().includes(q)))) {
     const tr = el('tr'); if (curCase && curCase.id === c.id && curCase.sheet === c.sheet) tr.className = 'sel';
     tr.appendChild(el('td', c.id)); tr.appendChild(el('td', c.summary)); tr.appendChild(el('td', c.priority));
-    const td = el('td'); td.appendChild(el('span', c.auto || '–', 'st ' + (c.auto === 'Yes' ? 'Done' : 'Draft'))); if (c.bugKnown) td.appendChild(el('span', ' bug', 'muted')); tr.appendChild(td);
+    const td = el('td'); td.appendChild(el('span', c.auto || '—', 'st ' + (c.auto === 'Yes' ? 'Done' : 'Draft'))); if (c.bugKnown) td.appendChild(el('span', ' bug', 'muted')); tr.appendChild(td);
     tr.style.cursor = 'pointer'; tr.onclick = () => openCase(c); tb.appendChild(tr);
   }
 }
@@ -556,13 +637,15 @@ async function runHealth() {
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {
     const tr = el('tr');
-    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail));
+    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label));
+    const dt = el('td', it.detail); if (it.tech) dt.appendChild(el('span', ' (' + it.tech + ')', 'adv-only muted')); tr.appendChild(dt);
     const fx = el('td', it.fix || '');
     if (it.action) { const b = el('button', it.action.label, 'b'); b.style.marginLeft = '8px'; b.onclick = () => healthAction(it.action.id, b); fx.appendChild(b); }
     tr.appendChild(fx);
     tb.appendChild(tr);
   }
   const bad = (r.items || []).filter((x) => x.status === 'fail').length;
+  $('bd-health').textContent = bad ? String(bad) : '';
   const noSession = (r.items || []).filter((x) => /^role-/.test(x.id) && /chưa có phiên/.test(x.detail || ''));
   if (bad) msg('h-msg', 'err', bad + ' mục đỏ cần sửa trước khi chạy test.');
   else if (noSession.length) msg('h-msg', 'warn', 'Máy chạy được test, nhưng ' + noSession.map((x) => x.label.replace(/^Tài khoản /, '')).join(', ') + ' chưa có phiên đăng nhập: thu nhãn màn hình cần đăng nhập trước, bấm "Đăng nhập và lưu phiên" ở dòng tương ứng.');
@@ -570,7 +653,7 @@ async function runHealth() {
 }
 $('h-run').onclick = runHealth;
 async function healthAction(id, btn) {
-  if (id === 'set-pin') { $('pin-card').scrollIntoView({ behavior: 'smooth' }); $('pin-new').focus(); return; }
+  if (id === 'set-pin') { tab('pin'); $('pin-new').focus(); return; }
   btn.disabled = true;
   const r = await api('POST', '/api/qa/health/' + id);
   // G-41: kết quả đăng nhập ở ô riêng h-loginmsg, runHealth không ghi đè
@@ -584,7 +667,7 @@ async function pollLogin(btn) {
     await new Promise((ok) => setTimeout(ok, 1500));
     const s = (await api('GET', '/api/qa/health/login')).login;
     if (!s || s.status === 'running') { msg('h-loginmsg', 'warn', 'Đang đăng nhập vai ' + (s ? s.label : '') + '…'); continue; }
-    msg('h-loginmsg', s.status === 'done' ? 'ok' : 'err', s.status === 'done' ? 'Đã đăng nhập vai ' + s.label + ' và lưu phiên lúc ' + new Date(s.endedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Vai ' + s.label + ': ' + (s.error || 'Đăng nhập không thành công'));
+    msg('h-loginmsg', s.status === 'done' ? 'ok' : 'err', s.status === 'done' ? 'Đã đăng nhập vai ' + s.label + ' và lưu phiên lúc ' + fmtHM(s.endedAt) + '.' : 'Vai ' + s.label + ': ' + (s.error || 'Đăng nhập không thành công'));
     btn.disabled = false;
     return runHealth();
   }
@@ -595,7 +678,7 @@ $('pin-save').onclick = async () => {
   const r = await api('POST', '/api/qa/mode/pin', { pin: $('pin-new').value, oldPin: $('pin-old').value, who: $('pin-who').value });
   for (const k of ['pin-old', 'pin-new', 'pin-new2']) $(k).value = '';
   msg('pin-msg', r.ok ? 'ok' : 'err', r.ok ? (r.created ? 'Đã đặt PIN. Từ giờ bật Nâng cao cần PIN này.' : 'Đã đổi PIN.') : (r.error || 'Lỗi'));
-  await loadMode(); loadPinCard(); if (r.ok) runHealth();
+  await loadMode(); loadPinCard(); if (r.ok) loadHist('mode');
 };
 async function loadEnvForm() {
   const r = await api('GET', '/api/qa/env');
@@ -614,8 +697,8 @@ $('e-save').onclick = async () => {
   const values = {};
   for (const inp of $('e-fields').querySelectorAll('input')) if (inp.value.trim()) values[inp.dataset.key] = inp.value;
   const r = await api('POST', '/api/qa/env', values);
-  msg('e-msg', r.ok ? 'ok' : 'err', r.ok ? 'Đã lưu: ' + r.changed.length + ' ô (' + r.changed.join(', ') + '). Bấm Kiểm tra lại để xem tài khoản đã xanh chưa.' : (r.error || 'Lỗi'));
-  if (r.ok) { loadEnvForm(); runHealth(); }
+  msg('e-msg', r.ok ? 'ok' : 'err', r.ok ? 'Đã lưu ' + r.changed.length + ' ô. Bấm "Đăng nhập và lưu phiên" ở vai vừa đổi để kiểm tài khoản.' : (r.error || 'Lỗi'));
+  if (r.ok) { loadEnvForm(); loadSessions(); loadHist('env'); }
 };
 async function loadSync(fetchMain) {
   const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));
@@ -646,39 +729,40 @@ $('y-up').onclick = async () => {
   const r = await api('POST', '/api/qa/sync/up', { message: $('y-msg').value, who: $('y-who').value });
   const box = $('y-msgbox'); box.innerHTML = '';
   box.appendChild(el('div', ((r.log || []).join('\\n') + '\\n' + (r.ok ? 'Xong.' : (r.error || 'Lỗi'))).trim(), 'msg ' + (r.ok ? 'ok' : 'err')));
-  if (r.prUrl) { const a = el('a', 'Bấm vào đây để tạo Pull Request cho Lead QA duyệt'); a.href = r.prUrl; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(a); }
-  loadSync(false);
+  if (r.prUrl) { const a = el('a', 'Bấm vào đây để gửi cho Lead QA duyệt (mở GitHub)'); a.href = r.prUrl; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(a); }
+  loadSync(false); loadHist('sync');
 };
 $('y-down').onclick = async () => {
   msg('y-msgbox', 'warn', 'Đang lấy bản mới…');
   const r = await api('POST', '/api/qa/sync/down');
-  msg('y-msgbox', r.ok ? 'ok' : 'err', ((r.log || []).join('\\n') + '\\n' + (r.ok ? '' : (r.error || 'Lỗi'))).trim());
-  loadSync(false);
+  msg('y-msgbox', r.ok ? 'ok' : 'err', ((r.log || []).join('\\n') + '\\n' + (r.ok ? 'Đã lấy bản mới. Đóng cửa sổ Workbench và mở lại để dùng bản mới.' : (r.error || 'Lỗi'))).trim());
+  loadSync(false); loadHist('sync');
 };
 let modeInfo = { mode: 'nguoi-moi', hasPin: false, log: [] };
 async function loadMode() {
   modeInfo = await api('GET', '/api/qa/mode'); $('mode').value = modeInfo.mode || 'nguoi-moi';
   document.body.classList.remove('m-nguoi-moi', 'm-nang-cao'); document.body.classList.add('m-' + (modeInfo.mode || 'nguoi-moi'));
+  $('f-mode').textContent = modeInfo.mode === 'nang-cao' ? 'Nâng cao' : 'Người mới';
   const lg = $('m-log'); lg.innerHTML = '';
-  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
+  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', fmtDT(x.at) + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
 }
 $('mode').onchange = async () => {
   const m = $('mode').value;
   if (m === 'nang-cao') {
-    $('mode').value = modeInfo.mode || 'nguoi-moi';
-    $('m-hint').textContent = modeInfo.hasPin ? 'Nhập mã PIN Lead QA đã đặt trên máy này.' : 'Máy này chưa đặt mã PIN Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở tab Kiểm tra máy.';
-    $('m-pin').value = ''; msg('m-msg', '', ''); $('m-card').classList.remove('hide'); $('m-pin').focus();
+    $('m-hint').textContent = modeInfo.hasPin ? 'Nhập mã PIN Lead QA đã đặt trên máy này.' : 'Máy này chưa đặt mã PIN Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở khung bên dưới.';
+    $('m-pin').value = ''; msg('m-msg', '', ''); $('m-pinbox').classList.remove('hide'); $('m-pin').focus();
     return;
   }
-  await api('POST', '/api/qa/mode', { mode: m, who: $('m-who').value }); $('m-card').classList.add('hide'); await loadMode(); loadAll();
+  await api('POST', '/api/qa/mode', { mode: m, who: $('m-who').value }); $('m-pinbox').classList.add('hide'); await loadMode(); loadHist('mode'); loadAll();
 };
-$('m-cancel').onclick = () => { $('m-card').classList.add('hide'); $('mode').value = modeInfo.mode || 'nguoi-moi'; };
+$('m-cancel').onclick = () => { $('m-pinbox').classList.add('hide'); $('mode').value = modeInfo.mode || 'nguoi-moi'; };
 $('m-ok').onclick = async () => {
   const r = await api('POST', '/api/qa/mode', { mode: 'nang-cao', pin: $('m-pin').value, who: $('m-who').value });
   $('m-pin').value = '';
   if (!r.ok) { msg('m-msg', 'err', r.error || 'Không đổi được chế độ'); await loadMode(); return; }
-  $('m-card').classList.add('hide'); await loadMode(); loadAll();
+  $('m-pinbox').classList.add('hide'); msg('m-msg', 'ok', 'Đã bật Nâng cao.'); await loadMode(); loadHist('mode'); loadAll();
 };
+$('f-modelink').onclick = () => tab('pin');
 loadMode();
 // G-36: Workbench đang chạy bản lõi cũ trong khi máy đã lấy bản mới (sau pull) → nhắc đóng và mở lại
 async function checkVersion() {
@@ -691,6 +775,7 @@ checkVersion(); setInterval(checkVersion, 60000);
 </script>
 <script src="/workbench/run.js"></script>
 <script src="/workbench/tc.js"></script>
+<script src="/workbench/setup.js"></script>
 <script src="/workbench/home.js"></script>
 </body>
 </html>`;

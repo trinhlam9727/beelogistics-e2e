@@ -65,9 +65,9 @@ export async function usageByScreen(units: ModuleUnit[] = moduleUnits()): Promis
   return out;
 }
 
-export type ScreenStatus = 'da-thu' | 'du-kien' | 'thieu-duong-dan' | 'dang-thu' | 'loi';
+export type ScreenStatus = 'da-thu' | 'co-nhan-thieu-duong-dan' | 'du-kien' | 'thieu-duong-dan' | 'dang-thu' | 'loi';
 export const SCREEN_STATUS_LABEL: Record<ScreenStatus, string> = {
-  'da-thu': 'Đã thu', 'du-kien': 'Dự kiến – chưa thu', 'thieu-duong-dan': 'Dự kiến – chưa có đường dẫn', 'dang-thu': 'Đang thu', loi: 'Lỗi',
+  'da-thu': 'Đã thu', 'co-nhan-thieu-duong-dan': 'Thiếu đường dẫn – bấm Sửa để nhập', 'du-kien': 'Dự kiến – chưa thu', 'thieu-duong-dan': 'Dự kiến – chưa có đường dẫn', 'dang-thu': 'Đang thu', loi: 'Lỗi',
 };
 
 /** Danh sách màn của một đơn vị: đường dẫn, loại, số nhãn, trạng thái, lần thu gần nhất, số testcase dùng */
@@ -82,7 +82,9 @@ export async function unitScreens(unitKey: string) {
     const h = hv.find((x) => x.name === name);
     const elements = cat.elements.filter((e) => e.screen === name).length;
     const inJob = job?.screens?.find((x) => x.name === name);
-    let status: ScreenStatus = elements > 0 ? 'da-thu' : h ? 'du-kien' : 'thieu-duong-dan';
+    // G-38: màn có nhãn nhưng mất đường dẫn (ví dụ harvest.json mất khi đổi nhánh) không được báo "Đã thu" xanh: thiếu đường dẫn thì không thu lại được
+    const hasUrl = Boolean(h?.url?.trim());
+    let status: ScreenStatus = elements > 0 ? (hasUrl ? 'da-thu' : 'co-nhan-thieu-duong-dan') : hasUrl ? 'du-kien' : 'thieu-duong-dan';
     if (inJob && job?.status === 'running' && (inJob.status === 'cho' || inJob.status === 'dang')) status = 'dang-thu';
     else if (inJob?.status === 'loi') status = 'loi';
     const tcs = [...(usage.get(name)?.tcs ?? [])].sort();

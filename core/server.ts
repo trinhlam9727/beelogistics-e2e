@@ -13,6 +13,7 @@ import { expandAndValidate, loadFlows } from './runner/core/steps';
 import { buildDashboard } from './tools/build-dashboard';
 import { handleWorkbench } from './workbench/api';
 import { projectRoot } from './paths';
+import { applySavedEnv } from './workbench/mode';
 import { startLocalApp } from './tools/local-app';
 import { accountEnvVars, loadProject, requiredEnvVars } from './project';
 
@@ -22,6 +23,8 @@ const HOST = process.env.WORKBENCH_HOST || '127.0.0.1';
 // Chạy từ thư mục khác bằng QA_PROJECT_DIR: chuyển vào thư mục project để mọi đường dẫn của project đúng
 if (process.env.QA_PROJECT_DIR) process.chdir(projectRoot());
 const ROOT = () => projectRoot();
+// U.15.4: môi trường chọn ở trang 1.4 lưu theo máy; áp trước khi nạp file .env
+applySavedEnv();
 
 const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
 const envFile = path.join(ROOT(), 'config', `.env.${envName}`);
