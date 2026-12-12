@@ -111,7 +111,7 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
         <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
         <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
-        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (TC_FILE, cho tests/tc.spec.ts)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="specs/workbench/TC-Quotation.xlsx" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
+        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (tùy chọn nâng cao; để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
       </div>
       <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
       <div class="row"><button class="b" id="s-save">Lưu</button><button class="s" id="s-preview">Xem test được chọn</button><button class="b" id="s-run">▶ Chạy suite</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>
@@ -170,10 +170,25 @@ export const WORKBENCH_HTML = `<!doctype html>
     </div>
   </section>
 
+  <div class="card hide" id="m-card">
+    <strong>Chuyển sang chế độ Nâng cao</strong>
+    <p class="muted">Nâng cao cho phép chạy suite tạo hoặc sửa dữ liệu trên TEST và sửa suite kỹ thuật. Chỉ Lead QA bật, bằng mã PIN. Mỗi lần đổi chế độ đều được ghi lại.</p>
+    <p class="muted" id="m-hint"></p>
+    <div class="row"><div style="flex:1"><label>Mã PIN của Lead QA</label><input id="m-pin" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên người bật</label><input id="m-who" placeholder="Trinh" /></div></div>
+    <div class="row" style="margin-top:12px"><button class="b" id="m-ok">Bật Nâng cao</button><button class="s" id="m-cancel">Hủy, giữ Người mới</button></div>
+    <div id="m-msg"></div>
+    <details style="margin-top:8px"><summary class="muted">Lịch sử đổi chế độ</summary><div id="m-log" class="muted"></div></details>
+  </div>
+
   <section id="v-health" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
     <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
     <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
+    <div class="card"><strong>Tài khoản đăng nhập môi trường test</strong>
+      <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này (file <code id="e-file">config/.env.test</code>), không đưa lên GitHub, không hiện lại ở đây.</p>
+      <div id="e-fields"></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="e-save">Lưu tài khoản</button></div><div id="e-msg"></div>
+    </div>
   </section>
 
   <section id="v-sync" class="hide">
@@ -208,7 +223,7 @@ async function api(method, url, body) {
 function tab(name) {
   for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
-  if (name === 'health') runHealth();
+  if (name === 'health') { runHealth(); loadEnvForm(); }
   if (name === 'sync') loadSync(true);
   if (name === 'tc' && !CAT) initTc();
   if (name === 'run') { pollRun(); loadResults(); }
@@ -280,10 +295,16 @@ function renderTests(box, r) {
   if (r.args && r.args.length) { const p = el('p', '', 'muted'); p.appendChild(document.createTextNode('Lệnh: ')); p.appendChild(el('code', 'npx playwright test ' + r.args.map((a) => /[\\s|()]/.test(a) ? JSON.stringify(a) : a).join(' '))); b.appendChild(p); }
   if (r.error) b.appendChild(el('div', r.error, 'msg ' + (r.ok ? 'warn' : 'err')));
   if (!r.ok) return;
-  b.appendChild(el('p', r.tests.length + ' test được chọn', 'muted'));
+  b.appendChild(el('p', r.tests.length + ' testcase sẽ chạy', 'muted'));
   const t = el('table'); const tb = el('tbody'); t.appendChild(tb);
   for (const x of r.tests) { const tr = el('tr'); tr.appendChild(el('td', x.title)); tr.appendChild(el('td', x.file, 'muted')); tb.appendChild(tr); }
   b.appendChild(t);
+  if (r.excluded && r.excluded.length) {
+    b.appendChild(el('p', r.excluded.length + ' mã đã chọn nhưng sẽ KHÔNG chạy:', 'muted'));
+    const t2 = el('table'); const tb2 = el('tbody'); t2.appendChild(tb2);
+    for (const x of r.excluded) { const tr = el('tr'); tr.appendChild(el('td', x.id)); tr.appendChild(el('td', x.reason)); tb2.appendChild(tr); }
+    b.appendChild(t2);
+  }
 }
 $('s-preview').onclick = async () => {
   if (!curSuite) return;
@@ -568,13 +589,42 @@ async function runHealth() {
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {
     const tr = el('tr');
-    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail)); tr.appendChild(el('td', it.fix || ''));
+    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail));
+    const fx = el('td', it.fix || '');
+    if (it.action) { const b = el('button', it.action.label, 'b'); b.style.marginLeft = '8px'; b.onclick = () => healthAction(it.action.id, b); fx.appendChild(b); }
+    tr.appendChild(fx);
     tb.appendChild(tr);
   }
   const bad = (r.items || []).filter((x) => x.status === 'fail').length;
   msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
 }
 $('h-run').onclick = runHealth;
+async function healthAction(id, btn) {
+  btn.disabled = true;
+  const r = await api('POST', '/api/qa/health/' + id);
+  msg('h-msg', r.ok ? 'ok' : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
+  if (r.ok) setTimeout(runHealth, 600); else btn.disabled = false;
+}
+async function loadEnvForm() {
+  const r = await api('GET', '/api/qa/env');
+  const box = $('e-fields'); box.innerHTML = '';
+  $('e-file').textContent = 'config/.env.' + (r.env || 'test');
+  for (const f of r.fields || []) {
+    const lab = el('label', f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : ''));
+    const inp = el('input'); inp.dataset.key = f.key; inp.autocomplete = 'off';
+    if (f.secret) inp.type = 'password';
+    else if (f.key === 'BASE_URL') inp.value = f.value || '';
+    else inp.placeholder = f.has ? 'đã có, để trống nếu không đổi' : 'chưa có';
+    box.appendChild(lab); box.appendChild(inp);
+  }
+}
+$('e-save').onclick = async () => {
+  const values = {};
+  for (const inp of $('e-fields').querySelectorAll('input')) if (inp.value.trim()) values[inp.dataset.key] = inp.value;
+  const r = await api('POST', '/api/qa/env', values);
+  msg('e-msg', r.ok ? 'ok' : 'err', r.ok ? 'Đã lưu: ' + r.changed.length + ' ô (' + r.changed.join(', ') + '). Bấm Kiểm tra lại để xem tài khoản đã xanh chưa.' : (r.error || 'Lỗi'));
+  if (r.ok) { loadEnvForm(); runHealth(); }
+};
 async function loadSync(fetchMain) {
   const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));
   const r = await api('GET', '/api/qa/sync' + (fetchMain ? '' : '?fetch=0'));
@@ -606,11 +656,28 @@ $('y-down').onclick = async () => {
   msg('y-msgbox', r.ok ? 'ok' : 'err', ((r.log || []).join('\\n') + '\\n' + (r.ok ? '' : (r.error || 'Lỗi'))).trim());
   loadSync(false);
 };
-async function loadMode() { const r = await api('GET', '/api/qa/mode'); $('mode').value = r.mode || 'nguoi-moi'; }
+let modeInfo = { mode: 'nguoi-moi', hasPin: false, log: [] };
+async function loadMode() {
+  modeInfo = await api('GET', '/api/qa/mode'); $('mode').value = modeInfo.mode || 'nguoi-moi';
+  const lg = $('m-log'); lg.innerHTML = '';
+  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (sai PIN, không đổi)' : '') + (x.pinCreated ? ' (đặt PIN mới)' : '')));
+}
 $('mode').onchange = async () => {
   const m = $('mode').value;
-  if (m === 'nang-cao' && !confirm('Chế độ nâng cao cho phép chạy suite tạo dữ liệu trên TEST và sửa bộ testcase gốc. Chỉ Lead QA hoặc người đã quen automation nên bật. Tiếp tục?')) { $('mode').value = 'nguoi-moi'; return; }
-  await api('POST', '/api/qa/mode', { mode: m }); loadAll();
+  if (m === 'nang-cao') {
+    $('mode').value = modeInfo.mode || 'nguoi-moi';
+    $('m-hint').textContent = modeInfo.hasPin ? 'Nhập mã PIN Lead QA đã đặt trên máy này.' : 'Máy này chưa có mã PIN. Mã bạn nhập bây giờ (ít nhất 4 ký tự) sẽ thành mã PIN của Lead QA.';
+    $('m-pin').value = ''; msg('m-msg', '', ''); $('m-card').classList.remove('hide'); $('m-pin').focus();
+    return;
+  }
+  await api('POST', '/api/qa/mode', { mode: m, who: $('m-who').value }); $('m-card').classList.add('hide'); await loadMode(); loadAll();
+};
+$('m-cancel').onclick = () => { $('m-card').classList.add('hide'); $('mode').value = modeInfo.mode || 'nguoi-moi'; };
+$('m-ok').onclick = async () => {
+  const r = await api('POST', '/api/qa/mode', { mode: 'nang-cao', pin: $('m-pin').value, who: $('m-who').value });
+  $('m-pin').value = '';
+  if (!r.ok) { msg('m-msg', 'err', r.error || 'Không đổi được chế độ'); await loadMode(); return; }
+  $('m-card').classList.add('hide'); await loadMode(); loadAll();
 };
 loadMode();
 pollRun();

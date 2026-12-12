@@ -141,8 +141,9 @@ export function validateSuite(s: Suite, all: Suite[], isNew: boolean): Finding[]
     if (f.files?.length && !f.files.includes('tests/tc.spec.ts')) e('Có file testcase Excel nhưng danh sách spec thiếu tests/tc.spec.ts', 'warn');
   }
   // Mã TC trong Excel (TC-…) chỉ chạy qua tests/tc.spec.ts, và runner chỉ đọc một file Excel mỗi lượt (TC_FILE)
-  if (f.tcIds?.some((x) => /^TC-/i.test(x)) && !f.tcFile) {
-    e('Suite chọn theo mã TC nhưng chưa chọn "File testcase Excel": runner sẽ chỉ đọc file Partner mặc định và có thể không tìm thấy test nào', 'warn');
+  // Mã TC Excel trộn với tag/grep/file khác thì Workbench không tự tìm file được (chỉ tự tìm khi suite chỉ có mã TC)
+  if (f.tcIds?.some((x) => /^TC-/i.test(x)) && !f.tcFile && (f.tags?.length || f.grep || (f.files ?? []).some((x) => x !== 'tests/tc.spec.ts'))) {
+    e('Suite trộn mã TC Excel với tag/grep/file khác nên Workbench không tự tìm file Excel; chọn "File testcase Excel" hoặc chỉ giữ mã TC', 'warn');
   }
   if (f.grep) {
     try { new RegExp(f.grep); } catch { e(`Grep "${f.grep}" không phải regex hợp lệ`); }

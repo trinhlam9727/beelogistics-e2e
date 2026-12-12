@@ -273,3 +273,37 @@ export async function createFile(module: string) {
   await writeAll(abs, [{ sheet: `TC-${m}`.slice(0, 31), data: [[...HEADERS]] }]);
   return { ok: true, file: rel, sheet: `TC-${m}`.slice(0, 31) };
 }
+
+/**
+ * Đợt 2 (K2): tìm mã TC nằm ở file Excel nào, để suite chỉ cần ghi mã TC, không phải chọn file.
+ * Ưu tiên file trong specs/modules/; mã có ở nhiều file thì lấy file module, còn lại báo trùng.
+ */
+export async function locateTcIds(ids: string[]): Promise<{ byFile: Map<string, string[]>; missing: string[]; duplicates: string[] }> {
+  const want = new Set(ids.map((x) => x.trim()).filter(Boolean));
+  const where = new Map<string, string[]>();
+  for (const abs of walk(SPECS)) {
+    let sheets;
+    try { sheets = await readAll(abs); } catch { continue; }
+    const rel = path.relative(ROOT, abs).replace(/\\/g, '/');
+    for (const ws of sheets) {
+      if (!/^TC-/.test(ws.sheet)) continue;
+      const h = headOf(ws);
+      const col = h.indexOf('TestcaseID');
+      if (col < 0 || !h.includes('Test Steps')) continue;
+      for (const row of ws.data.slice(1)) {
+        const id = txt(row[col]).trim();
+        if (want.has(id)) where.set(id, [...new Set([...(where.get(id) ?? []), rel])]);
+      }
+    }
+  }
+  const byFile = new Map<string, string[]>();
+  const duplicates: string[] = [];
+  for (const id of want) {
+    const files = where.get(id);
+    if (!files) continue;
+    const pick = files.find((f) => f.startsWith('specs/modules/')) ?? files[0];
+    if (files.length > 1) duplicates.push(`${id} (${files.join(', ')})`);
+    byFile.set(pick, [...(byFile.get(pick) ?? []), id]);
+  }
+  return { byFile, missing: [...want].filter((id) => !where.has(id)), duplicates };
+}

@@ -1,0 +1,68 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { readTestCases } from '../runner/excel/reader';
+import { prepare } from '../runner/core/prepare';
+import { buildRegistry } from '../runner/keywords';
+import { writeReasons } from '../runner/core/impact';
+import type { Suite } from './store';
+import { suiteImpact, tcOnlySuite } from './mode';
+import { locateTcIds } from './tc-store';
+
+/**
+ * G-01: suite chạy testcase Excel thì "chỉ đọc" phải tính theo đúng các testcase được chọn và nội dung bước của chúng,
+ * không chỉ theo tên file spec. Kết quả theo từng file được nhớ theo thời điểm sửa file.
+ */
+
+const ROOT = process.cwd();
+const cache = new Map<string, { mtime: number; writes: Map<string, string[]>; auto: string[] }>();
+let registry: ReturnType<typeof buildRegistry> | null = null;
+
+/** Mã TC tự động trong file → lý do ghi dữ liệu (mảng rỗng là chỉ đọc) */
+export async function fileWriteMap(rel: string): Promise<{ writes: Map<string, string[]>; auto: string[] }> {
+  const abs = path.resolve(ROOT, rel);
+  const mtime = fs.statSync(abs).mtimeMs;
+  const hit = cache.get(abs);
+  if (hit && hit.mtime === mtime) return hit;
+  registry ??= buildRegistry();
+  const writes = new Map<string, string[]>();
+  const auto: string[] = [];
+  for (const tc of await readTestCases(abs)) {
+    if (tc.auto !== 'Yes') continue;
+    auto.push(tc.id);
+    const r = writeReasons(prepare(tc, registry).steps);
+    // TC đổi trạng thái theo quy ước cũ (-CS-) cũng là có ghi
+    if (/-CS-\d+$/.test(tc.id) && !r.length) r.push('testcase đổi trạng thái (mã -CS-)');
+    writes.set(tc.id, r);
+  }
+  const v = { mtime, writes, auto };
+  cache.set(abs, v);
+  return v;
+}
+
+export interface DeepImpact { readOnly: boolean; reason: string; writing: { id: string; file: string; reasons: string[] }[] }
+
+/** Chỉ đọc theo testcase thực chọn. Suite không chạy testcase Excel thì dùng suiteImpact theo file spec. */
+export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
+  const base = suiteImpact(s);
+  const files = s.filter.files ?? [];
+  const usesTc = tcOnlySuite(s) || (files.length === 1 && files[0] === 'tests/tc.spec.ts');
+  if (!base.readOnly || !usesTc) return { ...base, writing: [] };
+
+  const plan = new Map<string, string[] | null>(); // file → mã chọn (null = mọi TC tự động trong file)
+  if (s.filter.tcFile) plan.set(s.filter.tcFile, s.filter.tcIds?.length ? s.filter.tcIds : null);
+  else if (s.filter.tcIds?.length) for (const [f, ids] of (await locateTcIds(s.filter.tcIds)).byFile) plan.set(f, ids);
+  else plan.set('specs/modules/Partner.xlsx', null);
+
+  const writing: DeepImpact['writing'] = [];
+  for (const [file, ids] of plan) {
+    if (!fs.existsSync(path.resolve(ROOT, file))) continue;
+    const m = await fileWriteMap(file);
+    for (const id of ids ?? m.auto) {
+      const r = m.writes.get(id);
+      if (r?.length) writing.push({ id, file, reasons: r });
+    }
+  }
+  if (!writing.length) return { readOnly: true, reason: 'mọi testcase được chọn chỉ mở màn, tìm, xem, kiểm tra', writing };
+  const list = writing.slice(0, 5).map((w) => `${w.id} (${w.reasons[0]})`).join('; ');
+  return { readOnly: false, reason: `${writing.length} testcase có bước lưu/đổi dữ liệu: ${list}${writing.length > 5 ? '; …' : ''}`, writing };
+}

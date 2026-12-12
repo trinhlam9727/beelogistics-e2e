@@ -13,7 +13,7 @@ Dự án tuân theo kế hoạch chuẩn tại `docs/automation-plan/01-ke-hoach
 | **GĐ0** | Giữ cổng release 08/12 | Chạy `E2E-FCL-01` & `E2E-LCL-01`, đối chiếu log bug release | Code sẵn sàng, chờ chạy trên TEST |
 | **GĐ1** | Nền động (Dynamic Engine) | Auth đa vai trò, `scenarios/e2e.xlsx` + linter, Actions & `flows/e2e.json`, Oracle tính tiền/W-M/By CBM/tỷ giá, JSON reporter, Smoke toàn bộ menu | Hoàn thành code & kiểm tra offline |
 | **GĐ2** | Luồng P1 & Ma trận trạng thái | Dynamic LCL (`C00001224`) & Air (`C00001266`, `C00001240`), `rules/state-machine.xlsx` (Status, Order/BC Cascade, Inquiry↔Quotation), `tests/rules/state.spec.ts` | Hoàn thành code & kiểm tra offline |
-| **GĐ3** | Billing & Tariff | Nối dài AR/AP Invoice, SOA, Receipt (mix currency / Selling rate), VAT Invoice, Tariff keyword (`specs/Tariff-P2-Keyword.xlsx`), Sổ dữ liệu `tools/data-ledger.ts` | Hoàn thành code & kiểm tra offline |
+| **GĐ3** | Billing & Tariff | Nối dài AR/AP Invoice, SOA, Receipt (mix currency / Selling rate), VAT Invoice, Tariff keyword (`specs/modules/Rate-Cost/Tariff.xlsx`), Sổ dữ liệu `tools/data-ledger.ts` | Hoàn thành code & kiểm tra offline |
 | **GĐ4** | Vận hành & Nightly CI | Nightly script, Dashboard tổng hợp, Quarantine flaky, Ma trận quyền | Đang triển khai |
 
 Xem chi tiết tiến độ kiểm soát bởi Agent Manager tại **`docs/automation-plan/PROGRESS.md`** và hướng dẫn sử dụng chi tiết cho QA/Operator tại **`docs/HDSD.md`**.
@@ -55,7 +55,7 @@ beelogistics-e2e/
 │   └── report/               # xlsx-reporter.ts, bug-draft-reporter.ts, json-reporter.ts
 ├── scenarios/                # Kịch bản E2E dạng Excel (Scenarios, Charges, Parties, Receipts)
 │   └── e2e.xlsx
-├── specs/                    # Bộ TC Keyword (`Tariff-P2-Keyword.xlsx`, `Billing-Receipt-VAT-Assessment.xlsx`, ...)
+├── specs/                    # Bộ TC: specs/modules/ theo Module › Submodule (config/modules.json), Billing-Receipt-VAT-Assessment.xlsx, ...
 ├── test-data/                # Dữ liệu mẫu đồng bộ từ TEST (smoke-e2e, e2e-samples, status-matrix, billing)
 ├── tests/
 │   ├── e2e.spec.ts           # Spec động đọc `scenarios/e2e.xlsx` + `flows/e2e.json`
@@ -97,7 +97,9 @@ beelogistics-e2e/
 | `npm run test:unit` | Chạy unit test Oracle (W/M, By CBM, Air CW, Billing/VAT, Receipt Match, Override ±2%) |
 | `npm run lint-scenarios` | Kiểm tra hợp lệ file `scenarios/e2e.xlsx` (gồm sheet `Receipts`) |
 | `npm run lint-rules` | Kiểm tra hợp lệ file `rules/state-machine.xlsx` |
-| `npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx` | Kiểm tra cú pháp keyword bộ TC Tariff (`Tariff-P2-Keyword.xlsx`) |
+| `npm run lint-tc -- specs/modules/Rate-Cost/Tariff.xlsx` | Kiểm tra cú pháp keyword bộ TC Tariff (`specs/modules/Rate-Cost/Tariff.xlsx`) |
+| `npm run lint-modules` | Kiểm tra `config/modules.json` và mọi file testcase trong `specs/modules/` (cột chuẩn, cú pháp keyword, mã TC trùng). CI chạy lệnh này |
+| `npm run lint-qa` | Kiểm tra suite, plan và khai báo module |
 | `npm run billing:audit` | Rà & gắn thẻ `[Auto: Yes/No]` cho bộ TC Receipt (62) & VAT (16) |
 | `npm run ledger:scan` | Quét `results/` lập sổ dữ liệu `AUTO_*` và kế hoạch Reverse/Deactivate (`results/data-ledger.json`) |
 | `npm run scenarios:export` | Sinh lại `scenarios/e2e.xlsx` từ `test-data/smoke-e2e.ts` |

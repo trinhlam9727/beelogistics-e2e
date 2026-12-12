@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "note": "Module › Submodule của Workbench (file 07, Trinh chốt 08/12). Mỗi submodule (hoặc module không có submodule) một file Excel, mỗi chức năng một sheet. screens = tên màn trong config/labels.json; menu = tiền tố đường menu dùng để gợi ý màn còn thiếu. Lead QA sửa file này; lint-qa kiểm tra.",
+  "shared": { "id": "SHARED", "name": "Dùng chung", "screens": [] },
+  "modules": [
+    { "id": "PARTNER", "name": "Partner", "role": "ops", "file": "specs/modules/Partner.xlsx", "menu": ["Partner Management"],
+      "screens": ["Partner Search", "Partner Create", "Partner Edit", "Partner Detail"] },
+    { "id": "SALES", "name": "Sales", "role": "sales", "submodules": [
+      { "id": "LEAD", "name": "Lead", "file": "specs/modules/Sales/Lead.xlsx", "menu": ["Sales & Quotation › Lead"], "screens": [] },
+      { "id": "INQ", "name": "Inquiry", "file": "specs/modules/Sales/Inquiry.xlsx", "menu": ["Sales & Quotation › Inquiry"], "screens": [] },
+      { "id": "QUO", "name": "Quotation", "file": "specs/modules/Sales/Quotation.xlsx", "menu": ["Sales & Quotation › Quotation"], "screens": [] } ] },
+    { "id": "RATE", "name": "Rate & Cost", "role": "pricing", "submodules": [
+      { "id": "TRF", "name": "Tariff", "file": "specs/modules/Rate-Cost/Tariff.xlsx", "menu": ["Rate & Cost Management › Tariff"], "screens": ["Tariff Search", "Tariff Create", "Tariff Edit"] },
+      { "id": "RC", "name": "Rate & Cost", "file": "specs/modules/Rate-Cost/Rate-Cost.xlsx", "menu": ["Rate & Cost Management › Rate & Cost"], "screens": ["Cost Search"] },
+      { "id": "COM", "name": "Commission", "file": "specs/modules/Rate-Cost/Commission.xlsx", "menu": ["Rate & Cost Management › Commission"], "screens": [] } ] },
+    { "id": "BOOKING", "name": "Booking", "role": "ops", "submodules": [
+      { "id": "ORD", "name": "Order", "file": "specs/modules/Booking/Order.xlsx", "menu": ["Booking Management › Order"], "screens": [] },
+      { "id": "BC", "name": "Booking Confirmation", "file": "specs/modules/Booking/Booking-Confirmation.xlsx", "menu": ["Booking Management › Booking Confirmation"], "screens": [] },
+      { "id": "CB", "name": "Carrier Booking", "file": "specs/modules/Booking/Carrier-Booking.xlsx", "menu": ["Booking Management › Carrier Booking"], "screens": [] } ] },
+    { "id": "SHIPMENT", "name": "Shipment", "role": "ops", "file": "specs/modules/Shipment.xlsx", "menu": ["Shipment"], "screens": [] },
+    { "id": "FREIGHT", "name": "Freight", "role": "ops", "submodules": [
+      { "id": "JOB", "name": "Freight Job", "file": "specs/modules/Freight/Freight-Job.xlsx", "menu": ["Freight Management › Freight Job"], "screens": [] },
+      { "id": "CSL", "name": "Consol", "file": "specs/modules/Freight/Consol.xlsx", "menu": ["Freight Management › Consol"], "screens": [] },
+      { "id": "SCH", "name": "Consol Schedule", "file": "specs/modules/Freight/Consol-Schedule.xlsx", "menu": ["Freight Management › Consol Schedule"], "screens": [] },
+      { "id": "BATCH", "name": "LCL Consol Batch", "file": "specs/modules/Freight/LCL-Consol-Batch.xlsx", "menu": ["Freight Management › LCL Consol Batch"], "screens": [] } ] },
+    { "id": "SVCJOB", "name": "Service Job", "role": "ops", "file": "specs/modules/Service-Job.xlsx", "menu": ["Service Job"], "screens": [] },
+    { "id": "DOC", "name": "Document", "role": "ops", "submodules": [
+      { "id": "WS", "name": "Workspace", "file": "specs/modules/Document/Workspace.xlsx", "menu": ["Document Management › Document Workspace"], "screens": ["Document Workspace"] },
+      { "id": "PA", "name": "Pending Approval", "file": "specs/modules/Document/Pending-Approval.xlsx", "menu": ["Document Management › Pending Document Approval"], "screens": ["Pending Document Approval"] },
+      { "id": "UR", "name": "Unlock Request", "file": "specs/modules/Document/Unlock-Request.xlsx", "menu": ["Document Management › Unlock Request"], "screens": [] },
+      { "id": "TO", "name": "Transfer Ownership", "file": "specs/modules/Document/Transfer-Ownership.xlsx", "menu": ["Document Management › Transfer Ownership"], "screens": [] } ] },
+    { "id": "BILLING", "name": "Billing", "role": "test1", "submodules": [
+      { "id": "ARAP", "name": "AR/AP", "file": "specs/modules/Billing/AR-AP.xlsx", "menu": ["Billing & Accounting › AR/AP"], "screens": [] },
+      { "id": "SOA", "name": "SOA", "file": "specs/modules/Billing/SOA.xlsx", "menu": ["Billing & Accounting › Accounts › Create SOA", "Billing & Accounting › Accounts › SOA"], "screens": ["SOA Create"] },
+      { "id": "INV", "name": "Invoice", "file": "specs/modules/Billing/Invoice.xlsx", "menu": ["Billing & Accounting › Invoicing"], "screens": ["AR Invoice Create", "VAT Invoice Search"] },
+      { "id": "RCP", "name": "Receipt", "file": "specs/modules/Billing/Receipt.xlsx", "menu": ["Billing & Accounting › Receipts & Payments › Receipt"], "screens": ["Receipt Search"] },
+      { "id": "PR", "name": "Payment Request", "file": "specs/modules/Billing/Payment-Request.xlsx", "menu": ["Billing & Accounting › Receipts & Payments › Payment Request"], "screens": [] } ] },
+    { "id": "APPROVAL", "name": "Approval", "role": "manager", "file": "specs/modules/Approval.xlsx", "menu": ["Approval Management"], "screens": [] },
+    { "id": "ADMIN", "name": "System Admin", "role": "ops", "submodules": [
+      { "id": "USER", "name": "User/Role/Permission", "file": "specs/modules/System-Admin/User-Role-Permission.xlsx", "menu": ["System Administration › User", "System Administration › Role", "System Administration › Permission"], "screens": [] },
+      { "id": "SALESCFG", "name": "Sales Config", "file": "specs/modules/System-Admin/Sales-Config.xlsx", "menu": ["System Administration › Sales Config"], "screens": ["Cargo Acceptance Rule Config"] },
+      { "id": "DOCCFG", "name": "Document Config", "file": "specs/modules/System-Admin/Document-Config.xlsx", "menu": ["System Administration › Document Config"], "screens": [] } ] },
+    { "id": "DASH", "name": "Dashboard", "role": "ops", "file": "specs/modules/Dashboard.xlsx", "menu": ["Dashboard", "Activity"], "screens": ["Dashboard"] }
+  ]
+}

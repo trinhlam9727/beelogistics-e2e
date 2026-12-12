@@ -10,9 +10,9 @@ import { readRunLock, describeLock } from '../runner/run-lock';
  */
 
 export type HealthStatus = 'ok' | 'warn' | 'fail';
-export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string }
+export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string; action?: { id: string; label: string } }
 
-const ROOT = process.cwd();
+const root = () => process.cwd();
 const ROLES: { role: string; user: string; pass: string; label: string; required: boolean }[] = [
   { role: 'ops', user: 'OPS_USER', pass: 'OPS_PASS', label: 'Operation', required: true },
   { role: 'test1', user: 'TEST1_USER', pass: 'TEST1_PASS', label: 'test1 (Costing)', required: false },
@@ -23,7 +23,7 @@ const ROLES: { role: string; user: string; pass: string; label: string; required
 
 function git(args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
-    execFile('git', args, { cwd: ROOT, timeout: 8_000, windowsHide: true }, (err, out) => resolve(err ? null : String(out).trim()));
+    execFile('git', args, { cwd: root(), timeout: 8_000, windowsHide: true }, (err, out) => resolve(err ? null : String(out).trim()));
   });
 }
 
@@ -47,7 +47,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   let pw: { chromium: { executablePath(): string } } | null = null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    pw = require(require.resolve('@playwright/test', { paths: [ROOT] }));
+    pw = require(require.resolve('@playwright/test', { paths: [root()] }));
     items.push({ id: 'deps', label: 'Thư viện (npm)', status: 'ok', detail: 'Đã cài' });
   } catch {
     items.push({ id: 'deps', label: 'Thư viện (npm)', status: 'fail', detail: 'Chưa cài thư viện', fix: 'Bấm đúp cai-dat.bat' });
@@ -63,22 +63,22 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   }
 
   // 4. File cấu hình môi trường
-  const envFile = path.join(ROOT, 'config', `.env.${envName}`);
+  const envFile = path.join(root(), 'config', `.env.${envName}`);
   let vars: Record<string, string> = {};
   if (!fs.existsSync(envFile)) {
-    items.push({ id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Chưa có file', fix: `Bấm đúp cai-dat.bat để tạo từ mẫu, rồi mở config\\.env.${envName} bằng Notepad điền BASE_URL và tài khoản` });
+    items.push({ id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Chưa có file', fix: 'Điền địa chỉ môi trường và tài khoản ở khung "Tài khoản đăng nhập" bên dưới rồi bấm Lưu (Workbench tự tạo file)' });
   } else {
     vars = dotenv.parse(fs.readFileSync(envFile));
     const base = (vars.BASE_URL ?? '').trim();
     items.push(base
       ? { id: 'envfile', label: `File config/.env.${envName}`, status: 'ok', detail: `Có file, BASE_URL = ${base}` }
-      : { id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Thiếu BASE_URL', fix: `Mở config\\.env.${envName} bằng Notepad, thêm dòng BASE_URL=https://…` });
+      : { id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Thiếu BASE_URL', fix: 'Điền "Địa chỉ môi trường test" ở khung Tài khoản đăng nhập bên dưới rồi bấm Lưu' });
   }
 
   // 5. Tài khoản và phiên đăng nhập từng vai (không in giá trị)
   for (const r of ROLES) {
     const has = Boolean((vars[r.user] ?? '').trim() && (vars[r.pass] ?? '').trim());
-    const auth = path.join(ROOT, '.auth', `${envName}-${r.role}.json`);
+    const auth = path.join(root(), '.auth', `${envName}-${r.role}.json`);
     const st = fs.existsSync(auth) ? fs.statSync(auth) : null;
     const age = st ? Date.now() - st.mtimeMs : 0;
     let status: HealthStatus = 'ok';
@@ -86,7 +86,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     let fix: string | undefined;
     if (!has) {
       status = r.required ? 'fail' : 'warn';
-      fix = `Điền ${r.user} và ${r.pass} trong config\\.env.${envName}${r.required ? '' : ' (chỉ cần khi chạy test của vai này)'}`;
+      fix = `Điền tên đăng nhập và mật khẩu ${r.label} ở khung Tài khoản đăng nhập bên dưới${r.required ? '' : ' (chỉ cần khi chạy test của vai này)'}`;
     } else if (!st) {
       status = 'warn';
       detail += ', chưa đăng nhập lần nào';
@@ -123,6 +123,14 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     items.push({ id: 'git', label: 'Git', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: `Nhánh ${branch}, ${dirty} file thay đổi chưa đồng bộ`, fix: branch === 'main' && dirty ? 'Đang sửa trực tiếp trên main: không tự push lên main, dùng tab Đồng bộ để đẩy lên nhánh riêng' : undefined });
   }
 
+  // 7b. Chặn đẩy thẳng main (G-03): máy phải bật .githooks/pre-push
+  if (branch !== null) {
+    const hooks = (await git(['config', '--get', 'core.hooksPath'])) ?? '';
+    items.push(hooks.replace(/\\/g, '/').replace(/\/$/, '') === '.githooks'
+      ? { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'ok', detail: 'Đã bật (git push lên main sẽ bị chặn)' }
+      : { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'warn', detail: 'Chưa bật trên máy này: git push lên main vẫn đi thẳng', fix: 'Bấm nút bên cạnh để bật (git config core.hooksPath .githooks)', action: { id: 'install-hook', label: 'Bật chặn' } });
+  }
+
   // 8. Lượt chạy đang giữ thư mục
   const lock = readRunLock();
   items.push(lock
@@ -130,4 +138,58 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     : { id: 'lock', label: 'Lượt chạy đang chạy', status: 'ok', detail: 'Không có, sẵn sàng chạy' });
 
   return { env: envName, items };
+}
+
+/** G-03: bật chặn đẩy thẳng main cho máy này */
+export async function installHook(): Promise<{ ok: boolean; error?: string }> {
+  if (!fs.existsSync(path.join(root(), '.githooks', 'pre-push'))) return { ok: false, error: 'Thiếu file .githooks/pre-push (lấy bản mới nhất trước)' };
+  const r = await git(['config', 'core.hooksPath', '.githooks']);
+  return r === null ? { ok: false, error: 'Không chạy được git config' } : { ok: true };
+}
+
+/** G-04: các ô của form tài khoản. Chỉ báo có/không, không bao giờ trả mật khẩu hay tên đăng nhập. */
+export const ENV_FIELDS = [
+  { key: 'BASE_URL', label: 'Địa chỉ môi trường test', secret: false },
+  ...ROLES.flatMap((r) => [
+    { key: r.user, label: `${r.label}: tên đăng nhập`, secret: false },
+    { key: r.pass, label: `${r.label}: mật khẩu`, secret: true },
+  ]),
+];
+
+export function envFormState(envName = (process.env.TEST_ENV ?? 'test').toLowerCase()) {
+  const file = path.join(root(), 'config', `.env.${envName}`);
+  const vars = fs.existsSync(file) ? dotenv.parse(fs.readFileSync(file)) : {};
+  return { env: envName, exists: fs.existsSync(file), fields: ENV_FIELDS.map((f) => ({ ...f, has: Boolean((vars[f.key] ?? '').trim()), value: f.key === 'BASE_URL' ? vars.BASE_URL ?? '' : undefined })) };
+}
+
+/**
+ * G-04: ghi các ô người dùng điền vào config/.env.<env>. Ô để trống thì giữ giá trị cũ; dòng khác trong file giữ nguyên.
+ * Không ghi ra log, không trả lại giá trị.
+ */
+export function saveEnvForm(values: Record<string, unknown>, envName = (process.env.TEST_ENV ?? 'test').toLowerCase()): { ok: boolean; error?: string; changed: string[] } {
+  if (!/^[a-z0-9_-]{2,20}$/.test(envName)) return { ok: false, error: 'Tên môi trường không hợp lệ', changed: [] };
+  const allowed = new Set(ENV_FIELDS.map((f) => f.key));
+  const updates: Record<string, string> = {};
+  for (const [k, v] of Object.entries(values ?? {})) {
+    if (!allowed.has(k)) continue;
+    const val = String(v ?? '').trim();
+    if (!val) continue;
+    if (/[\r\n]/.test(val)) return { ok: false, error: `Giá trị ${k} không được xuống dòng`, changed: [] };
+    if (k === 'BASE_URL' && !/^https?:\/\/\S+$/i.test(val)) return { ok: false, error: 'Địa chỉ môi trường phải bắt đầu bằng http:// hoặc https://', changed: [] };
+    updates[k] = val;
+  }
+  if (!Object.keys(updates).length) return { ok: false, error: 'Chưa điền ô nào', changed: [] };
+  const file = path.join(root(), 'config', `.env.${envName}`);
+  const example = path.join(root(), 'config', '.env.example');
+  let lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/) : fs.existsSync(example) ? fs.readFileSync(example, 'utf8').split(/\r?\n/) : [];
+  // dotenv: trong nháy đơn giữ nguyên ký tự; có nháy đơn thì dùng nháy kép, có cả hai thì dùng dấu huyền
+  const quote = (v: string) => (!/[\s#"'`=\\$]/.test(v) ? v : !v.includes("'") ? `'${v}'` : !v.includes('"') ? `"${v}"` : '`' + v + '`');
+  for (const [k, v] of Object.entries(updates)) {
+    const i = lines.findIndex((l) => new RegExp(`^\\s*#?\\s*${k}\\s*=`).test(l));
+    if (i >= 0) lines[i] = `${k}=${quote(v)}`;
+    else lines.push(`${k}=${quote(v)}`);
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, lines.join('\n').replace(/\n*$/, '\n'), 'utf8');
+  return { ok: true, changed: Object.keys(updates) };
 }

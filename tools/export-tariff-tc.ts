@@ -16,7 +16,8 @@ const head = (cols: string[]): Row =>
   cols.map((value) => ({ value, fontWeight: 'bold' as const, backgroundColor: '#1F4E78', textColor: '#FFFFFF' }));
 
 async function main() {
-  const out = path.resolve('specs/Tariff-P2-Keyword.xlsx');
+  // Từ 12/12 file module trong specs/modules/ là nguồn chính (file 07 mục 8); script chỉ sinh bản tham khảo, không ghi đè file module
+  const out = path.resolve('.runner/export/Tariff-P2-Keyword.xlsx');
   fs.mkdirSync(path.dirname(out), { recursive: true });
 
   const cases = [

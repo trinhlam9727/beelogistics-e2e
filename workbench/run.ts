@@ -3,7 +3,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './store';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
-import { getMode, suiteImpact } from './mode';
+import { getMode, suiteImpact, tcOnlySuite } from './mode';
+import { locateTcIds } from './tc-store';
+import { suiteImpactDeep } from './impact';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -76,6 +78,8 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
     return Promise.resolve(null);
   }
   const args = ['test', ...playwrightArgs(s)];
+  // Chặn lớp thứ hai cho người mới: loại mọi test gắn @ghi-du-lieu (tests/tc.spec.ts)
+  if (getMode() === 'nguoi-moi') args.push('--grep-invert', '@ghi-du-lieu');
   const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid) };
   pushLog(`$ npx playwright ${args.slice(1).map((a) => (/\s|[()|?*]/.test(a) ? JSON.stringify(a) : a)).join(' ')}`);
   if (suiteEnv(s).TC_FILE) pushLog(`  TC_FILE=${suiteEnv(s).TC_FILE}`);
@@ -100,7 +104,28 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
 }
 
 /** Bắt đầu chạy. Trả lỗi nếu đang có lượt khác chạy hoặc không có suite/plan. */
-export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean; error?: string; run?: RunState } {
+/**
+ * Suite chỉ ghi mã TC (không chọn file Excel): tìm file chứa từng mã rồi tách thành từng lượt, mỗi lượt một file (K2).
+ * Suite khác giữ nguyên.
+ */
+async function expandSuites(list: Suite[]): Promise<{ list: Suite[]; notes: string[]; error?: string }> {
+  const out: Suite[] = [];
+  const notes: string[] = [];
+  for (const s of list) {
+    if (!tcOnlySuite(s)) { out.push(s); continue; }
+    const r = await locateTcIds(s.filter.tcIds ?? []);
+    if (r.missing.length) notes.push(`${s.id}: không tìm thấy ${r.missing.join(', ')} trong file Excel nào ở specs/`);
+    if (r.duplicates.length) notes.push(`${s.id}: mã có ở nhiều file, dùng file trong specs/modules/: ${r.duplicates.join('; ')}`);
+    if (!r.byFile.size) return { list: [], notes, error: `${s.id}: không tìm thấy mã TC nào trong các file Excel (${(s.filter.tcIds ?? []).join(', ')})` };
+    for (const [file, ids] of r.byFile) {
+      out.push({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: ids, tcFile: file } });
+      notes.push(`${s.id}: ${ids.length} TC trong ${file}`);
+    }
+  }
+  return { list: out, notes };
+}
+
+export async function startRun(kind: 'suite' | 'plan', target: string): Promise<{ ok: boolean; error?: string; run?: RunState }> {
   if (current?.status === 'running') return { ok: false, error: `Đang chạy ${current.target}, đợi xong hoặc bấm Dừng` };
   const suites = loadSuites();
   let list: Suite[] = [];
@@ -119,8 +144,12 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
     environment = p.environment;
     build = p.build;
   }
+  const ex = await expandSuites(list);
+  if (ex.error) return { ok: false, error: ex.error + (ex.notes.length ? '. ' + ex.notes.join('; ') : '') };
+  list = ex.list;
   if (getMode() === 'nguoi-moi') {
-    const blocked = list.map((x) => ({ s: x, i: suiteImpact(x) })).filter((x) => !x.i.readOnly);
+    const checked = await Promise.all(list.map(async (x) => ({ s: x, i: await suiteImpactDeep(x) })));
+    const blocked = checked.filter((x) => !x.i.readOnly);
     if (blocked.length) {
       return {
         ok: false,
@@ -137,7 +166,7 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
     id, kind, target, environment, build,
     startedAt: new Date().toISOString(),
     status: 'running',
-    parts: list.map((s) => ({ suiteId: s.id, runId: list.length === 1 ? id : `${id}-${s.id.toLowerCase()}`, exitCode: null, status: 'waiting' })),
+    parts: list.map((s, i) => ({ suiteId: s.filter.tcFile && tcOnlySuite(s) ? `${s.id} · ${path.basename(s.filter.tcFile)}` : s.id, runId: list.length === 1 ? id : `${id}-${s.id.toLowerCase()}-${i + 1}`, exitCode: null, status: 'waiting' })),
     log: [],
     logOffset: 0,
   };
@@ -146,6 +175,7 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
   const base: Record<string, string> = { TEST_ENV: environment };
   if (build) base.APP_BUILD = build;
   pushLog(`Bắt đầu ${kind} ${target} trên môi trường ${environment}${build ? ', build ' + build : ''} (${list.length} suite)`);
+  for (const n of ex.notes) pushLog('· ' + n);
   if (process.env.ALLOW_IRREVERSIBLE === '1') pushLog('Chú ý: máy đang đặt ALLOW_IRREVERSIBLE=1, các bước không đảo ngược sẽ chạy thật');
   (async () => {
     for (let i = 0; i < list.length; i++) {

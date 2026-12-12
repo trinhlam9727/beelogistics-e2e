@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import type { TestCaseRaw } from '../core/types';
 
 /** File Excel nguồn. Đổi bằng biến môi trường TC_FILE. */
-export const TC_FILE = process.env.TC_FILE ?? 'specs/TestCase Partner - updated2.xlsx';
+export const TC_FILE = process.env.TC_FILE ?? 'specs/modules/Partner.xlsx';
 const CACHE = '.runner/tc.json';
 
 interface Cache {

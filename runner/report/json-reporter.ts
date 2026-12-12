@@ -7,6 +7,7 @@ export interface ResultRecord {
   title: string;
   file: string;
   module: string;
+  tcFile?: string;
   priority: string;
   tags: string[];
   status: 'passed' | 'failed' | 'skipped' | 'flaky' | 'timedOut' | 'interrupted';
@@ -77,7 +78,9 @@ export default class JsonResultsReporter implements Reporter {
     const tags = test.tags ?? [];
     const priority = tags.find((t) => /^@P[0-3]$/i.test(t))?.slice(1).toUpperCase() ?? (tags.includes('@smoke') ? 'P1' : 'P2');
     const relFile = path.relative(process.cwd(), test.location.file).replace(/\\/g, '/');
-    const moduleName = relFile.split('/')[1] ?? 'general';
+    // Testcase Excel: module/submodule theo config/modules.json (annotation của tests/tc.spec.ts); test code: thư mục con của tests/
+    const moduleName = test.annotations.find((a) => a.type === 'module')?.description ?? relFile.split('/')[1] ?? 'general';
+    const tcFile = test.annotations.find((a) => a.type === 'tcFile')?.description;
     const outcome = test.outcome();
     const flaky = outcome === 'flaky' || (result.status === 'passed' && test.results.length > 1);
     const status: ResultRecord['status'] = flaky ? 'flaky' : result.status;
@@ -97,6 +100,7 @@ export default class JsonResultsReporter implements Reporter {
       title: test.title,
       file: relFile,
       module: moduleName,
+      ...(tcFile ? { tcFile } : {}),
       priority,
       tags,
       status,
