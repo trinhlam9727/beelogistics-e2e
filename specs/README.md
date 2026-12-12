@@ -15,7 +15,7 @@ Testcase Excel nằm trong `specs/modules/`, **mỗi submodule một file** (mod
 
 - File chưa có testcase thì chưa có trên đĩa; Workbench tạo khi viết testcase đầu tiên.
 - Suite chỉ cần ghi mã TC: Workbench tự tìm file chứa mã đó, suite có TC ở nhiều file thì chạy lần lượt từng file.
-- `specs/_archive/` giữ bản cũ (không chạy, không sửa). `specs/workbench/` là chỗ cũ của file tạo từ Workbench, sẽ gộp vào `specs/modules/` ở Đợt 3.
+- Bản testcase Partner cũ (trước khi gộp vào `specs/modules/Partner.xlsx`) đã bỏ khỏi repo ngày 12/12, xem lại trong lịch sử git nếu cần. `specs/workbench/` là chỗ cũ của file tạo từ Workbench, sẽ gộp vào `specs/modules/` ở Đợt 3.
 - Kiểm tra: `npm run lint-modules` (cũng chạy trên CI).
 
 ## 1. Ý tưởng
