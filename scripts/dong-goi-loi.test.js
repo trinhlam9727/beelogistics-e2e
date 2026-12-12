@@ -20,6 +20,14 @@ const shell = process.platform === 'win32';
 function chromiumMissing() {
   try { return !fs.existsSync(require(require.resolve('playwright', { paths: [ROOT] })).chromium.executablePath()); } catch { return true; }
 }
+/** Lý do bỏ qua test cần trình duyệt. Trên CI (CI=true) không bao giờ bỏ qua: thiếu Chromium thì test phải đỏ. */
+function noBrowserSkip() {
+  if (process.env.CI) {
+    if (chromiumMissing()) throw new Error('CI thiếu Chromium cho Playwright: test cần trình duyệt không được bỏ qua trên CI (chạy playwright install chromium)');
+    return false;
+  }
+  return chromiumMissing() && 'máy không có Chromium cho Playwright';
+}
 
 test('TC-PACK-01 npm run core:pack dựng gói JS: không còn .ts nguồn, mỗi .js có .d.ts, exports trỏ .js + .d.ts', () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'dong-goi-loi.js')], { cwd: ROOT, encoding: 'utf8' });
@@ -36,7 +44,7 @@ test('TC-PACK-01 npm run core:pack dựng gói JS: không còn .ts nguồn, mỗ
   assert.equal(pkg.version, version);
 });
 
-test('TC-PACK-02 cài gói vào thư mục trống (ngoài repo) cùng project demo chép sang, "qa test" chạy TC-CUSTOMER-001 xanh', { skip: chromiumMissing() && 'máy không có Chromium cho Playwright' }, () => {
+test('TC-PACK-02 cài gói vào thư mục trống (ngoài repo) cùng project demo chép sang, "qa test" chạy TC-CUSTOMER-001 xanh', { skip: noBrowserSkip() }, () => {
   if (!fs.existsSync(tgz)) spawnSync(process.execPath, [path.join(__dirname, 'dong-goi-loi.js')], { cwd: ROOT });
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-pack-'));
   try {

@@ -19,6 +19,14 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).tr
 function chromiumMissing() {
   try { return !fs.existsSync(require(require.resolve('playwright', { paths: [ROOT] })).chromium.executablePath()); } catch { return true; }
 }
+/** Lý do bỏ qua test cần trình duyệt. Trên CI (CI=true) không bao giờ bỏ qua: thiếu Chromium thì test phải đỏ. */
+function noBrowserSkip() {
+  if (process.env.CI) {
+    if (chromiumMissing()) throw new Error('CI thiếu Chromium cho Playwright: test cần trình duyệt không được bỏ qua trên CI (chạy playwright install chromium)');
+    return false;
+  }
+  return chromiumMissing() && 'máy không có Chromium cho Playwright';
+}
 
 /** Chạy `qa test` trong thư mục project, trả {code, out} */
 function runQaTest(dir, env = {}) {
@@ -42,7 +50,7 @@ test('TC-DEMO-01 projects/demo chỉ có file cấu hình, web mẫu và Excel: 
   assert.match(p.environments.test.baseUrl, /^http:\/\/127\.0\.0\.1:\d+$/);
 });
 
-test('TC-DEMO-02 chạy testcase demo bằng "qa test": tự bật web mẫu, đăng nhập theo project.json, 2 testcase xanh', { skip: chromiumMissing() && 'máy không có Chromium cho Playwright' }, () => {
+test('TC-DEMO-02 chạy testcase demo bằng "qa test": tự bật web mẫu, đăng nhập theo project.json, 2 testcase xanh', { skip: noBrowserSkip() }, () => {
   const r = runQaTest(DEMO);
   try {
     assert.equal(r.code, 0, r.out.slice(-3000));
@@ -55,7 +63,7 @@ test('TC-DEMO-02 chạy testcase demo bằng "qa test": tự bật web mẫu, đ
   }
 });
 
-test('TC-DEMO-03 tiêu chí (a): project thứ ba "demo2" tạo chỉ bằng chép cấu hình, đổi tên và cổng, chạy xanh, lõi không đổi', { skip: chromiumMissing() && 'máy không có Chromium cho Playwright' }, () => {
+test('TC-DEMO-03 tiêu chí (a): project thứ ba "demo2" tạo chỉ bằng chép cấu hình, đổi tên và cổng, chạy xanh, lõi không đổi', { skip: noBrowserSkip() }, () => {
   const coreBefore = git('status', '--porcelain', '--', 'core');
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'demo2-'));
   const dir = path.join(base, 'projects', 'demo2');
