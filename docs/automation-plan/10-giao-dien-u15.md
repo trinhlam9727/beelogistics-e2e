@@ -104,3 +104,15 @@ Nghiệm thu người dùng (Trinh dùng 15 phút, trả lời được 4/5 câu
 - Mẫu M1–M9 theo trang tham chiếu: số đếm trên menu, đầu trang chuẩn, tab con, tìm/lọc mọi bảng, khung "Lịch sử thay đổi gần nhất", chân menu ghi project/môi trường/chế độ, khung Lưu ý.
 - Không trộn nhóm cấu hình trên một trang (N1), không chữ kỹ thuật ở chế độ Người mới có test chặn (N5).
 - Test giao diện TC-WB-UI-* chạy trên CI, ảnh 1280/1400 cả hai chế độ, cập nhật file 08.
+
+## 8. Sửa sau góp ý dùng thật (G-31, G-33, G-36, 13/12)
+
+| Mã | Hiện tượng trên máy Trinh | Sửa |
+|---|---|---|
+| G-31 | Máy chưa có phiên đăng nhập (`.auth` trống), "Cập nhật nhãn" lỗi; Kiểm tra máy vẫn nói "lần chạy đầu sẽ tự đăng nhập" | Thu nhãn tự đăng nhập vai cần dùng **một lần** khi chưa có phiên hoặc phiên hết hạn (mở ứng dụng bị đưa về trang đăng nhập), rồi lưu phiên. Sai mật khẩu thì dừng, báo "Không đăng nhập được vai … Workbench không thử lại để tránh khóa tài khoản". Kiểm tra máy có nút **Đăng nhập và lưu phiên** ở dòng tài khoản, và câu tổng kết nói rõ vai nào chưa có phiên. |
+| G-33 | Thu nhãn luôn chạy hết các màn của module | Mỗi dòng màn có ô tick, ô "chọn tất cả" ở đầu cột. Mặc định tick màn lỗi hoặc chưa có nhãn. Nút đổi thành "Thu nhãn N màn đã chọn", tắt khi chưa chọn màn nào. Chỉ màn đã chọn bị ghi lại nhãn. Tiến độ tính theo số màn đã chọn. |
+| G-36 | (1) Tab Đồng bộ báo "Không kiểm tra được GitHub (mạng?)" ngay sau khi đẩy lên thành công. (2) Lấy bản mới nhưng Workbench cũ vẫn chạy, nên Đồng bộ bỏ sót file | (1) Lần xem nhanh sau thao tác ghi "Chưa hỏi lại GitHub… bấm Kiểm tra lại". Chỉ báo lỗi mạng khi thật sự thử lấy bản mới mà lỗi. (2) Workbench nhớ phiên bản lõi lúc mở. Nếu trên máy đã có bản khác thì hiện dải vàng "Có bản mới của Workbench… hãy đóng cửa sổ Workbench và mở lại". |
+
+| G-37 | Sau Đồng bộ lên, máy bị kẹt ở nhánh wb/… (chị tưởng đã có bản mới nhất); "Lấy bản mới nhất" từ chối vì qa.js đổi ký tự xuống dòng | Tab Đồng bộ luôn có câu "Máy đang ở bản chính" hoặc "Máy đang ở bản gửi duyệt lúc 00:03 ngày 13/12, chưa về bản chính" (đã gộp thì nói rõ). "Lấy bản mới nhất": bản gửi duyệt đã được gộp (merge hoặc squash) thì đưa máy về bản chính; chưa gộp thì ở lại, giữ testcase và lấy thêm bản mới của main. File chỉ khác xuống dòng tự bỏ; file sửa thật thì báo tên file và cách bỏ bằng GitHub Desktop. |
+
+Test: TC-WB-G37 dựng repo giả có máy Lead, đi đủ các bước: gửi duyệt, chưa gộp, gộp squash, file đổi xuống dòng và file sửa thật. TC-WB-G31 chạy bộ thu nhãn thật trên trang giả lập: chưa có phiên thì tự đăng nhập và thu được nhãn; phiên hết hạn thì đăng nhập lại; sai mật khẩu thì chỉ bấm đăng nhập 1 lần. TC-WB-G33 thu 1 trong 2 màn, kiểm màn còn lại giữ nguyên từng nhãn. TC-WB-G36 kiểm dải nhắc bản mới và câu ở tab Đồng bộ.

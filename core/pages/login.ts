@@ -57,7 +57,7 @@ export async function loginRole(page: Page, role: string = defaultRole()): Promi
   // Nạp env lúc gọi, không lúc import: ConfiguredLogin dùng được ở nơi không có file .env (test lõi, project mới)
   const { env, authFile } = await import('../env');
   const acc = env.users[role];
-  if (!acc?.user || !acc?.password) throw new Error(`Thiếu ${cfg.userVar} hoặc ${cfg.passVar} trong config/.env.${env.name} (tab Kiểm tra máy → Tài khoản)`);
+  if (!acc?.user || !acc?.password) throw new Error(`Thiếu ${cfg.userVar} hoặc ${cfg.passVar} trong config/.env.${env.name} (Workbench: Kiểm tra máy → Tài khoản đăng nhập)`);
   const login = new ConfiguredLogin(page);
   await login.goto();
   await login.login(acc.user, acc.password);

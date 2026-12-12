@@ -83,18 +83,21 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     let status: HealthStatus = 'ok';
     let detail = has ? 'Có tài khoản' : 'Chưa có tài khoản';
     let fix: string | undefined;
+    let action: HealthItem['action'];
     if (!has) {
       status = r.required ? 'fail' : 'warn';
       fix = `Điền tên đăng nhập và mật khẩu ${r.label} ở khung Tài khoản đăng nhập bên dưới${r.required ? '' : ' (chỉ cần khi chạy test của vai này)'}`;
     } else if (!st) {
       status = 'warn';
-      detail += ', chưa đăng nhập lần nào';
-      fix = 'Lần chạy đầu sẽ tự đăng nhập; hoặc chạy suite có bước setup';
+      detail += ', chưa đăng nhập lần nào (chưa có phiên)';
+      // G-31: thu nhãn cần phiên có sẵn hoặc tự đăng nhập; báo rõ thay vì "lần chạy đầu sẽ tự đăng nhập"
+      fix = 'Thu nhãn màn hình và chạy test cần phiên đăng nhập: bấm "Đăng nhập và lưu phiên" (thu nhãn cũng tự đăng nhập một lần nếu chưa có phiên)';
+      action = { id: 'login-' + r.role, label: 'Đăng nhập và lưu phiên' };
     } else {
       detail += `, phiên đăng nhập lưu cách đây ${ageText(age)}`;
-      if (age > 24 * 3_600_000) { status = 'warn'; fix = 'Phiên có thể đã hết hạn; lượt chạy tới sẽ đăng nhập lại ở bước setup'; }
+      if (age > 24 * 3_600_000) { status = 'warn'; fix = 'Phiên có thể đã hết hạn: bấm "Đăng nhập và lưu phiên" trước khi thu nhãn'; action = { id: 'login-' + r.role, label: 'Đăng nhập lại' }; }
     }
-    items.push({ id: 'role-' + r.role, label: `Tài khoản ${r.label}`, status, detail, fix });
+    items.push({ id: 'role-' + r.role, label: `Tài khoản ${r.label}`, status, detail, fix, ...(action ? { action } : {}) });
   }
 
   // 6. Vào được TEST

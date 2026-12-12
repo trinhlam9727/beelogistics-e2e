@@ -133,10 +133,15 @@ function renderScreens() {
   $('l-sum').textContent = LCUR ? LCUR.label + ': ' + ready + '/' + list.length + ' màn có nhãn' : '';
   if (!list.length) {
     const tr = el('tr', ''); const td = el('td', isAdv() ? 'Module này chưa có màn nào. Bấm "+ Thêm màn" để khai màn đầu tiên (tên, đường dẫn, loại màn).' : 'Module này chưa có màn nào. Nhờ Lead QA thêm màn ở chế độ Nâng cao.');
-    td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return;
+    td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); return;
   }
   for (const x of list) {
     const tr = el('tr', '');
+    // G-33: tick màn cần thu; mặc định tick màn lỗi hoặc chưa có nhãn; màn chưa có đường dẫn không tick được
+    const ck = el('td', '', 'adv-only'); const cb = el('input'); cb.type = 'checkbox'; cb.className = 'l-pick'; cb.value = x.name; cb.style.width = 'auto';
+    cb.disabled = !x.url; cb.checked = Boolean(x.url) && (x.status === 'loi' || x.status === 'du-kien' || !x.elements);
+    cb.title = x.url ? 'Chọn để thu nhãn màn này' : 'Chưa có đường dẫn: bấm Sửa để thêm';
+    cb.onchange = updatePick; ck.appendChild(cb); tr.appendChild(ck);
     const nm = el('td', '');
     if (x.elements) { const a = el('a', x.name); a.href = '#'; a.onclick = (e) => { e.preventDefault(); showLabels(x.name); }; nm.appendChild(a); } else nm.appendChild(el('span', x.name));
     tr.appendChild(nm);
@@ -155,7 +160,18 @@ function renderScreens() {
     act.appendChild(ed); act.appendChild(del); tr.appendChild(act);
     tb.appendChild(tr);
   }
+  updatePick();
 }
+function picked() { return [...document.querySelectorAll('#l-screens .l-pick')].filter((c) => c.checked && !c.disabled).map((c) => c.value); }
+function updatePick() {
+  const all = [...document.querySelectorAll('#l-screens .l-pick')].filter((c) => !c.disabled);
+  const n = picked().length;
+  $('l-harvest').textContent = 'Thu nhãn ' + n + ' màn đã chọn';
+  $('l-harvest').disabled = n < 1;
+  $('l-all').checked = all.length > 0 && n === all.length;
+  $('l-all').indeterminate = n > 0 && n < all.length;
+}
+$('l-all').onchange = () => { for (const c of document.querySelectorAll('#l-screens .l-pick')) if (!c.disabled) c.checked = $('l-all').checked; updatePick(); };
 $('l-mod').onchange = onLabelModule;
 $('l-sub').onchange = onLabelUnit;
 
@@ -178,7 +194,7 @@ $('l-save').onclick = async () => {
   if (r.needPin) { $('l-pin').classList.remove('hide'); $('l-pin').focus(); return msg('l-fwarn', 'warn', r.error + (r.tcs ? '\nTestcase: ' + r.tcs.join(', ') : '')); }
   if (!r.ok) return msg('l-fwarn', 'err', r.error || 'Lỗi');
   $('l-form').classList.add('hide');
-  msg('l-msg', 'ok', (r.created ? 'Đã thêm màn ' : 'Đã lưu màn ') + body.name + '. Bấm "Thu nhãn các màn của module" để lấy nhãn.');
+  msg('l-msg', 'ok', (r.created ? 'Đã thêm màn ' : 'Đã lưu màn ') + body.name + '. Tick màn rồi bấm "Thu nhãn … màn đã chọn" để lấy nhãn.');
   LEDIT = null; await loadScreens();
 };
 
@@ -238,7 +254,9 @@ $('l-dclose').onclick = () => $('l-detail').classList.add('hide');
 // ---------------- U.15.3 Tiến độ thu nhãn ----------------
 let LH_TIMER = null;
 $('l-harvest').onclick = async () => {
-  const r = await api('POST', '/api/qa/units/' + encodeURIComponent(LCUR.key) + '/harvest');
+  const screens = picked();
+  if (!screens.length) return msg('l-msg', 'err', 'Chưa chọn màn nào: tick ít nhất một màn.');
+  const r = await api('POST', '/api/qa/units/' + encodeURIComponent(LCUR.key) + '/harvest', { screens });
   if (!r.ok) return msg('l-msg', 'err', r.error || 'Lỗi');
   $('l-msg').innerHTML = '';
   pollLabelHarvest();
