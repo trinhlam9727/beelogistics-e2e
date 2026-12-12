@@ -12,6 +12,7 @@ import { FORM_STATES, SENTENCES, TABLE_CONDS, sentencesForProject, flowScreen, f
 import { projectRoot } from '../paths';
 import { defaultRole, excelRole, roleOptions } from '../project';
 import { lastRunsByUnit } from './results';
+import { audit } from './audit';
 import { explainHarvestError } from './harvest-explain';
 
 /**
@@ -433,7 +434,7 @@ export function harvestStatus(): HarvestJob | null {
  * Màn không thuộc module hoặc chưa có đường dẫn thì từ chối cả lượt (báo bằng lời thường), không thu nửa vời.
  * Chỉ màn được chọn bị ghi lại nhãn (bộ thu chạy với --screen từng màn), màn khác trong labels.json giữ nguyên.
  */
-export function startHarvest(unitKey: string, runner: (args: string[]) => ReturnType<typeof spawn> = defaultRunner, only?: string[]) {
+export function startHarvest(unitKey: string, runner: (args: string[]) => ReturnType<typeof spawn> = defaultRunner, only?: string[], who = '') {
   if (job?.status === 'running') return { ok: false, error: `Đang cập nhật nhãn cho ${job.unit}, đợi xong` };
   const u = getUnit(unitKey);
   const r = unitReadiness(u);
@@ -488,6 +489,9 @@ export function startHarvest(unitKey: string, runner: (args: string[]) => Return
     }
     for (const sc of cur.screens) if (sc.status === 'loi' && sc.error) sc.error = explainHarvestError(sc.error);
     saveJob(cur);
+    // U.15.4 (M6): kết quả lượt thu vào lịch sử trang Màn & nhãn
+    const okN = cur.screens.filter((x) => x.status === 'xong');
+    audit('labels', who, `Thu nhãn ${cur.unit}: ${cur.status === 'done' ? 'xong' : 'lỗi'}`, `${okN.length}/${cur.screens.length} màn xong${okN.length ? ' (' + okN.map((x) => `${x.name} ${x.elements ?? 0} nhãn`).join(', ') + ')' : ''}${cur.error ? '; ' + cur.error : ''}`);
   });
   return { ok: true, job: cur };
 }

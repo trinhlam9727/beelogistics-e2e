@@ -5,11 +5,10 @@ import dotenv from 'dotenv';
 import { projectRoot } from '../paths';
 import { loadProject } from '../project';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
-/** Môi trường đang dùng (TEST_ENV, mặc định test) */
-const getEnvName = () => (process.env.TEST_ENV ?? 'test').toLowerCase();
+import { getEnvName, setEnvName } from './mode';
 
 /**
- * G-31 – đăng nhập và lưu phiên từng vai ngay trên Workbench (Kiểm tra máy; PR U.15 phần B chuyển sang trang 1.4),
+ * G-31/U.15.4 – trang 1.4 Môi trường & tài khoản: chọn môi trường, đăng nhập và lưu phiên từng vai,
  * tình trạng tài khoản và phiên từng vai. Không bao giờ trả tên đăng nhập hay mật khẩu, chỉ có/không.
  */
 
@@ -52,7 +51,7 @@ function defaultRunner(role: string) {
 /** Câu dễ hiểu cho lỗi đăng nhập (không chứa giá trị tài khoản) */
 export function explainLoginError(text: string): string {
   const t = String(text ?? '');
-  if (/Thiếu .*(USER|PASS)|chưa có tài khoản/i.test(t)) return 'Vai này chưa có tên đăng nhập hoặc mật khẩu: điền ở khung Tài khoản đăng nhập rồi bấm Lưu.';
+  if (/Thiếu .*(USER|PASS)|chưa có tài khoản/i.test(t)) return 'Vai này chưa có tên đăng nhập hoặc mật khẩu: điền ở khung Tài khoản (trang 1.4) rồi bấm Lưu.';
   if (/địa chỉ web|BASE_URL/i.test(t)) return 'Môi trường chưa có địa chỉ web: Lead QA khai địa chỉ ở khung Tài khoản (ô Địa chỉ môi trường).';
   if (/Executable doesn't exist|browserType\.launch/i.test(t)) return 'Máy chưa có trình duyệt cho bộ chạy: vào trang 1.7 Kiểm tra máy để cài.';
   if (/ERR_NAME_NOT_RESOLVED|ECONNREFUSED|ERR_CONNECTION|net::/i.test(t)) return 'Không vào được môi trường test: kiểm tra mạng hoặc địa chỉ môi trường.';
@@ -89,3 +88,17 @@ export function startLogin(role: string, runner: (role: string) => ReturnType<ty
   return { ok: true };
 }
 
+/**
+ * Đổi môi trường lúc Workbench đang chạy. Máy chủ đã nạp biến của file .env cũ vào tiến trình; lượt chạy con thừa hưởng
+ * các biến này và dotenv không ghi đè biến đã có, nên phải gỡ biến của file cũ rồi nạp file mới, nếu không lượt chạy
+ * sẽ dùng tài khoản của môi trường cũ.
+ */
+export function switchEnv(env: string): { ok: boolean; error?: string } {
+  const read = (e: string) => { const f = path.join(projectRoot(), 'config', `.env.${e}`); return fs.existsSync(f) ? dotenv.parse(fs.readFileSync(f)) : {}; };
+  const oldVars = read(getEnvName());
+  const r = setEnvName(env, environments().map((e) => e.id));
+  if (!r.ok) return r;
+  for (const [k, v] of Object.entries(oldVars)) if (process.env[k] === v) delete process.env[k];
+  for (const [k, v] of Object.entries(read(getEnvName()))) process.env[k] = v;
+  return { ok: true };
+}
