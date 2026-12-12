@@ -170,7 +170,7 @@ Bảng kiểm tiêu chí lớn (a)–(f) sau PR A:
 | (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | Chưa làm | PR B (S.6.1–S.6.2); S.6.3–S.6.4 chờ S.5 |
 | (b) | FMS chạy như cũ, 63 TC tự động | Đạt (cloud) | `playwright --list` 170 test / 32 file như trước; unit lõi 54 + FMS 10 + script 13; lint như cũ. Chạy thật trên TEST ở S.7.5 |
 | (c) | Lõi không có chữ riêng FMS | Đạt | `check-core` OK 0.5.2 (37 từ cấm) |
-| (d) | Đổi project không cài lại | Chưa làm | S.5 (builder) |
+| (d) | Đổi project không cài lại | Đạt (cloud), PR S.5 | TC-WB-S5-03, TC-WB-UI-22 (giao diện → API → đổi thư mục và biến môi trường; khởi động lại máy chủ vào project chọn gần nhất). Còn thử trên máy Windows của Trinh |
 | (e) | Lõi dùng được ngoài repo | Đạt ở S.4 | S.4.3; PR A không đổi cách đóng gói (thêm loại trừ file test mới) |
 | (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud kiểm được | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..06, run-nightly chạy thật bằng PowerShell; còn chạy .bat thật trên Windows (S.7.5) |
 
@@ -324,3 +324,18 @@ Lõi chỉ còn các phần mà project nào cũng dùng.
 | `workbench/ui-tc.js` | `core/workbench/ui-tc.js` | Lõi | Workbench dùng chung cho mọi project |
 | `workbench/ui.ts` | `core/workbench/ui.ts` | Lõi | Workbench dùng chung cho mọi project |
 | `workbench/workbench.test.ts` | `core/workbench/workbench.test.ts` | Lõi | Workbench dùng chung cho mọi project |
+
+
+## 8d. S.5 Chọn project trên Workbench (13/12, @qa/core 0.8.0)
+
+**Người dùng thấy gì.** Trang 1.1 Project liệt kê các project trong thư mục `projects/`. Dòng project khác có nút **Mở project này** → hộp xác nhận → trang tải lại ở project mới, góc trên báo "Đã mở project …". Chân menu đổi tên project, chế độ, môi trường theo project mới. Project có cấu hình lỗi hiện lý do, nút Mở bị khóa. Lead QA (Nâng cao) có **+ Tạo project mới**: nhập tên hiển thị, địa chỉ web môi trường test (mã project tự gợi ý), tùy chọn trang đăng nhập; Workbench sinh khung rồi bấm Mở để thiết lập theo 1.2 → 1.7.
+
+**Mỗi project giữ riêng** (nằm trong thư mục project): testcase, kết quả `results/`, khóa chạy, chế độ và PIN, môi trường đang chọn, tài khoản `.env`, phiên đăng nhập `.auth/`, lịch sử thay đổi.
+
+**Cách đổi (không cài lại, không tắt Workbench).** `core/workbench/projects.ts` `switchProject()`: từ chối khi đang chạy test, đăng nhập, thu nhãn hoặc có tiến trình giữ khóa chạy; gỡ biến của file .env project cũ (chỉ biến còn đúng giá trị file cũ); chuyển `QA_PROJECT_DIR` và thư mục làm việc; đặt môi trường đã chọn lần trước của project mới (không có thì test); nạp .env mới; quên kết quả đăng nhập và lượt chạy đã xong; bật web mẫu nếu có `localApp`; ghi nhớ ở `projects/.runner/workbench-project.json`. `server.ts` mở project nhớ được khi không chỉ định project.
+
+**Khung project mới** ở `core/templates/project/` (đi cùng gói lõi): project.json hợp lệ (một vai, biến `<MÃ>_USER/_PASS`), module mẫu, harvest/labels/suites/plans rỗng. Khung qua được lint module.
+
+**Test.** TC-WB-S5-01..05 (`core/workbench/projects.test.ts`) và TC-WB-UI-22 (trình duyệt thật: tạo project trên form, Esc hủy, Mở, lịch sử, khởi động lại máy chủ, quay lại project cũ còn chế độ Nâng cao). TC-WB-UI-15 đổi kỳ vọng: project thiếu vai hiện "Cấu hình lỗi".
+
+**Q-GATE.** Bước hành trình "đổi project" sẽ thêm vào `tests-journey/` sau khi PR 56 vào main (PR này xếp trên PR 57, chưa có thư mục đó).

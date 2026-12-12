@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "note": "Khung project mới (S.5). Đổi tên, thêm module và submodule ở trang 1.2 Module & Submodule của Workbench.",
+  "shared": { "id": "SHARED", "name": "Dùng chung", "screens": [] },
+  "modules": [
+    { "id": "MODULE1", "name": "Module đầu tiên", "role": "user", "file": "specs/modules/Module-dau-tien.xlsx", "menu": [], "screens": [], "planned": [] }
+  ]
+}

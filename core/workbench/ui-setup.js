@@ -143,18 +143,53 @@ async function loadProjects() {
   const r = await api('GET', '/api/qa/projects');
   const tb = $('pj-body'); tb.innerHTML = '';
   const list = r.projects || [];
-  if (!list.length) emptyRow(tb, 5, 'Không đọc được project nào.', 'Kiểm tra máy', () => tab('health'));
+  if (!list.length) emptyRow(tb, 6, 'Không đọc được project nào.', 'Kiểm tra máy', () => tab('health'));
   for (const p of list) {
     const tr = el('tr'); if (p.current) tr.className = 'sel';
-    const n = el('td', p.title); if (isAdv()) n.appendChild(el('div', p.name, 'muted')); tr.appendChild(n);
-    const st = el('td'); st.appendChild(el('span', p.current ? 'Đang mở' : 'Có trên máy', 'st ' + (p.current ? 'st-ok' : 'st-off'))); tr.appendChild(st);
-    tr.appendChild(el('td', String(p.envs))); tr.appendChild(el('td', String(p.roles))); tr.appendChild(el('td', String(p.modules)));
+    const n = el('td', p.title); if (isAdv()) n.appendChild(el('div', p.name, 'muted'));
+    if (p.problems && p.problems.length) n.appendChild(el('div', 'Cấu hình còn lỗi: ' + p.problems.join('; '), 'c-ung-dung'));
+    tr.appendChild(n);
+    const st = el('td'); st.appendChild(el('span', p.current ? 'Đang mở' : (p.problems && p.problems.length ? 'Cấu hình lỗi' : 'Có trên máy'), 'st ' + (p.current ? 'st-ok' : (p.problems && p.problems.length ? 'st-err' : 'st-off')))); tr.appendChild(st);
+    tr.appendChild(el('td', String(p.envs), 'num')); tr.appendChild(el('td', String(p.roles), 'num')); tr.appendChild(el('td', String(p.modules), 'num'));
+    const act = el('td');
+    if (!p.current && r.canSwitch) {
+      const b = el('button', 'Mở project này', 's btn-sm'); b.dataset.project = p.name;
+      if (p.problems && p.problems.length) { b.disabled = true; b.title = 'Sửa cấu hình project trước khi mở'; }
+      b.onclick = () => openProject(p, b); act.appendChild(b);
+    }
+    tr.appendChild(act);
     tb.appendChild(tr);
   }
   $('pj-hint').textContent = list.length > 1
-    ? 'Muốn làm việc với project khác: đóng Workbench và mở lại bằng lối tắt của project đó. Chọn project ngay trên trang này sẽ có ở bản sau.'
-    : 'Máy này mới có một project.';
+    ? 'Đổi project không làm mất gì: mỗi project giữ riêng testcase, kết quả, môi trường, tài khoản, chế độ và PIN. Lần mở Workbench sau sẽ vào project chọn gần nhất.'
+    : 'Máy này mới có một project.' + (isAdv() ? ' Bấm "+ Tạo project mới" để thêm.' : '');
 }
+async function openProject(p, btn) {
+  const ok = await confirmBox('Mở project ' + p.title + '?', 'Workbench chuyển sang project ' + p.title + '. Project đang mở không bị thay đổi; muốn quay lại thì mở lại ở trang này.', { ok: 'Mở project' });
+  if (!ok) return;
+  btn.disabled = true; btn.classList.add('is-loading');
+  const r = await api('POST', '/api/qa/projects/switch', { name: p.name });
+  if (!r.ok) { btn.disabled = false; btn.classList.remove('is-loading'); alertBox('Chưa đổi được project', r.error || 'Không đổi được'); return; }
+  // Tải lại toàn trang: menu, số đếm, chế độ, môi trường đều theo project mới
+  sessionStorage.setItem('wb-switched', r.project.title);
+  location.hash = 'home'; location.reload();
+}
+if (sessionStorage.getItem('wb-switched')) { toast('ok', 'Đã mở project ' + sessionStorage.getItem('wb-switched') + '.'); sessionStorage.removeItem('wb-switched'); }
+$('pj-new').onclick = () => { $('pj-form').classList.remove('hide'); $('pj-title').focus(); };
+$('pj-cancel').onclick = () => { $('pj-form').classList.add('hide'); msg('pj-msg', '', ''); };
+// Gợi ý mã project từ tên hiển thị (bỏ dấu, gạch ngang)
+$('pj-title').oninput = () => { if ($('pj-name').dataset.touched) return; $('pj-name').value = $('pj-title').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 31); };
+$('pj-name').oninput = () => { $('pj-name').dataset.touched = '1'; };
+$('pj-save').onclick = async () => {
+  const body = { title: $('pj-title').value, name: $('pj-name').value, baseUrl: $('pj-url').value, loginPath: $('pj-lpath').value, userLabel: $('pj-luser').value, passLabel: $('pj-lpass').value, submitName: $('pj-lsubmit').value };
+  const r = await api('POST', '/api/qa/projects', body);
+  if (!r.ok) { msg('pj-msg', 'err', r.error || 'Không tạo được'); return; }
+  $('pj-form').classList.add('hide');
+  for (const k of ['pj-title', 'pj-name', 'pj-url', 'pj-lpath', 'pj-luser', 'pj-lpass', 'pj-lsubmit']) $(k).value = '';
+  delete $('pj-name').dataset.touched;
+  msg('pj-msg', 'ok', 'Đã tạo project ' + body.title + '. Bấm "Mở project này" ở dòng của nó để bắt đầu thiết lập.');
+  await loadProjects(); loadHist('project');
+};
 
 // ---------- 1.2 Module & Submodule ----------
 let MD = null, MDFORM = null;

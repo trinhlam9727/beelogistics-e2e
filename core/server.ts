@@ -15,12 +15,18 @@ import { handleWorkbench } from './workbench/api';
 import { projectRoot } from './paths';
 import { applySavedEnv } from './workbench/mode';
 import { startLocalApp } from './tools/local-app';
+import { rememberedProject } from './workbench/projects';
 import { accountEnvVars, loadProject, requiredEnvVars } from './project';
 
 const PORT = Number(process.env.PORT) || 3000;
 // Mặc định chỉ mở trên máy này: Workbench ghi file và gọi Playwright. Muốn mở cho máy khác thì đặt WORKBENCH_HOST.
 const HOST = process.env.WORKBENCH_HOST || '127.0.0.1';
 // Chạy từ thư mục khác bằng QA_PROJECT_DIR: chuyển vào thư mục project để mọi đường dẫn của project đúng
+// S.5: không chỉ định project thì mở project chọn lần cuối trên trang 1.1 (cùng thư mục projects/)
+if (!process.env.QA_PROJECT_DIR) {
+  const last = rememberedProject();
+  if (last && last !== projectRoot()) process.env.QA_PROJECT_DIR = last;
+}
 if (process.env.QA_PROJECT_DIR) process.chdir(projectRoot());
 const ROOT = () => projectRoot();
 // U.15.4: môi trường chọn ở trang 1.4 lưu theo máy; áp trước khi nạp file .env

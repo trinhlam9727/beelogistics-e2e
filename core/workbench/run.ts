@@ -367,3 +367,7 @@ export function readResult(runId: string): unknown {
   if (!fs.existsSync(f)) throw new Error('Không thấy results/' + runId + '/results.json');
   return JSON.parse(fs.readFileSync(f, 'utf8'));
 }
+
+/** S.5: đổi project thì bỏ lượt chạy đã xong của project cũ khỏi trang 4.1 (đang chạy thì không đổi được project) */
+export const runBusy = () => current?.status === 'running';
+export function resetRunState(): void { if (!runBusy()) current = null; }

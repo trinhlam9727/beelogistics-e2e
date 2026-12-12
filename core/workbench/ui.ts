@@ -384,9 +384,18 @@ export const workbenchHtml = () => `<!doctype html>
   </section>
 
   <section id="v-project" class="hide">
-    <div class="phead"><span class="pc">1.1</span><div><h2>Project</h2><p>Project đang mở trên Workbench và các project khác trên máy này. Mỗi project có cấu hình, module và testcase riêng.</p></div><div class="pa"></div></div>
-    <div class="card"><table data-search="Tìm project"><thead><tr><th>Project</th><th style="width:120px">Trạng thái</th><th style="width:110px">Môi trường</th><th style="width:90px">Vai</th><th style="width:100px">Module</th></tr></thead><tbody id="pj-body"></tbody></table>
+    <div class="phead"><span class="pc">1.1</span><div><h2>Project</h2><p>Project đang mở trên Workbench và các project khác trên máy này. Bấm Mở để đổi project, không cần cài lại hay tắt Workbench.</p></div><div class="pa"><button class="b adv-only" id="pj-new">+ Tạo project mới</button></div></div>
+    <div class="card"><table data-search="Tìm project"><thead><tr><th>Project</th><th style="width:120px">Trạng thái</th><th style="width:110px">Môi trường</th><th style="width:90px">Vai</th><th style="width:100px">Module</th><th style="width:170px"></th></tr></thead><tbody id="pj-body"></tbody></table>
       <p class="muted" id="pj-hint"></p></div>
+    <div class="card hide" id="pj-form"><strong>Tạo project mới</strong>
+      <p class="muted">Workbench tạo khung project (một module mẫu, chưa có màn và testcase) cạnh project đang mở. Sau đó bấm Mở và thiết lập theo thứ tự 1.2 → 1.7. Không cần sửa mã.</p>
+      <div class="row"><div style="flex:1"><label for="pj-title">Tên hiển thị</label><input id="pj-title" placeholder="Kế toán" /></div><div style="flex:1"><label for="pj-name">Mã project (chữ thường, số, gạch ngang)</label><input id="pj-name" placeholder="ke-toan" /></div></div>
+      <div class="row" style="margin-top:8px"><div style="flex:2"><label for="pj-url">Địa chỉ web môi trường test</label><input id="pj-url" placeholder="https://test.example.com" /></div></div>
+      <details style="margin-top:8px"><summary class="muted">Trang đăng nhập (mặc định: /login, ô Username, ô Password, nút Sign in)</summary>
+        <div class="row" style="margin-top:8px"><div style="flex:1"><label for="pj-lpath">Đường dẫn trang đăng nhập</label><input id="pj-lpath" placeholder="/login" /></div><div style="flex:1"><label for="pj-luser">Nhãn ô tên đăng nhập</label><input id="pj-luser" placeholder="Username" /></div><div style="flex:1"><label for="pj-lpass">Nhãn ô mật khẩu</label><input id="pj-lpass" placeholder="Password" /></div><div style="flex:1"><label for="pj-lsubmit">Chữ trên nút đăng nhập</label><input id="pj-lsubmit" placeholder="Sign in" /></div></div>
+      </details>
+      <div class="row" style="margin-top:12px"><button class="b" id="pj-save">Tạo project</button><button class="s" id="pj-cancel">Hủy</button></div><div id="pj-msg"></div>
+    </div>
     <div class="card hist" data-page="project"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
     <div class="note"><b>Lưu ý</b>Mỗi project dùng cấu hình riêng (môi trường, tài khoản, module, màn). Testcase của project này không chạy được trên project khác.</div>
   </section>

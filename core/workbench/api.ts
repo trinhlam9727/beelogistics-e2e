@@ -26,7 +26,7 @@ import { addModule, addSubmodule, moveUnit, removeUnit, renameUnit } from './mod
 import { environments, loginStatus, roleSessions, startLogin, switchEnv } from './session';
 import { getEnvName, getUserName, setUserName } from './mode';
 import { lintModules, loadModulesCfg } from './modules';
-import { listProjects } from './projects';
+import { createProject, listProjects, switchProject } from './projects';
 
 /** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
 const ROOT = () => projectRoot();
@@ -241,6 +241,23 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     return send(res, 200, { entries: readAudit(page || undefined, Math.min(500, Number(url.searchParams.get('limit')) || 5)) }), true;
   }
   if (kind === 'projects' && method === 'GET') return send(res, 200, listProjects()), true;
+  // S.5: mở project khác ngay trên Workbench (không cài lại); ai cũng đổi được, mỗi project giữ chế độ và PIN riêng
+  if (kind === 'projects' && id === 'switch' && method === 'POST') {
+    const b = await readBody(req);
+    const fromTitle = loadProject().title;
+    const who = whoOf(b);
+    const r = await switchProject(String(b?.name ?? ''));
+    if (r.ok && r.project && r.project.title !== fromTitle) audit('project', who, `Mở project ${r.project.title} (trước đó: ${fromTitle})`, `môi trường ${r.project.env.toUpperCase()}`);
+    return send(res, r.ok ? 200 : 409, r), true;
+  }
+  // S.5: tạo project mới từ khung; chỉ Lead QA (chế độ Nâng cao)
+  if (kind === 'projects' && !id && method === 'POST') {
+    if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA (chế độ Nâng cao) tạo project mới' }), true;
+    const b = await readBody(req);
+    const r = createProject(b ?? {});
+    if (r.ok) audit('project', whoOf(b), `Tạo project mới ${String(b?.title ?? '').trim()}`, `mã ${r.name}, địa chỉ test ${String(b?.baseUrl ?? '').trim()}`);
+    return send(res, r.ok ? 200 : 400, r), true;
+  }
   if (kind === 'modules') {
     if (method === 'GET') return send(res, 200, { cfg: loadModulesCfg(), findings: lintModules().filter((f) => f.level === 'error') }), true;
     if (method === 'POST') {

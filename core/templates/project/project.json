@@ -1,0 +1,21 @@
+{
+  "name": "mau",
+  "title": "Project mẫu",
+  "uiLang": "en",
+  "locale": "en-US",
+  "environments": {
+    "test": { "label": "Môi trường test", "baseUrl": "https://example.invalid" }
+  },
+  "roles": [
+    { "id": "user", "label": "Người dùng", "userVar": "MAU_USER", "passVar": "MAU_PASS", "required": true, "excelRole": "User" }
+  ],
+  "defaultRole": "user",
+  "roleOptions": ["User"],
+  "login": {
+    "path": "/login",
+    "username": { "label": "Username" },
+    "password": { "label": "Password" },
+    "submit": { "role": "button", "name": "Sign in" }
+  },
+  "placeholders": { "screen": "Danh sách", "url": "/" }
+}
