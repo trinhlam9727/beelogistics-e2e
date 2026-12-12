@@ -1,3 +1,4 @@
+import './fixtures/use-test-project';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
@@ -944,4 +945,43 @@ test('TC-CORE-S09 page object lớp nền trên trang mẫu: BaseUi (field, inpu
       assert.deepEqual(menu.map((m) => m.path).sort(), ['/customers', '/home', '/orders']);
     });
   } finally { srv.close(); }
+});
+
+// ---- S.4: check-core ----
+import { checkImports, checkVersion, checkWords, forbiddenWords } from '../tools/check-core';
+
+test('TC-CORE-S10 check-core: bắt chữ riêng project trong lõi (lấy từ project.json), import từ project, sửa lõi mà không tăng version/CHANGELOG', () => inTmp((dir) => {
+  const core = path.join(dir, 'core'); const projects = path.join(dir, 'projects', 'shop');
+  fs.mkdirSync(path.join(core, 'workbench', 'fixtures'), { recursive: true }); fs.mkdirSync(projects, { recursive: true });
+  fs.writeFileSync(path.join(projects, 'project.json'), JSON.stringify({ name: 'shop', title: 'Shop', coreForbiddenWords: ['Basket', 'Voucher'],
+    environments: { test: { baseUrl: 'https://shop-admin.example.com/' }, local: { baseUrl: 'http://localhost:4010' } },
+    roles: [{ id: 'clerk', label: 'Clerk', userVar: 'CLERK_USER', passVar: 'CLERK_PASS', required: true }] }));
+  const words = forbiddenWords(path.join(dir, 'projects'));
+  for (const w of ['basket', 'voucher', 'shop-admin.example.com', 'shop-admin', 'example', 'clerk_user', 'clerk_pass']) assert.ok(words.has(w), w);
+  assert.ok(![...words.keys()].some((w) => w.includes('localhost')), 'máy local không thành từ cấm');
+  fs.writeFileSync(path.join(core, 'a.ts'), "// mở giỏ Basket\nconst user = process.env.CLERK_USER;\nconst ok = 'basketball';\n");
+  fs.writeFileSync(path.join(core, 'workbench', 'fixtures', 'x.json'), '{"t":"Basket"}');
+  const fw = checkWords(core, words, dir);
+  assert.deepEqual(fw.map((f) => `${f.file}:${f.line}`), ['core/a.ts:1', 'core/a.ts:2'], 'nguyên từ (basketball không tính), bỏ qua fixtures');
+  assert.match(fw[0].message, /chữ "Basket" của project shop/);
+  fs.writeFileSync(path.join(core, 'b.ts'), "import { x } from '../projects/shop/pages/x';\nimport { y } from '@pages/shop';\nimport { z } from './a';\nimport * as fs from 'node:fs';\n");
+  const fi = checkImports(core);
+  assert.deepEqual(fi.map((f) => f.line), [1, 2]);
+  // version: repo git tạm, nhánh gốc có lõi 0.1.0; sửa mã lõi mà không tăng version thì báo, tăng + CHANGELOG thì hết
+  gitInit(dir);
+  fs.writeFileSync(path.join(core, 'package.json'), JSON.stringify({ name: '@qa/core', version: '0.1.0' }));
+  fs.writeFileSync(path.join(core, 'CHANGELOG.md'), '# Log\n\n## 0.1.0 – 01/12\n- đầu tiên\n');
+  g(dir, 'add', '-A'); g(dir, 'commit', '-qm', 'base'); g(dir, 'branch', 'base');
+  fs.writeFileSync(path.join(core, 'c.ts'), 'export const c = 1;\n'); g(dir, 'add', '-A'); g(dir, 'commit', '-qm', 'sua loi');
+  const v1 = checkVersion(core, 'base', dir);
+  assert.equal(v1.length, 1); assert.match(v1[0].message, /mã lõi đổi .* version vẫn là 0\.1\.0/);
+  fs.writeFileSync(path.join(core, 'package.json'), JSON.stringify({ name: '@qa/core', version: '0.2.0' }));
+  assert.match(checkVersion(core, 'base', dir).map((f) => f.message).join('\n'), /chưa có mục "## 0\.2\.0"/);
+  fs.appendFileSync(path.join(core, 'CHANGELOG.md'), '\n## 0.2.0 – 02/12\n- thêm c\n');
+  assert.deepEqual(checkVersion(core, 'base', dir), []);
+}));
+
+test('TC-CORE-S11 lõi thật sạch: check-core trên repo không có lỗi chữ riêng project và import ngược', () => {
+  assert.deepEqual(checkWords().map((f) => `${f.file}:${f.line} ${f.message}`), []);
+  assert.deepEqual(checkImports().map((f) => `${f.file}:${f.line} ${f.message}`), []);
 });

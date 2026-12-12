@@ -31,3 +31,4 @@ Thumbs.db
 
 # Bộ nhớ đệm và trạng thái cục bộ của runner/Workbench (mỗi máy một bản)
 .runner/
+/dist/
