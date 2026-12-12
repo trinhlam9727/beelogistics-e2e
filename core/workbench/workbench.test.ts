@@ -1090,7 +1090,7 @@ test('TC-WB-U15-03 thu nhãn: tiến độ từng màn, màn lỗi có câu dễ
   applyHarvestLine(j0 as never, 'Đang lấy nhãn: A ... 12 phần tử'); assert.deepEqual([j0.screens[0].status, j0.screens[0].elements], ['xong', 12]);
   applyHarvestLine(j0 as never, 'Đang lấy nhãn: B ... LỖI: page.goto: net::ERR_NAME_NOT_RESOLVED'); assert.equal(j0.screens[1].status, 'loi');
   // Câu báo lỗi dễ hiểu
-  assert.match(explainHarvestError('Chưa có phiên đã lưu .auth/test-ops.json'), /đăng nhập lại ở trang Môi trường & tài khoản/);
+  assert.match(explainHarvestError('Chưa có phiên đã lưu .auth/test-ops.json'), /Đăng nhập và lưu phiên/);
   assert.match(explainHarvestError('net::ERR_NAME_NOT_RESOLVED'), /Không vào được môi trường test/);
   assert.match(explainHarvestError('Timeout 30000ms exceeded waiting for locator'), /kiểm tra lại đường dẫn/);
   assert.match(explainHarvestError("browserType.launch: Executable doesn't exist"), /trình duyệt/);
@@ -1171,4 +1171,224 @@ test('TC-WB-G28 mọi file cấu hình/testcase mà Workbench ghi đều nằm t
   // File sinh ra/riêng máy không bao giờ lên GitHub
   for (const f of ['config/.env.test', 'config/labels.harvested.json', '.runner/workbench-settings.json', '.auth/test-ops.json', 'results/x/results.json']) assert.equal(isDataPath(f), false, f);
   assert.ok(DATA_PATHS.includes('config/harvest.json'));
+}));
+
+// ---------- G-31: thu nhãn tự đăng nhập khi chưa có phiên / phiên hết hạn, không thử lại khi sai mật khẩu ----------
+import { roleSessions, startLogin, loginStatus } from './session';
+
+/** Trang mẫu: màn login giống FMS (chọn ENG, Username/Password, Login); mật khẩu đúng là "dung"; "/" chưa đăng nhập thì về /login */
+async function mockApp() {
+  const http = await import('node:http');
+  const hits = { login: 0, submit: 0 };
+  const login = `<div role="combobox" tabindex="0" onclick="document.getElementById('lb').hidden=false">VIE</div>
+    <ul role="listbox" id="lb" hidden><li role="option">VIE</li><li role="option" onclick="document.getElementById('go').textContent='Login';document.getElementById('lb').hidden=true">ENG</li></ul>
+    <input placeholder="Enter username" id="u"><input placeholder="Enter password" type="password" id="p">
+    <button id="go" onclick="fetch('/submit');if(u.value&&p.value==='dung'&&this.textContent==='Login'){document.cookie='sid=1;path=/';location.href='/dashboard'}">Đăng nhập</button>`;
+  const pages: Record<string, string> = {
+    '/login': login,
+    '/dashboard': '<header><span>ENG</span></header><main><h1>Dashboard</h1></main>',
+    '/mock/other': '<header><button role="combobox" data-slot="select-trigger">ENG</button></header><main><label>Other Field</label><input></main>',
+    '/mock/list': '<header><button role="combobox" data-slot="select-trigger">ENG</button></header><main><h1>Orders</h1><label>Order No</label><input><label>Customer</label><input><button>Search</button><table><thead><tr><th>Order No</th><th>Customer</th></tr></thead><tbody><tr><td>1</td><td>A</td></tr></tbody></table></main>',
+  };
+  const srv = http.createServer((q, s) => {
+    const p = (q.url ?? '/').split('?')[0];
+    if (p === '/submit') { hits.submit++; s.end('ok'); return; }
+    if (p === '/login') hits.login++;
+    const logged = /sid=1/.test(String(q.headers.cookie ?? ''));
+    if ((p === '/' || p === '/mock/list') && !logged) { s.writeHead(302, { location: '/login' }); s.end(); return; }
+    s.setHeader('content-type', 'text/html; charset=utf-8');
+    s.end(p === '/' ? pages['/dashboard'] : pages[p] ?? '<h1>404</h1>');
+  });
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  return { url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, hits, close: () => srv.close() };
+}
+
+/** Chạy bộ thu nhãn thật (tsx) trong thư mục project tạm */
+function runHarvestTool(dir: string, exe: string): Promise<{ code: number | null; out: string }> {
+  return new Promise((resolve) => {
+    const tsx = require.resolve('tsx/cli');
+    const child = require('node:child_process').spawn(process.execPath, [tsx, path.join(__dirname, '..', 'tools', 'harvest-labels.ts'), '--merge', '--screen', 'Mock List'], {
+      cwd: dir, env: { ...process.env, QA_PROJECT_DIR: dir, TEST_ENV: 'test', WB_TEST_CHROMIUM: exe, HARVEST_LOGIN_TIMEOUT_MS: '4000' },
+    });
+    let out = '';
+    child.stdout.on('data', (b: Buffer) => { out += b; });
+    child.stderr.on('data', (b: Buffer) => { out += b; });
+    child.on('close', (code: number | null) => resolve({ code, out }));
+  });
+}
+
+test('TC-WB-G31 thu nhãn khi máy chưa có phiên: tự đăng nhập 1 lần rồi thu; phiên hết hạn thì đăng nhập lại; sai mật khẩu thì dừng, không thử lại; Kiểm tra máy có nút Đăng nhập và lưu phiên', async (t) => {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
+  const app = await mockApp();
+  try {
+    await inTmp(async (dir) => {
+      const roles = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).roles as { userVar: string; passVar: string }[];
+      const envLines = (pass: string) => [`BASE_URL=${app.url}`, ...roles.flatMap((r) => [`${r.userVar}=u`, `${r.passVar}=${pass}`])].join('\n') + '\n';
+      fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'config', '.env.test'), envLines('dung'));
+      fs.writeFileSync(path.join(dir, 'config', 'harvest.json'), JSON.stringify({ screens: [{ name: 'Mock List', url: '/mock/list', kind: 'search' }] }));
+      fs.writeFileSync(path.join(dir, 'config', 'labels.json'), JSON.stringify({ version: 1, screens: {} }));
+      const auth = path.join(dir, '.auth', 'test-ops.json');
+
+      // Kiểm tra máy: có tài khoản, chưa có phiên → vàng, có nút đăng nhập, câu nói rõ thu nhãn cần đăng nhập
+      const h = await checkMachine('test');
+      const ops = h.items.find((x) => x.id === 'role-ops')!;
+      assert.equal(ops.status, 'warn');
+      assert.match(ops.fix ?? '', /Thu nhãn màn hình .* cần phiên đăng nhập/);
+      assert.deepEqual(ops.action, { id: 'login-ops', label: 'Đăng nhập và lưu phiên' });
+      assert.equal(roleSessions('test').find((x) => x.role === 'ops')!.session, 'chua-co');
+
+      // 1) Chưa có phiên: tự đăng nhập một lần, lưu phiên, thu được nhãn
+      const r1 = await runHarvestTool(dir, exe);
+      assert.equal(r1.code, 0, r1.out);
+      assert.match(r1.out, /Chưa có phiên đăng nhập: đăng nhập vai ops/);
+      assert.ok(fs.existsSync(auth), 'đã lưu phiên .auth/test-ops.json');
+      const lab = JSON.parse(fs.readFileSync(path.join(dir, 'config', 'labels.json'), 'utf8'));
+      assert.ok((lab.screens['Mock List']?.elements ?? []).some((e: { name: string }) => e.name === 'Order No'), 'đã thu nhãn Order No');
+      assert.equal(app.hits.submit, 1, 'chỉ bấm đăng nhập một lần');
+
+      // 2) Phiên hết hạn (phiên lưu không còn cookie): mở "/" bị về /login → đăng nhập lại một lần
+      fs.writeFileSync(auth, JSON.stringify({ cookies: [], origins: [] }));
+      app.hits.submit = 0;
+      const r2 = await runHarvestTool(dir, exe);
+      assert.equal(r2.code, 0, r2.out);
+      assert.match(r2.out, /Phiên đăng nhập đã hết hạn: đăng nhập vai ops/);
+      assert.equal(app.hits.submit, 1);
+
+      // 3) Sai mật khẩu, chưa có phiên: dừng, câu báo dễ hiểu, KHÔNG thử lại
+      fs.rmSync(auth);
+      fs.writeFileSync(path.join(dir, 'config', '.env.test'), envLines('sai'));
+      app.hits.submit = 0;
+      const r3 = await runHarvestTool(dir, exe);
+      assert.equal(r3.code, 1, r3.out);
+      assert.match(r3.out, /Không đăng nhập được vai ops/);
+      assert.ok(!/sai\b/.test(r3.out.replace(/Kiểm tra|sai mật khẩu/g, '')), 'không in mật khẩu');
+      assert.equal(app.hits.submit, 1, 'chỉ thử đăng nhập một lần');
+      assert.match(explainHarvestError(r3.out), /Không đăng nhập được vai ops để thu nhãn: .*không thử lại/);
+
+      // 4) Nút "Đăng nhập và lưu phiên" (startLogin) chạy lệnh đăng nhập; mật khẩu sai báo bằng lời thường
+      process.env.TEST_ENV = 'test';
+      const fake = () => { const { PassThrough } = require('node:stream'); const ee = new (require('node:events').EventEmitter)(); ee.stdout = new PassThrough(); ee.stderr = new PassThrough(); setTimeout(() => { ee.stdout.write('LỖI: Timeout 4000ms exceeded\n'); ee.emit('close', 1); }, 20); return ee; };
+      assert.equal(startLogin('ops', fake as never).ok, true);
+      for (let i = 0; i < 50 && loginStatus()?.status === 'running'; i++) await new Promise((r) => setTimeout(r, 20));
+      assert.equal(loginStatus()!.status, 'failed');
+      assert.match(loginStatus()!.error ?? '', /sai tên đăng nhập\/mật khẩu/);
+      delete process.env.TEST_ENV;
+    });
+  } finally { app.close(); }
+});
+
+test('TC-WB-G33 thu nhãn chọn tất cả hoặc một số màn: chỉ màn đã chọn bị ghi lại nhãn, màn khác giữ nguyên; màn không thuộc module/chưa có đường dẫn bị từ chối; tiến độ theo số màn đã chọn', async (t) => {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
+  const app = await mockApp();
+  const prevEnv = { WB_TEST_CHROMIUM: process.env.WB_TEST_CHROMIUM, HARVEST_LOGIN_TIMEOUT_MS: process.env.HARVEST_LOGIN_TIMEOUT_MS, TEST_ENV: process.env.TEST_ENV };
+  try {
+    await inTmp(async (dir) => {
+      const roles = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).roles as { userVar: string; passVar: string }[];
+      fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'config', '.env.test'), [`BASE_URL=${app.url}`, ...roles.flatMap((r) => [`${r.userVar}=u`, `${r.passVar}=dung`])].join('\n') + '\n');
+      fs.writeFileSync(path.join(dir, 'config', 'modules.json'), JSON.stringify({ version: 1, modules: [{ id: 'SHOP', name: 'Shop', role: 'ops', file: 'specs/modules/Shop.xlsx', screens: ['Mock Other'], planned: ['Mock List', 'Mock NoUrl'] }] }));
+      fs.writeFileSync(path.join(dir, 'config', 'harvest.json'), JSON.stringify({ screens: [{ name: 'Mock List', url: '/mock/list', kind: 'search' }, { name: 'Mock Other', url: '/mock/other', kind: 'page' }] }));
+      const other = { url: '/mock/other', elements: [{ name: 'Keep Me', component: 'input text' }] };
+      fs.writeFileSync(path.join(dir, 'config', 'labels.json'), JSON.stringify({ version: 1, screens: { 'Mock Other': other } }, null, 2));
+      process.env.WB_TEST_CHROMIUM = exe; process.env.HARVEST_LOGIN_TIMEOUT_MS = '4000'; process.env.TEST_ENV = 'test';
+
+      // (b) từ chối bằng lời thường
+      assert.match(String(startHarvest('SHOP', undefined, []).error), /Chưa chọn màn nào/);
+      assert.match(String(startHarvest('SHOP', undefined, ['Partner Search']).error), /không thuộc Shop/);
+      assert.match(String(startHarvest('SHOP', undefined, ['Mock NoUrl']).error), /chưa có đường dẫn/);
+
+      // (a)(c)(d) chỉ thu "Mock List"
+      const r = startHarvest('SHOP', undefined, ['Mock List']);
+      assert.equal(r.ok, true, JSON.stringify(r));
+      assert.deepEqual(harvestStatus()!.screens.map((x) => x.name), ['Mock List'], 'tiến độ tính theo số màn đã chọn (1/1)');
+      for (let i = 0; i < 600 && harvestStatus()!.status === 'running'; i++) await new Promise((ok) => setTimeout(ok, 100));
+      const j = harvestStatus()!;
+      assert.equal(j.status, 'done', j.log.join('\n'));
+      assert.match(j.log[0], /Thu thập nhãn 1 màn đã chọn: Mock List/);
+      const lab = JSON.parse(fs.readFileSync(path.join(dir, 'config', 'labels.json'), 'utf8'));
+      assert.deepEqual(lab.screens['Mock Other'], other, 'màn không chọn giữ nguyên từng nhãn');
+      assert.ok((lab.screens['Mock List']?.elements ?? []).some((e: { name: string }) => e.name === 'Order No'), 'màn đã chọn có nhãn mới');
+    });
+  } finally {
+    app.close();
+    for (const [k, v] of Object.entries(prevEnv)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
+// ---------- G-36: dải "có bản mới" khi lõi trên đĩa khác bản đang chạy; tab Đồng bộ không báo lỗi mạng khi chỉ xem nhanh ----------
+import { versionState } from './api';
+test('TC-WB-G36 Workbench biết đang chạy bản lõi cũ sau khi lấy bản mới; trang có dải nhắc mở lại; Đồng bộ xem nhanh không báo "không kiểm tra được GitHub"', () => {
+  const pkg = path.join(__dirname, '..', 'package.json');
+  const raw = fs.readFileSync(pkg, 'utf8');
+  const v = versionState();
+  assert.equal(v.stale, false);
+  assert.equal(v.running, JSON.parse(raw).version);
+  try {
+    fs.writeFileSync(pkg, raw.replace(/"version": "[^"]+"/, '"version": "99.0.0"'));
+    const s = versionState();
+    assert.deepEqual([s.running, s.onDisk, s.stale], [v.running, '99.0.0', true]);
+  } finally { fs.writeFileSync(pkg, raw); }
+  const html = workbenchHtml();
+  assert.ok(html.includes('id="ver-banner"') && html.includes("/api/qa/version"), 'trang có dải nhắc và hỏi phiên bản');
+  assert.ok(html.includes('Chưa hỏi lại GitHub sau thao tác vừa rồi'), 'xem nhanh (không fetch) không nói là lỗi mạng');
+});
+
+// ---------- G-37: không kẹt trên bản gửi duyệt; nói rõ máy đang ở đâu; file không phải dữ liệu được giải thích ----------
+import { describeWhere, reviewTime } from './sync';
+test('TC-WB-G37 sau Đồng bộ lên: báo "bản gửi duyệt lúc …"; Lấy bản mới khi chưa gộp thì giữ thay đổi và lấy thêm main; đã gộp (merge hoặc squash) thì về bản chính; file chỉ đổi xuống dòng tự bỏ; file sửa thật thì nói rõ file nào và cách xử lý', () => inTmp(async (dir) => {
+  assert.equal(reviewTime('wb/desktop-jrep4qd-20261213-0003'), '00:03 ngày 13/12');
+  assert.match(describeWhere('main'), /bản chính/);
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work); g(work, 'config', 'core.autocrlf', 'false');
+  fs.mkdirSync(path.join(work, 'qa')); fs.writeFileSync(path.join(work, 'qa', 'suites.json'), '[]');
+  fs.writeFileSync(path.join(work, 'qa.js'), 'a\nb\n');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  // Máy thứ hai (Lead) để đẩy thay đổi lên main
+  const lead = path.join(dir, 'lead'); g(dir, 'clone', '-q', remote, lead); g(lead, 'config', 'user.email', 'l@t'); g(lead, 'config', 'user.name', 'lead');
+  process.chdir(work);
+
+  // 1) Đồng bộ lên → máy ở bản gửi duyệt, câu nói rõ
+  fs.writeFileSync('qa/suites.json', '[{"id":"SUITE-A"}]');
+  const up = await syncUp('Thêm suite A', 'Trinh');
+  assert.equal(up.ok, true, up.error ?? "");
+  let st = await syncStatus(true);
+  assert.equal(st.review?.merged, false);
+  assert.match(st.where!, /bản gửi duyệt lúc \d\d:\d\d ngày \d\d\/\d\d, chưa về bản chính/);
+
+  // 2) Chưa gộp: Lấy bản mới → vẫn ở wb/, giữ suite A, có thêm thay đổi mới của main
+  fs.writeFileSync(path.join(lead, 'NEW.md'), 'x'); g(lead, 'add', '-A'); g(lead, 'commit', '-qm', 'lead'); g(lead, 'push', '-q', 'origin', 'main');
+  let down = await syncDown();
+  assert.equal(down.ok, true, down.error ?? "");
+  assert.match(down.log.join(' '), /chưa được Lead QA gộp: máy vẫn ở bản gửi duyệt/);
+  assert.match(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), /^wb\//);
+  assert.ok(fs.existsSync('NEW.md') && fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'));
+
+  // 3) Lead gộp bản gửi duyệt (squash) → Lấy bản mới đưa máy về main
+  g(lead, 'pull', '-q', 'origin', 'main'); g(lead, 'fetch', '-q', 'origin', up.branch!);
+  g(lead, 'merge', '--squash', `origin/${up.branch}`); g(lead, 'commit', '-qm', 'squash wb'); g(lead, 'push', '-q', 'origin', 'main');
+  st = await syncStatus(true);
+  assert.equal(st.review?.merged, true, 'squash cũng nhận ra đã gộp');
+  assert.match(st.where!, /đã được Lead QA gộp vào bản chính/);
+
+  // 4) File không phải dữ liệu: chỉ đổi xuống dòng → tự bỏ; sửa thật → dừng, nói rõ file và cách xử lý
+  fs.writeFileSync('qa.js', 'a\r\nb\r\n');
+  fs.writeFileSync('server.ts', '//moi');
+  g(work, 'add', 'server.ts'); g(work, 'commit', '-qm', 'tmp'); g(work, 'reset', '-q', '--soft', 'HEAD~1'); g(work, 'reset', '-q');
+  st = await syncStatus(false);
+  assert.deepEqual(st.eolOnly, ['qa.js']);
+  down = await syncDown();
+  assert.equal(down.ok, false);
+  assert.match(down.error!, /file không phải testcase bị sửa: server\.ts.*Discard changes/);
+  assert.match(down.log.join(' '), /chỉ khác ký tự xuống dòng .*qa\.js/);
+  assert.equal(fs.readFileSync('qa.js', 'utf8'), 'a\nb\n', 'đã bỏ thay đổi xuống dòng');
+  fs.rmSync('server.ts');
+  down = await syncDown();
+  assert.equal(down.ok, true, down.error ?? "");
+  assert.equal(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', 'đã về bản chính');
+  assert.match(down.log.join(' '), /đã được gộp vào bản chính: đã đưa máy về bản chính/);
+  assert.match(down.where!, /Máy đang ở bản chính/);
+  assert.ok(fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'), 'thay đổi đã nằm trong main');
 }));

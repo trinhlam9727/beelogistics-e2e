@@ -21,6 +21,7 @@ import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suit
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
 import { playwrightConfigArgs, specFilterArgs } from '../playwright/config-path';
 import { projectRoot } from '../paths';
+import { loginStatus, startLogin } from './session';
 
 /** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
 const ROOT = () => projectRoot();
@@ -150,6 +151,14 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
  * Xử lý các route của QA Workbench. Trả về true nếu đã xử lý.
  * Route ghi (POST, DELETE) bắt buộc header x-workbench: 1 để trang web khác không gửi thay được.
  */
+/** G-36: phiên bản lõi lúc Workbench khởi động và trên đĩa (đổi sau khi lấy bản mới mà chưa mở lại Workbench) */
+const coreVersion = (): string => { try { return String(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version ?? ''); } catch { return ''; } };
+const STARTED_VERSION = coreVersion();
+export function versionState(): { running: string; onDisk: string; stale: boolean } {
+  const onDisk = coreVersion();
+  return { running: STARTED_VERSION, onDisk, stale: Boolean(onDisk && STARTED_VERSION && onDisk !== STARTED_VERSION) };
+}
+
 export async function handleWorkbench(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   const p = url.pathname;
   if (p === '/workbench' || p === '/workbench/') {
@@ -168,6 +177,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     send(res, 403, { error: 'Thiếu header x-workbench' });
     return true;
   }
+  if (p === '/api/qa/version' && method === 'GET') return send(res, 200, versionState()), true;
   const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
   const [kind, id, action] = seg;
 
@@ -195,6 +205,9 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if (method === 'POST' && id === 'down') { const r = await syncDown(); return send(res, r.ok ? 200 : 400, r), true; }
   }
   if (kind === 'health' && method === 'POST' && id === 'install-hook') { const r = await installHook(); return send(res, r.ok ? 200 : 400, r), true; }
+  // G-31: đăng nhập và lưu phiên từng vai ngay trên Workbench (nút ở dòng tài khoản của Kiểm tra máy)
+  if (kind === 'health' && method === 'POST' && id?.startsWith('login-')) { const r = startLogin(id.slice('login-'.length)); return send(res, r.ok ? 200 : 409, r.ok ? { ok: true, login: true, message: 'Đang đăng nhập…' } : r), true; }
+  if (kind === 'health' && method === 'GET' && id === 'login') return send(res, 200, { login: loginStatus() }), true;
   if (kind === 'env') {
     if (method === 'GET') return send(res, 200, envFormState()), true;
     if (method === 'POST') { const r = saveEnvForm(await readBody(req)); return send(res, r.ok ? 200 : 400, r), true; }
@@ -261,7 +274,9 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
         if (method === 'POST' && (action === 'screen' || action === 'harvest')) {
           if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA hoặc người làm automation (chế độ Nâng cao) cập nhật nhãn màn hình' }), true;
           if (action === 'screen') { const b = await readBody(req); const r = addHarvestScreen(id, b?.name, b?.url, b?.kind); return send(res, r.ok ? 200 : 400, r), true; }
-          const r = startHarvest(id);
+          // G-33: thu tất cả hoặc chỉ các màn đã tick (body.screens); không gửi thì giữ cách cũ (mọi màn có đường dẫn)
+          const hb = await readBody(req).catch(() => ({}));
+          const r = startHarvest(id, undefined, Array.isArray(hb?.screens) ? hb.screens.map(String) : undefined);
           return send(res, r.ok ? 200 : 409, r), true;
         }
       }

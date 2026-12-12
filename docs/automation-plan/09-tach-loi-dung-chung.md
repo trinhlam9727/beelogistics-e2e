@@ -183,7 +183,7 @@ Project demo (`projects/demo/`) chỉ có file cấu hình, web mẫu và Excel,
 - `app/`: web tĩnh (đăng nhập, danh sách khách hàng có ô tìm, ô chọn City, bảng; form tạo khách), dữ liệu trong trình duyệt.
 - `config/modules.json`, `config/harvest.json`, `config/labels.json` (thu nhãn bằng `harvest-labels` của lõi), `specs/modules/Customer.xlsx` (2 TC viết bằng Workbench).
 
-Lõi đổi gì và vì sao (ghi đủ trong `core/CHANGELOG.md`, bản 0.5.4 tạm "chưa phát hành"):
+Lõi đổi gì và vì sao (ghi đủ trong `core/CHANGELOG.md`, bản 0.6.1):
 
 | Thay đổi | Vì sao |
 |---|---|
@@ -202,7 +202,7 @@ Bằng chứng (máy cloud, 13/12):
 - TC-DEMO-03, tiêu chí (a): chép cấu hình sang project thứ ba `demo2` (đổi tên, cổng 4320, biến SHOP2_USER/SHOP2_PASS), 3 passed, kết quả ghi trong demo2, `git status core` không đổi.
 - TC-PACK-01/02, tiêu chí (e): `npm run core:pack` ra `dist/qa-core-<version>.tgz` chỉ có .js + .d.ts (76 + 76), `exports "./*"` → `.js` + `.d.ts`; cài gói vào thư mục trống ngoài repo cùng bản chép project demo, `qa test --grep TC-CUSTOMER-001` 2 passed bằng mã `.js` của gói. `qa lint-modules`, `qa lint-qa`, `qa workbench` cũng chạy được từ gói.
 - TC-BAT-07, G-35: `.gitattributes` mã LF, `.bat/.cmd/.ps1` CRLF, xlsx/ảnh nhị phân; không còn file chữ nào lưu CRLF trong repo (16 file cũ đã chuẩn hóa); `cai-dat.bat` đặt `core.fileMode false` để Windows không coi đổi quyền chạy (core/bin/qa.js) là sửa file.
-- Toàn bộ: typecheck, check-core, unit lõi 58 + FMS 10 + script 19, test:imports (fms 3 đạt; demo 2 đạt, 1 bỏ qua có lý do), lint-scenarios/rules/qa/permissions/modules, dashboard, `playwright --list` FMS 170 test / 32 file như trước.
+- Toàn bộ: typecheck, check-core, unit lõi 62 + FMS 10 + script 19, test:imports (fms 3 đạt; demo 2 đạt, 1 bỏ qua có lý do), lint-scenarios/rules/qa/permissions/modules, dashboard, `playwright --list` FMS 170 test / 32 file như trước.
 
 Bảng kiểm tiêu chí lớn (a)–(f) sau PR B:
 

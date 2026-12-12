@@ -6,7 +6,9 @@
  *   npx tsx tools/harvest-labels.ts --role sales     dùng phiên của vai khác (mặc định ops)
  * Ngoài bản .md còn ghi results/labels-diff.json (Workbench dùng để liệt kê testcase bị ảnh hưởng, U.8).
  *
- * Dùng phiên đã lưu (.auth/<môi trường>-ops.json), không nhập mật khẩu. Phiên hết hạn thì chạy `npm run setup:auth`.
+ * Dùng phiên đã lưu (.auth/<môi trường>-<vai>.json). G-31: chưa có phiên, hoặc mở ứng dụng mà bị đưa về trang đăng nhập
+ * (phiên hết hạn), thì tự đăng nhập vai đó MỘT lần theo project.json và lưu phiên; sai mật khẩu thì dừng, không thử lại
+ * (tránh khóa tài khoản).
  * Chỉ đọc: mở màn hình, bấm tab, mở dropdown/popover rồi đóng, không lưu hay đổi dữ liệu.
  */
 import { chromium } from '@playwright/test';
@@ -16,7 +18,9 @@ import * as path from 'node:path';
 import { authFile, env } from '../env';
 import { ensureEnglish } from '../runner/core/language';
 import { inProject } from '../paths';
-import { defaultRole } from '../project';
+import { defaultRole, loadProject } from '../project';
+import { loginRole } from '../pages/login';
+import type { Browser, BrowserContext } from '@playwright/test';
 
 interface El {
   name: string;
@@ -215,6 +219,54 @@ async function harvestScreen(page: Page, sc: HarvestScreen): Promise<ScreenOut> 
 
 const key = keyOf;
 
+/** Câu báo khi tự đăng nhập không được (không chứa tên đăng nhập hay mật khẩu) */
+function loginFailed(role: string, e: unknown): Error {
+  const m = String(e instanceof Error ? e.message : e).split('\n')[0].slice(0, 160);
+  return new Error(`Không đăng nhập được vai ${role} để thu nhãn (${m}). Kiểm tra tên đăng nhập và mật khẩu ở Kiểm tra máy → Tài khoản đăng nhập. Chưa thử lại để tránh khóa tài khoản.`);
+}
+
+/**
+ * G-31: mở phiên cho vai. Có phiên lưu thì dùng; chưa có, hoặc mở ứng dụng bị đưa về trang đăng nhập (hết hạn),
+ * thì đăng nhập một lần theo project.json và lưu phiên mới. Không thử lại lần hai.
+ */
+async function openSession(browser: Browser, role: string): Promise<BrowserContext> {
+  const state = authFile(role);
+  const make = async (withState: boolean) => {
+    const c = await browser.newContext({ ...(withState ? { storageState: state } : {}), locale: 'en-US', baseURL: env.baseUrl });
+    // tsx thêm hàm __name vào mã chạy trong trang; định nghĩa sẵn để page.evaluate không lỗi
+    await c.addInitScript('window.__name = function (f) { return f; };');
+    c.setDefaultTimeout(Number(process.env.HARVEST_LOGIN_TIMEOUT_MS) || 20_000);
+    return c;
+  };
+  const loginPath = loadProject().login?.path;
+  const doLogin = async (c: BrowserContext, why: string) => {
+    console.log(`${why}: đăng nhập vai ${role} rồi lưu phiên…`);
+    const p = await c.newPage();
+    try { await loginRole(p, role); } catch (e) { throw loginFailed(role, e); } finally { await p.close(); }
+    console.log(`Đã đăng nhập vai ${role} và lưu phiên.`);
+  };
+  if (!fs.existsSync(state)) {
+    const c = await make(false);
+    await doLogin(c, 'Chưa có phiên đăng nhập');
+    return c;
+  }
+  const c = await make(true);
+  if (loginPath) {
+    // Phiên lưu có thể đã hết hạn: mở trang gốc, bị đưa về trang đăng nhập thì đăng nhập lại một lần
+    const p = await c.newPage();
+    try {
+      await p.goto('/', { waitUntil: 'domcontentloaded' });
+      await p.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+      if (new URL(p.url()).pathname.startsWith(loginPath)) { await p.close(); await doLogin(c, 'Phiên đăng nhập đã hết hạn'); return c; }
+    } catch (e) {
+      if (String(e).includes('Không đăng nhập được')) throw e;
+      /* trang gốc lỗi: để từng màn tự báo */
+    }
+    await p.close().catch(() => undefined);
+  }
+  return c;
+}
+
 async function main() {
   const a = process.argv.slice(2);
   const only = a.flatMap((x, i) => (x === '--screen' && a[i + 1] ? [a[i + 1]] : []));
@@ -223,13 +275,9 @@ async function main() {
   const screens = cfg.screens.filter((s) => !only.length || only.includes(s.name));
   const unknown = only.filter((n) => !cfg.screens.some((s) => s.name === n));
   if (unknown.length) throw new Error(`Màn chưa có trong config/harvest.json (cần đường dẫn): ${unknown.join(', ')}`);
-  const state = authFile(role);
-  if (!fs.existsSync(state)) throw new Error(`Chưa có phiên đã lưu ${state}. Chạy \`npm run setup:auth\` trước.`);
-
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ storageState: state, locale: 'en-US', baseURL: env.baseUrl });
-  // tsx thêm hàm __name vào mã chạy trong trang; định nghĩa sẵn để page.evaluate không lỗi
-  await ctx.addInitScript('window.__name = function (f) { return f; };');
+  const exe = process.env.WB_TEST_CHROMIUM || undefined;
+  const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+  const ctx = await openSession(browser, String(role));
   const page = await ctx.newPage();
   const result: Record<string, ScreenOut> = {};
   const failed: string[] = [];
@@ -245,7 +293,7 @@ async function main() {
     }
   }
   await browser.close();
-  if (failed.length === screens.length) throw new Error(`Không lấy được nhãn màn nào (${failed.join(', ')}). Kiểm tra phiên đăng nhập ở tab Kiểm tra máy và đường dẫn các màn.`);
+  if (failed.length === screens.length) throw new Error(`Không lấy được nhãn màn nào (${failed.join(', ')}). Kiểm tra tài khoản ở Kiểm tra máy và đường dẫn các màn.`);
 
   const harvested = { version: 1, language: 'en', source: `Sinh bởi tools/harvest-labels.ts ngày ${new Date().toISOString().slice(0, 10)} trên ${env.name.toUpperCase()}`, screens: result };
   fs.writeFileSync(inProject('config/labels.harvested.json'), JSON.stringify(harvested, null, 2) + '\n', 'utf8');

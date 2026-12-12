@@ -56,7 +56,42 @@ export interface SyncStatus {
   aheadMain?: number;
   dataChanges: string[];
   otherChanges: string[];
+  /** G-37: file không phải dữ liệu chỉ khác ký tự xuống dòng (CRLF/LF): bỏ được an toàn */
+  eolOnly?: string[];
+  /** G-37: máy đang ở bản nào, bằng lời thường */
+  where?: string;
+  /** G-37: đang ở bản gửi duyệt wb/…: lúc gửi và đã được gộp vào main chưa */
+  review?: { at?: string; merged: boolean };
   fetched?: boolean;
+}
+
+/** wb/<tên>-YYYYMMDD-HHMM → "00:03 ngày 13/12" */
+export function reviewTime(branch: string): string | undefined {
+  const m = branch.match(/-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/);
+  return m ? `${m[4]}:${m[5]} ngày ${m[3]}/${m[2]}` : undefined;
+}
+
+/** Bản gửi duyệt đã nằm trong main chưa: merge thường (HEAD là tổ tiên của main) hoặc squash (nội dung các file đã gửi giống main) */
+async function reviewMerged(): Promise<boolean> {
+  if ((await git(['merge-base', '--is-ancestor', 'HEAD', `origin/${MAIN}`])).ok) return true;
+  const base = await git(['merge-base', 'HEAD', `origin/${MAIN}`]);
+  if (!base.ok) return false;
+  const changed = await git(['diff', '--name-only', '-z', base.out, 'HEAD'], 60_000, true);
+  const files = changed.ok ? changed.out.split('\0').filter(Boolean) : [];
+  if (!files.length) return true;
+  return (await git(['diff', '--quiet', 'HEAD', `origin/${MAIN}`, '--', ...files])).ok;
+}
+
+/** Câu "máy đang ở đâu" cho người dùng nghiệp vụ */
+export function describeWhere(branch: string, review?: { at?: string; merged: boolean }): string {
+  if (branch === MAIN) return 'Máy đang ở bản chính.';
+  if (branch.startsWith('wb/')) {
+    const at = review?.at ? ` lúc ${review.at}` : '';
+    return review?.merged
+      ? `Máy đang ở bản gửi duyệt${at}. Bản này đã được Lead QA gộp vào bản chính: bấm "Lấy bản mới nhất" để về bản chính.`
+      : `Máy đang ở bản gửi duyệt${at}, chưa về bản chính (chờ Lead QA gộp). Testcase của bạn vẫn còn trên máy.`;
+  }
+  return 'Máy đang ở một bản riêng, không phải bản chính. Bấm "Lấy bản mới nhất" để về bản chính, hoặc nhờ người làm automation xem.';
 }
 
 /** Trạng thái đồng bộ; fetch = true thì lấy bản mới của main trước khi so */
@@ -83,14 +118,28 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
     }
   }
   const isData = isDataPath;
+  const otherChanges = files.filter((f) => !isData(f));
+  // G-37: file chỉ khác xuống dòng (ví dụ Git trên Windows đổi LF thành CRLF) thì không phải thay đổi thật
+  const eolOnly: string[] = [];
+  for (const f of otherChanges.slice(0, 50)) {
+    // Đường dẫn ngoài thư mục project có dạng /<đường từ gốc repo>: dùng pathspec ':/' của git
+    const spec = f.startsWith('/') ? ':/' + f.slice(1) : f;
+    const tracked = (await git(['ls-files', '--error-unmatch', '--', spec])).ok;
+    if (tracked && (await git(['diff', '--ignore-cr-at-eol', '--quiet', '--', spec])).ok) eolOnly.push(f);
+  }
+  const branch = head.out;
+  const review = branch.startsWith('wb/') ? { at: reviewTime(branch), merged: await reviewMerged() } : undefined;
   return {
     ok: true,
-    branch: head.out,
-    onMain: head.out === MAIN,
+    branch,
+    onMain: branch === MAIN,
     behindMain: behind,
     aheadMain: ahead,
     dataChanges: files.filter(isData),
-    otherChanges: files.filter((f) => !isData(f)),
+    otherChanges,
+    eolOnly,
+    where: describeWhere(branch, review),
+    review,
     fetched,
   };
 }
@@ -138,21 +187,52 @@ export async function syncUp(message: string, who: string): Promise<{ ok: boolea
   return { ok: true, branch, prUrl: web ? `${web}/compare/${MAIN}...${encodeURIComponent(branch)}?expand=1` : undefined, log };
 }
 
-/** Lấy bản mới nhất của main về máy. Chỉ chạy khi không có thay đổi chưa đồng bộ. */
-export async function syncDown(): Promise<{ ok: boolean; error?: string; log: string[] }> {
+/**
+ * Lấy bản mới nhất của main về máy (G-37):
+ * - File không phải dữ liệu chỉ khác ký tự xuống dòng: tự bỏ (nội dung y hệt), ghi rõ đã bỏ file nào.
+ * - File không phải dữ liệu bị sửa thật: dừng, nói rõ file nào và cách xử lý.
+ * - Còn testcase/suite chưa gửi: dừng, bảo Đồng bộ lên trước.
+ * - Đang ở bản gửi duyệt wb/…: đã được gộp thì về main; chưa gộp thì ở lại (giữ thay đổi) và gộp thêm bản mới của main.
+ */
+export async function syncDown(): Promise<{ ok: boolean; error?: string; log: string[]; where?: string }> {
   const log: string[] = [];
-  const st = await syncStatus(false);
+  await git(['fetch', '--quiet', 'origin', MAIN], 30_000);
+  let st = await syncStatus(false);
   if (!st.ok) return { ok: false, error: st.error, log };
-  if (st.dataChanges.length || st.otherChanges.length) {
-    return { ok: false, error: 'Máy còn thay đổi chưa đồng bộ. Bấm "Đồng bộ lên" trước, hoặc nhờ Lead QA xem các file: ' + [...st.dataChanges, ...st.otherChanges].slice(0, 10).join(', '), log };
+  if (st.eolOnly?.length) {
+    const paths = st.eolOnly.map((f) => (f.startsWith('/') ? ':/' + f.slice(1) : f));
+    const co = await git(['checkout', '--', ...paths]);
+    if (co.ok) log.push(`Đã bỏ thay đổi chỉ khác ký tự xuống dòng (nội dung không đổi) ở: ${st.eolOnly.join(', ')}`);
+    st = await syncStatus(false);
   }
-  if (!st.onMain) {
+  if (st.dataChanges.length) {
+    return { ok: false, error: `Máy còn ${st.dataChanges.length} file testcase/suite/plan chưa gửi lên (${st.dataChanges.slice(0, 5).join(', ')}${st.dataChanges.length > 5 ? '…' : ''}). Bấm "Đồng bộ lên" trước rồi mới lấy bản mới.`, log };
+  }
+  if (st.otherChanges.length) {
+    const list = st.otherChanges.slice(0, 10).join(', ');
+    return { ok: false, error: `Máy có ${st.otherChanges.length} file không phải testcase bị sửa: ${list}. Workbench không gửi lên và không tự xóa các file này. Nếu bạn không cố ý sửa: mở GitHub Desktop, bấm chuột phải từng file → "Discard changes", rồi bấm lại "Lấy bản mới nhất". Nếu có sửa thật, nhờ người làm automation xem trước.`, log };
+  }
+  if (st.branch?.startsWith('wb/')) {
+    if (st.review?.merged) {
+      const co = await git(['checkout', MAIN]);
+      if (!co.ok) return { ok: false, error: 'Không về được bản chính: ' + co.out.split('\n').slice(-2).join(' '), log };
+      log.push(`Bản gửi duyệt${st.review.at ? ' lúc ' + st.review.at : ''} đã được gộp vào bản chính: đã đưa máy về bản chính.`);
+    } else {
+      const mg = await git(['merge', '--no-edit', `origin/${MAIN}`]);
+      if (!mg.ok) {
+        await git(['merge', '--abort']);
+        return { ok: false, error: 'Bản mới của main trùng chỗ với thay đổi bạn đã gửi duyệt. Chờ Lead QA gộp bản gửi duyệt rồi lấy lại, hoặc nhờ Lead QA xử lý.', log };
+      }
+      log.push(`Bản gửi duyệt${st.review?.at ? ' lúc ' + st.review.at : ''} chưa được Lead QA gộp: máy vẫn ở bản gửi duyệt (giữ testcase của bạn) và đã lấy thêm thay đổi mới của bản chính.`);
+      return { ok: true, log, where: (await syncStatus(false)).where };
+    }
+  } else if (!st.onMain) {
     const co = await git(['checkout', MAIN]);
-    if (!co.ok) return { ok: false, error: 'Không chuyển về main được: ' + co.out, log };
-    log.push(`Chuyển từ ${st.branch} về main`);
+    if (!co.ok) return { ok: false, error: 'Không chuyển về bản chính được: ' + co.out, log };
+    log.push('Đã chuyển về bản chính.');
   }
   const pull = await git(['pull', '--ff-only', 'origin', MAIN], 90_000);
   if (!pull.ok) return { ok: false, error: 'Lấy bản mới lỗi: ' + pull.out.split('\n').slice(-3).join(' '), log };
-  log.push('Đã lấy bản mới nhất của main. Tắt và mở lại Workbench nếu có thay đổi code.');
-  return { ok: true, log };
+  log.push('Đã lấy bản mới nhất của bản chính. Đóng cửa sổ Workbench và mở lại để dùng bản mới.');
+  return { ok: true, log, where: (await syncStatus(false)).where };
 }

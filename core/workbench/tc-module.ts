@@ -428,16 +428,31 @@ export function harvestStatus(): HarvestJob | null {
 }
 
 /** Chạy tools/harvest-labels.ts --merge cho các màn của đơn vị (chỉ đọc giao diện, không lưu dữ liệu trên TEST) */
-export function startHarvest(unitKey: string, runner: (args: string[]) => ReturnType<typeof spawn> = defaultRunner) {
+/**
+ * Thu nhãn các màn của một module/submodule. G-33: `only` = các màn người dùng tick; không gửi thì thu mọi màn có đường dẫn.
+ * Màn không thuộc module hoặc chưa có đường dẫn thì từ chối cả lượt (báo bằng lời thường), không thu nửa vời.
+ * Chỉ màn được chọn bị ghi lại nhãn (bộ thu chạy với --screen từng màn), màn khác trong labels.json giữ nguyên.
+ */
+export function startHarvest(unitKey: string, runner: (args: string[]) => ReturnType<typeof spawn> = defaultRunner, only?: string[]) {
   if (job?.status === 'running') return { ok: false, error: `Đang cập nhật nhãn cho ${job.unit}, đợi xong` };
   const u = getUnit(unitKey);
   const r = unitReadiness(u);
-  const names = r.screens.filter((s) => s.canHarvest).map((s) => s.name);
-  const noUrl = r.screens.filter((s) => !s.canHarvest).map((s) => s.name);
+  let names = r.screens.filter((s) => s.canHarvest).map((s) => s.name);
+  let noUrl = r.screens.filter((s) => !s.canHarvest).map((s) => s.name);
+  if (only) {
+    const pick = [...new Set(only.map((x) => String(x ?? '').trim()).filter(Boolean))];
+    if (!pick.length) return { ok: false, error: 'Chưa chọn màn nào để thu nhãn: tick ít nhất một màn.' };
+    const notIn = pick.filter((n) => !r.screens.some((s) => s.name === n));
+    if (notIn.length) return { ok: false, error: `Màn ${notIn.join(', ')} không thuộc ${u.label}: chọn lại trong danh sách màn của module này.` };
+    const lack = pick.filter((n) => !names.includes(n));
+    if (lack.length) return { ok: false, error: `Màn ${lack.join(', ')} chưa có đường dẫn nên chưa thu được: bấm Sửa để thêm đường dẫn trước.` };
+    names = pick;
+    noUrl = [];
+  }
   if (!names.length) return { ok: false, error: `Chưa có màn nào của ${u.label} có đường dẫn để thu thập. Thêm màn (tên + đường dẫn) trước.` };
   const lock = acquireRunLock(`Workbench cập nhật nhãn ${u.label}`);
   if (!lock.ok) return { ok: false, error: lock.error };
-  const cur: HarvestJob = { project: root(), unit: u.label, unitKey: u.key, status: 'running', startedAt: new Date().toISOString(), log: [`Thu thập nhãn ${names.length} màn: ${names.join(', ')}`], screens: names.map((name) => ({ name, status: 'cho' as const })), skipped: noUrl };
+  const cur: HarvestJob = { project: root(), unit: u.label, unitKey: u.key, status: 'running', startedAt: new Date().toISOString(), log: [`Thu thập nhãn ${names.length} màn${only ? ' đã chọn' : ''}: ${names.join(', ')}`], screens: names.map((name) => ({ name, status: 'cho' as const })), skipped: noUrl };
   if (noUrl.length) cur.log.push(`Bỏ qua (chưa có đường dẫn): ${noUrl.join(', ')}`);
   job = cur;
   saveJob(cur);
@@ -478,7 +493,7 @@ export function startHarvest(unitKey: string, runner: (args: string[]) => Return
 }
 
 function defaultRunner(args: string[]) {
-  const tsx = require.resolve('tsx/cli', { paths: [root()] });
+  const tsx = require.resolve('tsx/cli', { paths: [root(), __dirname] });
   return spawn(process.execPath, [tsx, coreFile('tools', 'harvest-labels.ts'), ...args], { cwd: root(), env: process.env, windowsHide: true });
 }
 
