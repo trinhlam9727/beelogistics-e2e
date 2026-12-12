@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import dotenv from 'dotenv';
+import { loadEnvFile } from './env-file';
 import { readTestCases } from './runner/excel/reader';
 import { buildRegistry } from './runner/keywords';
 import { prepare } from './runner/core/prepare';
@@ -34,9 +35,7 @@ applySavedEnv();
 
 const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
 const envFile = path.join(ROOT(), 'config', `.env.${envName}`);
-if (fs.existsSync(envFile)) {
-  dotenv.config({ path: envFile, quiet: true });
-}
+loadEnvFile(envFile);
 
 function listFiles(dir: string, matcher: RegExp, base = ROOT()): string[] {
   const full = path.join(base, dir);

@@ -119,3 +119,23 @@ test('TC-BAT-07 G-35 xuống dòng cố định: mã lưu LF, .bat/.ps1 ra CRLF 
   assert.deepEqual(crlf, [], `file còn CRLF trong repo (chạy git add --renormalize .): ${crlf.join(', ')}`);
   assert.match(read('cai-dat.bat'), /git config core\.fileMode false/);
 });
+
+test('TC-BAT-08 Q-GATE: cai-dat.bat và mo-workbench.bat có chế độ /ci không hỏi (không pause, không Notepad, không mở trình duyệt); mo-workbench /ci bật Workbench thật rồi tắt', async () => {
+  for (const f of ['cai-dat.bat', 'mo-workbench.bat']) {
+    const t = read(f);
+    assert.match(t, /if \/i "%~1"=="\/ci" set "QA_CI=1"/, f);
+    assert.match(t, /if \/i "%~2"=="\/ci" set "QA_CI=1"/, f);
+    for (const l of lines(t)) if (/\bpause\b/i.test(l) && !/pause >nul/i.test(l)) assert.match(l, /^if not defined QA_CI pause$/i, `${f}: "${l}" phải bỏ qua khi /ci`);
+  }
+  const cai = lines(read('cai-dat.bat'));
+  const np = cai.findIndex((l) => /^notepad /i.test(l));
+  assert.ok(cai.slice(0, np).reverse().find((l) => /QA_CI/.test(l)) === 'if defined QA_CI goto :done', 'bỏ Notepad khi /ci');
+  const mo = lines(read('mo-workbench.bat'));
+  assert.ok(mo.indexOf('if defined QA_CI goto :ci_check') < mo.findIndex((l) => /^start "" powershell/.test(l)), 'không mở trình duyệt khi /ci');
+  const { kiemWorkbench } = require('./kiem-workbench');
+  const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  // fms: không có web mẫu localApp (demo bật cổng 4310, đụng TC-DEMO-02 chạy song song)
+  const r = await kiemWorkbench('fms', port);
+  assert.ok(r.ok, r.log);
+  assert.equal((await kiemWorkbench('khong-co-project', port)).ok, false);
+});

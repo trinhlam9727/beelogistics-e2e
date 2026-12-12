@@ -801,7 +801,9 @@ test('TC-CORE-S05 project.json sai báo lỗi bằng câu tiếng Việt dễ hi
   assert.match(validateProject(badDefault).join('\n'), /defaultRole "admin" không có trong roles/);
   const badRe = { ...baseCfg(), irreversibleButtons: ['(Issue'] };
   assert.match(validateProject(badRe).join('\n'), /irreversibleButtons: mẫu "\(Issue" viết sai/);
-  assert.deepEqual(requiredEnvVars(baseCfg()), ['BASE_URL', 'APP_USER', 'APP_PASS']);
+  // Q-GATE: project.json có baseUrl cho môi trường thì máy không phải đặt BASE_URL
+  assert.deepEqual(requiredEnvVars(baseCfg(), 'test'), ['APP_USER', 'APP_PASS']);
+  assert.deepEqual(requiredEnvVars({ ...baseCfg(), environments: { test: {} } }, 'test'), ['BASE_URL', 'APP_USER', 'APP_PASS']);
 });
 
 test('TC-CORE-S06 bước không đảo ngược theo danh sách project: FMS chặn Issue/Post/Cancel chứng từ, nút Cancel đóng hộp thoại vẫn chạy; project không khai thì không chặn gì', () => {

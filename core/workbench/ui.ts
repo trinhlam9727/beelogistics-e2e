@@ -640,9 +640,15 @@ async function fillTcFiles() {
   const r = await api('GET', '/api/qa/tc/files');
   for (const f of r.files || []) { const o = el('option'); o.value = f.file; dl.appendChild(o); }
 }
+// Lỗi Q-GATE: bấm "Kiểm tra lại" khi lượt trước chưa xong thì cả hai lượt cùng thêm dòng, bảng ra 2 lần. Chỉ lượt mới nhất được vẽ bảng.
+let HEALTH_SEQ = 0;
 async function runHealth() {
-  const tb = $('h-body'); tb.innerHTML = ''; msg('h-msg', 'warn', 'Đang kiểm tra…');
+  const seq = ++HEALTH_SEQ;
+  msg('h-msg', 'warn', 'Đang kiểm tra…'); $('h-run').disabled = true;
   const r = await api('GET', '/api/qa/health');
+  if (seq !== HEALTH_SEQ) return;
+  $('h-run').disabled = false;
+  const tb = $('h-body'); tb.innerHTML = '';
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {
     const tr = el('tr');
@@ -691,14 +697,20 @@ $('pin-save').onclick = async () => {
 };
 async function loadEnvForm() {
   const r = await api('GET', '/api/qa/env');
-  const box = $('e-fields'); box.innerHTML = '';
+  const box = $('e-fields');
+  // Q-GATE: mở trang rồi gõ ngay thì chữ đang gõ vào ô cũ không bị mất khi form vẽ lại
+  const typed = {}; for (const i of box.querySelectorAll('input')) if (i.value && i.dataset.key) typed[i.dataset.key] = i.value;
+  box.innerHTML = '';
   $('e-file').textContent = 'config/.env.' + (r.env || 'test');
   for (const f of r.fields || []) {
     const lab = el('label', f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : ''));
     const inp = el('input'); inp.dataset.key = f.key; inp.autocomplete = 'off';
+    // a11y + Q-GATE: nhãn gắn với ô (bấm nhãn vào ô, trình đọc màn hình đọc đúng tên)
+    inp.id = 'e-f-' + f.key; lab.htmlFor = inp.id;
     if (f.secret) inp.type = 'password';
     else if (f.key === 'BASE_URL') inp.value = f.value || '';
     else inp.placeholder = f.has ? 'đã có, để trống nếu không đổi' : 'chưa có';
+    if (typed[f.key] !== undefined) inp.value = typed[f.key];
     box.appendChild(lab); box.appendChild(inp);
   }
 }
@@ -707,7 +719,7 @@ $('e-save').onclick = async () => {
   for (const inp of $('e-fields').querySelectorAll('input')) if (inp.value.trim()) values[inp.dataset.key] = inp.value;
   const r = await api('POST', '/api/qa/env', values);
   msg('e-msg', r.ok ? 'ok' : 'err', r.ok ? 'Đã lưu ' + r.changed.length + ' ô. Bấm "Đăng nhập và lưu phiên" ở vai vừa đổi để kiểm tài khoản.' : (r.error || 'Lỗi'));
-  if (r.ok) { loadEnvForm(); loadSessions(); loadHist('env'); }
+  if (r.ok) { for (const inp of $('e-fields').querySelectorAll('input')) inp.value = ''; loadEnvForm(); loadSessions(); loadHist('env'); }
 };
 async function loadSync(fetchMain) {
   const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));

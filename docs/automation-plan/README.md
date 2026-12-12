@@ -15,6 +15,7 @@ Doc là nguồn sự thật; sửa doc trước rồi cập nhật các file nà
 | [09-tach-loi-dung-chung.md](09-tach-loi-dung-chung.md) | Tách lõi dùng chung (core/, @qa/core) khỏi phần riêng FMS (projects/fms/): cách tổ chức, project.json, S.0–S.7, kết quả từng bước |
 | [10-giao-dien-u15.md](10-giao-dien-u15.md) | Giao diện U.15: trang Tổng quan, trang Màn & nhãn, tiến độ thu nhãn |
 | [11-chuyen-may-tach-loi.md](11-chuyen-may-tach-loi.md) | Chuyển máy sang bản tách lõi, lấy bản mới về máy bằng GitHub Desktop, quay lại bản cũ, bộ cài dùng chung, bằng chứng kiểm |
+| [13-cong-chat-luong.md](13-cong-chat-luong.md) | Cổng chất lượng Q-GATE: test hành trình người dùng (Workbench thật, git thật), job Windows, cài/mở .bat /ci, Definition of Done cho mọi PR |
 | [03-dau-vao-automation.md](03-dau-vao-automation.md) | Đầu vào: sample FCL/LCL/Air, luồng LCL, Cargo Acceptance, quy tắc tỷ giá và màn Billing, bảng trạng thái, câu còn chờ |
 
 Quyết định đã chốt (Trinh, 07/12/2026): duyệt plan; chưa có tài khoản automation riêng thì GĐ1 dùng tạm `sale01`, `test1`, `operator01`. Ngày 07/12 Trinh chốt thêm: Cancel Shipment detach Job (add được vào Shipment khác), Event COMPLETED không bắt buộc Event date, Job Close/Reopen/Cancel có trong release.
