@@ -2,6 +2,9 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.5.1 – 12/12/2026
+- G-28: `workbench/sync.ts` "Đồng bộ lên" gồm cả `config/harvest.json` (màn đã thêm ở trang Màn & nhãn); thêm `isDataPath()`. Test TC-WB-G28 kiểm mọi file Workbench ghi đều nằm trong DATA_PATHS.
+
 ## 0.5.0 – 12/12/2026
 - Workbench U.15 phần A: trang Tổng quan mặc định (`workbench/overview.ts`, `GET /api/qa/overview`), trang Màn & nhãn xem/thêm/sửa/xóa màn có cảnh báo testcase bị ảnh hưởng và PIN Lead (`workbench/labels.ts`), tiến độ thu nhãn theo màn lưu qua khởi động lại (`.runner/harvest-job.json`), câu lỗi thu nhãn dễ hiểu (`workbench/harvest-explain.ts`).
 - `tools/harvest-labels.ts`: một màn lỗi không dừng cả lần thu.
