@@ -145,6 +145,8 @@ const PROJ = path.join(REPO, 'projects', 'fms');
 function inTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   const prev = process.cwd();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-'));
+  // Thư mục tạm đóng vai project FMS: cần project.json để biết vai/biến tài khoản (S.2)
+  fs.copyFileSync(path.join(PROJ, 'project.json'), path.join(dir, 'project.json'));
   process.chdir(dir);
   return Promise.resolve().then(() => fn(dir)).finally(() => { process.chdir(prev); fs.rmSync(dir, { recursive: true, force: true }); });
 }
@@ -252,7 +254,7 @@ import { readTestCases } from '../runner/excel/reader';
 import { fromLine, toLine, type Sentence } from './sentences';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, checkSentences, linesToSentences, nextTcId, promotePlanned, saveModuleCase, sheetNameFor, startHarvest, harvestStatus, TEMPLATES, unitReadiness, getUnit, unitsOverview } from './tc-module';
 import { deleteCase, listCases, readAll } from './tc-store';
-import { WORKBENCH_HTML } from './ui';
+import { workbenchHtml } from './ui';
 
 const MODULE_FILES = ['specs/modules/Partner.xlsx', 'specs/modules/Rate-Cost/Tariff.xlsx', 'specs/modules/Rate-Cost/Rate-Cost.xlsx', 'specs/modules/Document/Workspace.xlsx', 'specs/modules/Document/Pending-Approval.xlsx', 'specs/modules/System-Admin/Sales-Config.xlsx'];
 const norm = (lines: string[]) => expandAndValidate(lines, loadCatalog(), loadFlows()).steps.map((s) => [s.action, s.component, s.name, s.data].join(' ¦ '));
@@ -416,7 +418,7 @@ test('TC-WB-U07 cập nhật nhãn: thêm màn, chạy thu thập (giả lập),
 }));
 
 test('TC-WB-UI01 giao diện không trùng id phần tử', () => {
-  const ids = [...WORKBENCH_HTML.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...workbenchHtml().matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
   const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
   assert.deepEqual(dup, []);
 });
@@ -629,9 +631,9 @@ test('TC-WB-R02 chạy thật các kiểu fail mẫu qua bộ ghi kết quả: c
     for (const [id, cause, stepNo] of want) {
       const f = by(id).failure!;
       assert.equal(f.cause, cause, id); assert.equal(f.stepNo, stepNo, id);
-      if (stepNo === 2) assert.equal(f.screen, 'Partner Search', id);
+      if (stepNo === 2) assert.equal(f.screen, 'Customer Search', id);
     }
-    assert.equal(by('TC-SAMPLE-002').failure!.actual, 'Màn hiện: Partner A');
+    assert.equal(by('TC-SAMPLE-002').failure!.actual, 'Màn hiện: Customer A');
     assert.equal(by('TC-SAMPLE-007').failure, undefined);
     for (const id of ['TC-SAMPLE-001', 'TC-SAMPLE-002', 'TC-SAMPLE-005']) {
       const shot = by(id).screenshots[0];
@@ -655,9 +657,9 @@ test('TC-WB-R03 tiến độ "đang chạy testcase 5/23": số dự kiến cho 
 test('TC-WB-UI02 mọi id mà script Đợt 4 dùng đều có trên trang', () => {
   const js = fs.readFileSync(path.join(__dirname, 'ui-run.js'), 'utf8');
   const used = [...new Set([...js.matchAll(/\$\('([a-z0-9-]+)'\)/g)].map((m) => m[1]))];
-  const ids = new Set([...WORKBENCH_HTML.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  const ids = new Set([...workbenchHtml().matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
   assert.deepEqual(used.filter((x) => !ids.has(x)), []);
-  assert.match(WORKBENCH_HTML, /<script src="\/workbench\/run\.js"><\/script>/);
+  assert.match(workbenchHtml(), /<script src="\/workbench\/run\.js"><\/script>/);
 });
 
 // ---------- Đợt 5: U.13 tài liệu nhập môn ----------
@@ -762,3 +764,84 @@ test('TC-CORE-S03 đổi project giữa chừng (QA_PROJECT_DIR) không khởi �
     if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev;
   }
 }));
+
+// ---- S.2: cấu hình project (project.json) ----
+import { loadProject, validateProject, requiredEnvVars, type ProjectConfig } from '../project';
+import { irreversibleSteps, isIrreversibleName } from '../guard';
+
+const baseCfg = (): ProjectConfig => ({
+  name: 'demo', title: 'Demo',
+  environments: { test: { baseUrl: 'http://127.0.0.1:4010' } },
+  roles: [{ id: 'user', label: 'Người dùng', userVar: 'APP_USER', passVar: 'APP_PASS', required: true }],
+  login: { path: '/login', username: { label: 'Email' }, password: { label: 'Password' }, submit: { role: 'button', name: 'Sign in' } },
+});
+
+test('TC-CORE-S04 project.json hợp lệ không báo lỗi; cấu hình FMS thật cũng hợp lệ', () => {
+  assert.deepEqual(validateProject(baseCfg()), []);
+  assert.deepEqual(validateProject(loadProject(PROJ)), []);
+});
+
+test('TC-CORE-S05 project.json sai báo lỗi bằng câu tiếng Việt dễ hiểu: thiếu baseUrl, trùng vai, login thiếu ô mật khẩu', () => {
+  const noUrl = { ...baseCfg(), environments: { test: {} } };
+  assert.match(validateProject(noUrl).join('\n'), /Không môi trường nào có baseUrl/);
+  const badUrl = { ...baseCfg(), environments: { test: { baseUrl: 'localhost:4010' } } };
+  assert.match(validateProject(badUrl).join('\n'), /phải bắt đầu bằng http/);
+  const noEnv = { ...baseCfg(), environments: {} };
+  assert.match(validateProject(noEnv).join('\n'), /Chưa khai môi trường nào/);
+  const dup = baseCfg(); dup.roles.push({ ...dup.roles[0] });
+  assert.match(validateProject(dup).join('\n'), /Vai "user" khai hai lần/);
+  const noPass = baseCfg(); delete (noPass.login as Partial<NonNullable<ProjectConfig['login']>>).password;
+  assert.match(validateProject(noPass).join('\n'), /Mục login thiếu "password"/);
+  const noReq = baseCfg(); noReq.roles[0].required = false;
+  assert.match(validateProject(noReq).join('\n'), /ít nhất một vai bắt buộc/);
+  const badDefault = { ...baseCfg(), defaultRole: 'admin' };
+  assert.match(validateProject(badDefault).join('\n'), /defaultRole "admin" không có trong roles/);
+  const badRe = { ...baseCfg(), irreversibleButtons: ['(Issue'] };
+  assert.match(validateProject(badRe).join('\n'), /irreversibleButtons: mẫu "\(Issue" viết sai/);
+  assert.deepEqual(requiredEnvVars(baseCfg()), ['BASE_URL', 'APP_USER', 'APP_PASS']);
+});
+
+test('TC-CORE-S06 bước không đảo ngược theo danh sách project: FMS chặn Issue/Post/Cancel chứng từ, nút Cancel đóng hộp thoại vẫn chạy; project không khai thì không chặn gì', () => {
+  const fms = loadProject(PROJ);
+  const st = (name: string) => ({ action: 'Bấm', component: 'nút', name, data: '', raw: `Bấm nút "${name}"`, line: 1 });
+  for (const n of ['Issue', 'Post', 'Issue & Post', 'Mark Sent', 'Mark as Sent', 'Cancel Shipment', 'Reverse', 'Refund']) assert.ok(isIrreversibleName(n, fms), n);
+  for (const n of ['Cancel', 'Save', 'Search', 'Change Status', 'Post code', 'Issued list']) {
+    // "Post code"/"Issued list" khớp ^Post\b / không khớp ^Issue\b: kiểm cả hai chiều để thấy mẫu không bắt nhầm chữ dài hơn
+    if (n === 'Post code') assert.ok(isIrreversibleName(n, fms));
+    else assert.ok(!isIrreversibleName(n, fms), n);
+  }
+  assert.deepEqual(irreversibleSteps([st('Save'), st('Issue'), st('Issue')], fms), ['Bấm nút "Issue"']);
+  const demo = baseCfg();
+  assert.deepEqual(irreversibleSteps([st('Issue'), st('Post')], demo), []);
+});
+
+test('TC-CORE-S07 đăng nhập theo project.json (ConfiguredLogin) trên trang mẫu: điền tài khoản, bấm nút, chờ dấu hiệu đã vào, làm bước sau đăng nhập', async () => {
+  const exe = process.env.WB_TEST_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
+  const http = await import('node:http');
+  const { chromium } = await import('@playwright/test');
+  const { ConfiguredLogin } = await import('../pages/login');
+  const pages: Record<string, string> = {
+    '/login': '<label>Email <input id="u"></label><label>Password <input id="p" type="password"></label><button onclick="location.href=\'/home?u=\'+encodeURIComponent(u.value)">Sign in</button>',
+    '/home': '<h1>Welcome</h1><button onclick="this.textContent=\'EN\'">VI</button>',
+  };
+  const srv = http.createServer((q, s) => { s.setHeader('content-type', 'text/html'); s.end(pages[(q.url ?? '/').split('?')[0]] ?? 'not found'); });
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  const port = (srv.address() as { port: number }).port;
+  await inTmp(async (dir) => {
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ ...baseCfg(), login: {
+      path: '/login', username: { label: 'Email' }, password: { label: 'Password' }, submit: { role: 'button', name: 'Sign in' },
+      successUrl: '/home', successVisible: { role: 'heading', name: 'Welcome' },
+      after: [{ click: { role: 'button', name: 'VI' } }],
+    } }));
+    const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+    try {
+      const page = await browser.newPage({ baseURL: `http://127.0.0.1:${port}` });
+      const login = new ConfiguredLogin(page);
+      await login.goto();
+      await login.login('lan@test.local', 'không-in-ra');
+      await login.expectLoggedIn();
+      assert.match(page.url(), /\/home\?u=lan%40test\.local$/);
+      assert.equal(await page.getByRole('button').textContent(), 'EN', 'bước sau đăng nhập đã chạy');
+    } finally { await browser.close(); srv.close(); }
+  });
+});

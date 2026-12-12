@@ -36,13 +36,23 @@ cai-dat.bat  mo-workbench.bat   # một bộ cài dùng chung
 
 ## 2. project.json (phần riêng duy nhất mà lõi đọc)
 
-- `name`, `title`, `uiLang`.
-- `environments`: tên môi trường kèm `baseUrl`, mặc định là `test`. File `.env.<môi trường>` vẫn chứa mật khẩu, không đưa vào Git.
-- `roles`: danh sách vai. Mỗi vai có `id`, `label`, `userVar`, `passVar`, `required`, `default`.
-- `login`: `path`, cách tìm ô tên đăng nhập, ô mật khẩu và nút đăng nhập (theo nhãn hoặc selector), dấu hiệu đã vào được, bước sau đăng nhập (ví dụ đổi giao diện sang English).
-- `menu`: cách mở menu bên trái theo catalog.
-- `tcPrefix`, `modulesFile`, `catalogFiles`, `tcFile` mặc định.
-- `irreversibleKeywords`: các bước không đảo ngược, ví dụ Issue, Post, Cancel.
+Bản chốt sau S.2. Kiểu dữ liệu đầy đủ ở `core/project.ts` (`ProjectConfig`), bản FMS ở `projects/fms/project.json`. Thiếu file thì lõi dùng cấu hình chung tối thiểu (1 vai `user`, biến `APP_USER`/`APP_PASS`).
+
+| Mục | Ý nghĩa | FMS |
+|---|---|---|
+| `name`, `title` | Tên thư mục, tên hiện trên Workbench và tiêu đề báo cáo | `fms`, "FMS (Oxen One)" |
+| `uiLang`, `locale` | Ngôn ngữ giao diện ứng dụng, locale trình duyệt | en, en-US |
+| `environments` | Môi trường hợp lệ và `baseUrl` mặc định. `BASE_URL` trong `config/.env.<môi trường>` vẫn được ưu tiên | test (có địa chỉ), uat, dev |
+| `roles` | Vai: `id`, `label`, `userVar`, `passVar`, `nameVar`, `required`, `excelRole`, `showInHealth` | ops (bắt buộc), test1, sales, pricing, manager, inactive |
+| `defaultRole`, `roleOptions` | Vai mặc định; giá trị gợi ý cho cột Role trong Excel | ops |
+| `login` | Trang, ô tên, ô mật khẩu, nút, dấu hiệu đã vào, bước trước và sau đăng nhập. Mỗi phần tử tả bằng `label`/`placeholder`/`role`+`name`/`text`/`css` | chọn ngôn ngữ, Username, Password, Login |
+| `languageGuard` | Giữ ngôn ngữ giao diện trước mỗi màn | nút ngôn ngữ phải hiện ENG |
+| `irreversibleButtons` | Mẫu tên nút không đảo ngược (biểu thức chính quy). Testcase bấm nút khớp mẫu bị bỏ qua nếu máy không đặt `ALLOW_IRREVERSIBLE=1` | Issue, Post, Issue & Post, Mark (as) Sent, Reverse, Refund, Void, Cancel + tên chứng từ, Delete. Nút `Cancel` đóng hộp thoại không bị chặn |
+| `examples`, `placeholders` | Ví dụ dưới từng loại câu và gợi ý ô nhập trên Workbench | ví dụ màn Partner |
+| `bugLog`, `bugModules`, `dashboard` | Log bug và nguồn số liệu cho trang tổng hợp | log bug release 08/12, 166/282 TC |
+| `legacyModuleTags`, `stateChangeIdPattern`, `defaultTcFile` | Tag module cho file Excel cũ, mẫu ID testcase đổi dữ liệu dùng chung, file testcase mặc định | `-CS-\d+$`, Partner.xlsx |
+
+`validateProject()` kiểm file này và báo lỗi bằng câu thường, ví dụ: "Vai "user" khai hai lần", "Mục login thiếu "password"", "Không môi trường nào có baseUrl…", "baseUrl … phải bắt đầu bằng http:// hoặc https://". Khi chạy mà môi trường không có địa chỉ: "Môi trường "uat" chưa có địa chỉ web: thêm "baseUrl" … hoặc đặt BASE_URL trong config/.env.uat".
 
 ## 3. Các bước và nghiệm thu
 
@@ -100,7 +110,28 @@ Tổng cộng 5–6,5 ngày. Mỗi bước là một PR, kèm unit test và ghi 
 - **build-dashboard còn ở lõi** vì nó dựng trang tổng hợp từ `results/` của bất kỳ project nào. Phần riêng FMS trong file này (đường dẫn log bug, tiêu đề, file đánh giá Billing) chuyển vào project.json ở S.2.5.
 - **Còn tạm**: test lõi (`core/workbench/workbench.test.ts`) vẫn dùng dữ liệu FMS. S.2 và S.4 sẽ chuyển sang project mẫu.
 
-## 6. Bảng phân loại file (S.0.1, S.0.2)
+## 6. Kết quả S.2 (12/12)
+
+| Mã | Đã làm | Bằng chứng |
+|---|---|---|
+| S.2.1 | `core/project.ts`: kiểu `ProjectConfig`, `loadProject()` đọc lại khi file đổi (theo thời điểm sửa), hàm vai/biến môi trường, `validateProject()` | TC-CORE-S04, S05 |
+| S.2.2 | Vai và tài khoản lấy từ project.json: `env.ts` (môi trường hợp lệ, `baseUrl`, `users`, `authFile`), Kiểm tra máy (`health.ts`), `modules.ts`, `tc-module.ts`, `/api/status`, công cụ thu nhãn. Không còn `'ops'`, `OPS_USER` trong lõi. Thêm `MANAGER_*` vào `.env.example` cho khớp project.json | TC-WB-E01, H01 chạy trong thư mục tạm có project.json |
+| S.2.3 | Ngôn ngữ giao diện: `ensureUiLanguage()` chạy theo `languageGuard` (giữ tên `ensureEnglish` để không đổi bộ chạy) | Typecheck, 63 TC liệt kê như cũ |
+| S.2.4 | Đăng nhập theo cấu hình: `core/pages/login.ts` (`ConfiguredLogin`), `core/locator-cfg.ts`, bước đăng nhập chung `core/playwright/setup/auth.setup.ts` dùng khi project không có bước riêng. `LoginPage`/`HeaderBar` của Oxen chuyển vào `projects/fms/pages/` | TC-CORE-S07: đăng nhập thật trên trang mẫu, có bước sau đăng nhập |
+| S.2.5 | Chuỗi FMS ra khỏi lõi: ví dụ câu, gợi ý ô nhập (`workbenchHtml()` + `placeholders`), tiêu đề Workbench và tên file zip, tag module cũ, mẫu ID state-change, module cho bản nháp bug, nguồn dashboard. Xoá `config/dashboard.json` (đã vào project.json). Spec keyword chuyển vào lõi (`defineKeywordTests`), FMS chỉ còn 1 dòng gọi kèm fixture | Grep từ khoá FMS trong mã lõi = 0 (xem dưới) |
+| S.2.6 | Bước không đảo ngược theo project: `core/guard.ts`; spec bỏ qua testcase có bước khớp `irreversibleButtons` khi chưa đặt `ALLOW_IRREVERSIBLE=1` và gắn tag `@khong-dao-nguoc`; keyword Bấm chặn lần hai. Bước Issue AR của FMS dùng chung hàm `irreversibleAllowed()` | TC-CORE-S06: FMS chặn Issue/Post/Cancel chứng từ, không chặn Cancel hộp thoại; project không khai thì không chặn |
+| S.2.7 | Bộ ghi kết quả lấy file spec chứa test (không phải nơi gọi `test()`), nên testcase keyword vẫn ghi `tests/tc.spec.ts` | Chạy thật 1 TC: `file = tests/tc.spec.ts`, `module = Partner` |
+
+**Kiểm tra lại toàn bộ (12/12 23:2x)**:
+- `npm run typecheck` (lõi + FMS) đạt. Unit 45 + 10 = 55/55 (thêm S04–S07).
+- `playwright --list`: 170 test / 32 file, trùng từng dòng với PR 41 (chỉ khác dòng chào có tên project). 63 TC tự động: Partner 53, Tariff 6, Rate-Cost 1, Workspace 1, Pending-Approval 1, Sales-Config 1.
+- lint-scenarios, lint-rules, lint-qa (5 suite, 2 plan, 30 file), lint-modules (164 TC), lint-permissions, dashboard (166/282 TC Auto, 103 bug) đạt như cũ.
+- Workbench chạy trong `projects/fms`: tiêu đề "QA Workbench – FMS (Oxen One)", gợi ý `/sales/quotation`. Chạy với `QA_PROJECT_DIR` trỏ thư mục trống: tiêu đề "QA Workbench – Project", gợi ý chung `/sales/orders`.
+- Grep `Oxen|Partner|Quotation|Inquiry|Tariff|Booking|Shipment|Billing|Consol|FCL|LCL|sale01|operator01|OPS_USER` (nguyên từ) trong `core/` trừ test và dữ liệu test = 0. Còn trong `workbench.test.ts` và `fixtures/onboarding` (đáp án bài tập nhập môn dùng màn Partner): chuyển sang project demo ở S.4/S.6. Mẫu báo lỗi `fixtures/report` đã đổi sang "Customer".
+
+**Còn lại cho bước sau**: page object 2 tầng (S.3), lệnh `check-core` tự grep và chặn import ngược trong CI (S.4), test lõi dùng project demo thay FMS (S.4/S.6).
+
+## 7. Bảng phân loại file (S.0.1, S.0.2)
 
 Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.
 

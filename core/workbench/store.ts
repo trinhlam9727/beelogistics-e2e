@@ -10,17 +10,17 @@ import { projectRoot } from '../paths';
 
 /** Cách chọn test cho một suite. Các điều kiện cộng dồn (AND); trong mỗi danh sách là OR. */
 export interface SuiteFilter {
-  /** Đường dẫn spec, ví dụ tests/smoke/e2e-fcl.spec.ts hoặc tests/tc.spec.ts */
+  /** Đường dẫn spec, ví dụ tests/smoke/e2e.spec.ts hoặc tests/tc.spec.ts */
   files?: string[];
   /** Tag Playwright, ví dụ @smoke, @menu */
   tags?: string[];
-  /** Mã TC ở đầu tiêu đề test, ví dụ TC-PRS-CS-008, E2E-FCL-01 */
+  /** Mã TC ở đầu tiêu đề test, ví dụ TC-MOD-001, E2E-01 */
   tcIds?: string[];
   /** Biểu thức grep tự do (regex) */
   grep?: string;
   /** Project Playwright, mặc định chromium */
   project?: string;
-  /** File Excel testcase cho tests/tc.spec.ts (biến TC_FILE), ví dụ specs/workbench/TC-Quotation.xlsx */
+  /** File Excel testcase cho tests/tc.spec.ts (biến TC_FILE), ví dụ specs/modules/Sales/Order.xlsx */
   tcFile?: string;
 }
 
@@ -29,7 +29,7 @@ export interface SuiteFilter {
  * Không cần ô kỹ thuật nào: Workbench tự tìm file Excel của đơn vị và tách lượt chạy theo file.
  */
 export interface SuiteScope {
-  /** Mã module (SALES) = mọi submodule của module; hoặc mã đơn vị (SALES.QUO, PARTNER) */
+  /** Mã module (MOD) = mọi submodule của module; hoặc mã đơn vị (MOD.SUB, hoặc MOD khi không có submodule) */
   unit: string;
   priority?: string[];
   case?: string[];
@@ -131,7 +131,7 @@ export function defaultSuites(): Suite[] {
 /** Suite đã lưu và suite mặc định theo module (dùng khi chạy, xem trước, chọn vào plan) */
 export const allSuites = (): Suite[] => [...defaultSuites(), ...loadSuites()];
 
-/** Mã suite tự sinh cho suite theo module: SUITE-SALES-QUO-01, SUITE-PARTNER-02 … */
+/** Mã suite tự sinh cho suite theo module: SUITE-MOD-SUB-01, SUITE-MOD-02 … */
 export function nextSuiteId(unit: string, existing: Suite[] = loadSuites()): string {
   const base = 'SUITE-' + unitIdPart(unit.toUpperCase());
   let n = 1;

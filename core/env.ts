@@ -1,12 +1,14 @@
 import dotenv from 'dotenv';
 import fs from 'fs';
 import { inProject } from './paths';
-const ALLOWED = ['dev', 'test', 'uat'] as const;
+import { defaultRole, loadProject } from './project';
+/** Môi trường hợp lệ: theo project.json (environments), không khai thì dev/test/uat */
+const ALLOWED: readonly string[] = Object.keys(loadProject().environments ?? {}).length ? Object.keys(loadProject().environments!) : ['dev', 'test', 'uat'];
 const LANGS = ['en', 'vi'] as const;
 const num = (name: string, def: number) => Number(process.env[name]) || def;
 const optional = (name: string) => process.env[name] || undefined;
 
-export type EnvName = typeof ALLOWED[number];
+export type EnvName = string;
 export type UiLang = typeof LANGS[number];
 
 // 1. Lấy tên môi trường, mặc định 'test'
@@ -27,6 +29,11 @@ function required(name: string): string {
   return v;
 }
 
+/** Môi trường chưa có địa chỉ: nói rõ hai chỗ có thể khai */
+function missingBaseUrl(): never {
+  throw new Error(`Môi trường "${ENV_NAME}" chưa có địa chỉ web: thêm "baseUrl" cho "${ENV_NAME}" trong project.json (mục environments) hoặc đặt BASE_URL trong ${file}`);
+}
+
 // 4. Ngôn ngữ giao diện cố định (Constitution #13), mặc định English
 const UI_LANG = (process.env.UI_LANG ?? 'en').toLowerCase() as UiLang;
 if (!LANGS.includes(UI_LANG)) {
@@ -36,21 +43,15 @@ if (!LANGS.includes(UI_LANG)) {
 // 5. Xuất ra một object duy nhất để các file khác dùng
 export const env = {
   name: ENV_NAME,
-  baseUrl: required('BASE_URL'),
+  baseUrl: process.env.BASE_URL || loadProject().environments?.[ENV_NAME]?.baseUrl || missingBaseUrl(),
   apiUrl: optional('API_URL'),
   uiLang: UI_LANG,
-  users: {
-    // Tài khoản dùng cho bộ test hiện tại (chỉ Operation)
-    ops:      { user: required('OPS_USER'), password: required('OPS_PASS'), name: optional('OPS_NAME') },
-    // Quản lý (người duyệt của operator01 và sale01). Tuỳ chọn: chỉ cần khi chạy project `setup-manager`
-    manager:  { user: optional('MANAGER_USER'), password: optional('MANAGER_PASS'), name: optional('MANAGER_NAME') },
-    // Tài khoản cũ, chỉ dùng cho TC-LOGIN-xxx
-    sales:    { user: optional('SALES_USER'), password: optional('SALES_PASS'), name: optional('SALES_NAME') },
-    pricing:  { user: optional('PRICING_USER'), password: optional('PRICING_PASS') },
-    // test1: có quyền Costing Quotation (quotation/cost/upsert), dùng trong smoke E2E FCL
-    test1:    { user: optional('TEST1_USER'), password: optional('TEST1_PASS') },
-    inactive: { user: optional('INACTIVE_USER'), password: optional('INACTIVE_PASS') },
-  },
+  /** Tài khoản theo vai khai ở project.json; vai bắt buộc mà thiếu biến thì báo lỗi, vai tuỳ chọn thiếu thì để trống */
+  users: Object.fromEntries(loadProject().roles.map((r) => [r.id, {
+    user: r.required ? required(r.userVar) : optional(r.userVar) ?? '',
+    password: r.required ? required(r.passVar) : optional(r.passVar) ?? '',
+    name: r.nameVar ? optional(r.nameVar) : undefined,
+  }])) as Record<string, { user: string; password: string; name?: string }>,
   timeout: {
     short:  num('TIMEOUT_SHORT', 5_000),
     medium: num('TIMEOUT_MEDIUM', 15_000),
@@ -59,4 +60,4 @@ export const env = {
 };
 
 /** Đường dẫn file lưu phiên đăng nhập của một vai trò. Không đưa vào Git. */
-export const authFile = (role: 'ops' | 'manager' | 'sales' | 'pricing' | 'test1' = 'ops') => `.auth/${ENV_NAME}-${role}.json`;
+export const authFile = (role: string = defaultRole()) => `.auth/${ENV_NAME}-${role}.json`;

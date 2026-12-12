@@ -7,7 +7,7 @@ import {
 } from './store';
 import { countSuite, planCount, scopeCaseList, scopeOptions, selectScope } from './suite-module';
 import { effectiveStatus, planRuns, planSummary } from './results';
-import { WORKBENCH_HTML } from './ui';
+import { workbenchHtml } from './ui';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, CASE_OPTIONS, checkSentences, harvestStatus, linesToSentences, nextTcId, PRIORITY_OPTIONS, ROLE_OPTIONS, saveModuleCase, SCREEN_KINDS, SEVERITY_OPTIONS, startHarvest, STATUS_OPTIONS, TEMPLATES, unitCatalog, unitsOverview } from './tc-module';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
@@ -149,7 +149,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const p = url.pathname;
   if (p === '/workbench' || p === '/workbench/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(WORKBENCH_HTML);
+    res.end(workbenchHtml());
     return true;
   }
   if (p === '/workbench/tc.js' || p === '/workbench/run.js') {
@@ -256,7 +256,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
     }
   }
-  if (kind === 'tc' && method === 'GET' && id === 'templates') return send(res, 200, { templates: TEMPLATES, options: { roles: ROLE_OPTIONS, cases: CASE_OPTIONS, severities: SEVERITY_OPTIONS, priorities: PRIORITY_OPTIONS, statuses: STATUS_OPTIONS }, screenKinds: SCREEN_KINDS }), true;
+  if (kind === 'tc' && method === 'GET' && id === 'templates') return send(res, 200, { templates: TEMPLATES, options: { roles: ROLE_OPTIONS(), cases: CASE_OPTIONS, severities: SEVERITY_OPTIONS, priorities: PRIORITY_OPTIONS, statuses: STATUS_OPTIONS }, screenKinds: SCREEN_KINDS }), true;
   if (kind === 'tc') {
     try {
       if (method === 'GET' && id === 'catalog') return send(res, 200, catalogForForm()), true;

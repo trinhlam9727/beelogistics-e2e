@@ -29,7 +29,7 @@ export interface ScopeCase {
   unitLabel: string;
 }
 
-/** Đơn vị (file Excel) thuộc phạm vi: mã module = mọi submodule; SALES.QUO hoặc PARTNER = một file */
+/** Đơn vị (file Excel) thuộc phạm vi: mã module = mọi submodule; MOD.SUB hoặc MOD (module không có submodule) = một file */
 export function unitsOfScope(unit: string): ModuleUnit[] {
   const u = unit.toUpperCase();
   return moduleUnits().filter((x) => x.key === u || (!u.includes('.') && x.moduleId === u));

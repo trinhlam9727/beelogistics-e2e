@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projectRoot } from '../paths';
+import { defaultRole, roleIds } from '../project';
 
 /**
  * U.1 – Module › Submodule (config/modules.json). Mỗi "đơn vị" là một submodule, hoặc một module không có submodule;
@@ -9,7 +10,8 @@ import { projectRoot } from '../paths';
 
 export const modulesFile = () => path.join(projectRoot(), 'config', 'modules.json');
 const labelsFile = () => path.join(projectRoot(), 'config', 'labels.json');
-export const ROLES = ['ops', 'sales', 'pricing', 'test1', 'manager'] as const;
+/** Vai hợp lệ: theo project.json (S.2.3) */
+export const ROLES = () => roleIds();
 const ID_RE = /^[A-Z][A-Z0-9]{1,11}$/;
 
 export interface SubmoduleCfg { id: string; name: string; file: string; menu?: string[]; screens: string[]; planned?: string[] }
@@ -18,19 +20,19 @@ export interface ModulesCfg { version: number; note?: string; shared?: { id: str
 
 /** Một file Excel testcase: module không có submodule, hoặc một submodule */
 export interface ModuleUnit {
-  key: string;          // PARTNER hoặc SALES.QUO
+  key: string;          // MOD hoặc MOD.SUB
   moduleId: string;
   moduleName: string;
   subId?: string;
   subName?: string;
-  label: string;        // "Partner" hoặc "Sales › Quotation"
+  label: string;        // "Khách hàng" hoặc "Bán hàng › Báo giá"
   role: string;
   file: string;
   menu: string[];
   screens: string[];
   /** U.8: màn cần cho submodule nhưng catalog chưa có (chưa thu thập nhãn) */
   planned: string[];
-  /** Tiền tố mã testcase tự sinh: TC-PARTNER hoặc TC-SALES-QUO */
+  /** Tiền tố mã testcase tự sinh: TC-MOD hoặc TC-MOD-SUB */
   tcPrefix: string;
 }
 
@@ -48,7 +50,7 @@ export function catalogScreens(): Record<string, { menu?: string; url?: string; 
 export function moduleUnits(cfg = loadModulesCfg()): ModuleUnit[] {
   const out: ModuleUnit[] = [];
   for (const m of cfg.modules ?? []) {
-    const role = m.role ?? 'ops';
+    const role = m.role ?? defaultRole();
     if (m.submodules?.length) {
       for (const s of m.submodules) {
         out.push({ key: `${m.id}.${s.id}`, moduleId: m.id, moduleName: m.name, subId: s.id, subName: s.name, label: `${m.name} › ${s.name}`, role, file: s.file, menu: s.menu ?? [], screens: s.screens ?? [], planned: s.planned ?? [], tcPrefix: `TC-${m.id}-${s.id}` });
@@ -93,7 +95,7 @@ export function lintModules(cfg?: ModulesCfg): ModuleFinding[] {
     if (seenModule.has(m.id)) add('error', w, 'Trùng mã module');
     seenModule.add(m.id);
     if (!m.name?.trim()) add('error', w, 'Thiếu tên module');
-    if (m.role && !(ROLES as readonly string[]).includes(m.role)) add('error', w, `Vai "${m.role}" không có; dùng một trong ${ROLES.join(', ')}`);
+    if (m.role && !ROLES().includes(m.role)) add('error', w, `Vai "${m.role}" không có trong project.json; dùng một trong ${ROLES().join(', ')}`);
     if (m.submodules?.length) {
       if (m.file) add('error', w, 'Module có submodule thì file Excel khai ở từng submodule, không khai ở module');
       const seenSub = new Set<string>();

@@ -1,0 +1,245 @@
+{
+  "name": "fms",
+  "title": "FMS (Oxen One)",
+  "uiLang": "en",
+  "locale": "en-US",
+  "environments": {
+    "test": {
+      "label": "TEST",
+      "baseUrl": "https://oxenone-admin.alfinac.com/"
+    },
+    "uat": {
+      "label": "UAT"
+    },
+    "dev": {
+      "label": "DEV"
+    }
+  },
+  "roles": [
+    {
+      "id": "ops",
+      "label": "Operation",
+      "userVar": "OPS_USER",
+      "passVar": "OPS_PASS",
+      "nameVar": "OPS_NAME",
+      "required": true
+    },
+    {
+      "id": "test1",
+      "label": "test1 (Costing)",
+      "userVar": "TEST1_USER",
+      "passVar": "TEST1_PASS",
+      "excelRole": "Finance/Billing"
+    },
+    {
+      "id": "sales",
+      "label": "Sales",
+      "userVar": "SALES_USER",
+      "passVar": "SALES_PASS",
+      "nameVar": "SALES_NAME"
+    },
+    {
+      "id": "pricing",
+      "label": "Pricing",
+      "userVar": "PRICING_USER",
+      "passVar": "PRICING_PASS"
+    },
+    {
+      "id": "manager",
+      "label": "Manager",
+      "userVar": "MANAGER_USER",
+      "passVar": "MANAGER_PASS",
+      "nameVar": "MANAGER_NAME"
+    },
+    {
+      "id": "inactive",
+      "label": "Tài khoản bị khóa (TC-LOGIN)",
+      "userVar": "INACTIVE_USER",
+      "passVar": "INACTIVE_PASS",
+      "showInHealth": false
+    }
+  ],
+  "defaultRole": "ops",
+  "roleOptions": [
+    "Operation",
+    "Sales",
+    "Pricing",
+    "Finance/Billing",
+    "Manager",
+    "Admin",
+    "Người dùng không có quyền"
+  ],
+  "login": {
+    "path": "/login",
+    "before": [
+      {
+        "click": {
+          "role": "combobox"
+        }
+      },
+      {
+        "click": {
+          "text": "^(ANH|ENG)$",
+          "regex": true,
+          "within": {
+            "role": "listbox"
+          }
+        }
+      },
+      {
+        "expectVisible": {
+          "role": "button",
+          "name": "Login"
+        },
+        "message": "Không chuyển được sang giao diện English ở trang đăng nhập"
+      }
+    ],
+    "username": {
+      "placeholder": "username",
+      "regex": true
+    },
+    "password": {
+      "placeholder": "password",
+      "regex": true
+    },
+    "submit": {
+      "role": "button",
+      "name": "Login"
+    },
+    "successUrl": "/dashboard",
+    "successVisible": {
+      "role": "heading",
+      "name": "Dashboard"
+    },
+    "after": [
+      {
+        "expectVisible": {
+          "text": "ENG",
+          "exact": true
+        },
+        "message": "Đã đăng nhập nhưng giao diện không phải English"
+      }
+    ]
+  },
+  "languageGuard": {
+    "trigger": {
+      "css": "button[role=\"combobox\"][data-slot=\"select-trigger\"]",
+      "text": "^(ENG|VIỆT)$",
+      "regex": true
+    },
+    "current": "ENG",
+    "option": {
+      "text": "^(ANH|ENG)$",
+      "regex": true,
+      "within": {
+        "role": "listbox"
+      }
+    },
+    "message": "Không đổi được giao diện về English"
+  },
+  "examples": {
+    "mo-man": "Mở màn hình \"Partner Search\"",
+    "mo-url": "Mở đường dẫn \"/partner-management/partner-detail/P_2610_0001\" (khi cần mở thẳng một bản ghi)",
+    "nhap": "Nhập vào ô \"Partner Name\" giá trị \"Công ty ABC\"",
+    "xoa-o": "Xóa trống ô \"Partner Name\" (để kiểm lỗi bắt buộc)",
+    "tick": "Tick \"Select row\" ở dòng có Partner Code là P_2610_0001",
+    "kt-form": "Kiểm tra các ô báo lỗi bắt buộc: Partner Name; Company Type (sau khi bấm Save trên form trống)",
+    "kt-cot": "Kiểm tra bảng có các cột: Partner Code; Partner Name; Status",
+    "kt-nut": "Kiểm tra có các nút: Search; Create a new Partner",
+    "kt-bo-loc": "Kiểm tra có các bộ lọc: Partner Code; Partner Name; Tax Code; Status",
+    "kt-tab": "Kiểm tra có các tab: General; Contact (màn chi tiết Partner)",
+    "kt-truong-ds": "Kiểm tra có các trường: Partner Code; Partner Name; Tax Code",
+    "goi": "Làm sẵn việc \"tạo Partner\" với Partner Name = AUTO_PARTNER"
+  },
+  "placeholders": {
+    "functionName": "Tên chức năng, ví dụ Quotation Search",
+    "screenName": "Quotation Search",
+    "module": "Module (vd Quotation)",
+    "role": "Ops / Sales / Pricing / Accountant",
+    "suiteName": "Ví dụ: Partner – kiểm tra nhanh P1",
+    "syncMessage": "Thêm 5 testcase Quotation tìm kiếm",
+    "screenUrl": "/sales/quotation"
+  },
+  "bugModules": {
+    "PRS": "Partner",
+    "CS": "Partner"
+  },
+  "bugLog": "../../docs/qa-release-0812/log-bug-FMS-release-0812.xlsx",
+  "defaultTcFile": "specs/modules/Partner.xlsx",
+  "dashboard": {
+    "keywordFiles": [
+      {
+        "suite": "Tariff Keyword (GĐ3)",
+        "file": "specs/modules/Rate-Cost/Tariff.xlsx"
+      },
+      {
+        "suite": "Document › Workspace",
+        "file": "specs/modules/Document/Workspace.xlsx"
+      },
+      {
+        "suite": "Document › Pending Approval",
+        "file": "specs/modules/Document/Pending-Approval.xlsx"
+      },
+      {
+        "suite": "Rate & Cost › Rate & Cost",
+        "file": "specs/modules/Rate-Cost/Rate-Cost.xlsx"
+      },
+      {
+        "suite": "System Admin › Sales Config",
+        "file": "specs/modules/System-Admin/Sales-Config.xlsx"
+      },
+      {
+        "suite": "Partner Search/Create (GĐ1)",
+        "file": "specs/modules/Partner.xlsx"
+      }
+    ],
+    "taggedSheets": [
+      {
+        "suite": "Billing: Receipt 07/12 (GĐ3)",
+        "file": "specs/Billing-Receipt-VAT-Assessment.xlsx",
+        "sheet": "TC_RECEIPT_Tagged",
+        "tagColumn": "AutoTag"
+      },
+      {
+        "suite": "Billing: VAT Invoice 07/12 (GĐ3)",
+        "file": "specs/Billing-Receipt-VAT-Assessment.xlsx",
+        "sheet": "TC_VAT_Tagged",
+        "tagColumn": "AutoTag"
+      }
+    ],
+    "autoColumnSheets": [
+      {
+        "suite": "E2E Dynamic Scenarios",
+        "file": "scenarios/e2e.xlsx",
+        "sheet": "Scenarios"
+      },
+      {
+        "suite": "Rules: Status & Cascade",
+        "file": "rules/state-machine.xlsx",
+        "sheet": "StatusTransitions"
+      },
+      {
+        "suite": "Rules: Permissions Matrix (GĐ4)",
+        "file": "rules/permissions.xlsx",
+        "sheet": "PermissionsMatrix"
+      }
+    ]
+  },
+  "legacyModuleTags": {
+    "PRS": "@partner",
+    "CS": "@partner",
+    "CU": "@partner"
+  },
+  "stateChangeIdPattern": "-CS-\\d+$",
+  "irreversibleButtons": [
+    "^Issue\\b",
+    "^Post\\b",
+    "^Issue\\s*&\\s*Post\\b",
+    "^Mark\\s+(as\\s+)?Sent\\b",
+    "^Reverse\\b",
+    "^Refund\\b",
+    "^Void\\b",
+    "^Cancel\\s+\\S",
+    "^Delete\\b"
+  ]
+}

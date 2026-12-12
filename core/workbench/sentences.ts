@@ -1,5 +1,6 @@
 import { find, type Catalog } from '../runner/core/catalog';
 import { parseLine, type Flows } from '../runner/core/steps';
+import { loadProject } from '../project';
 
 /**
  * U.7 – Bước testcase viết bằng câu tiếng Việt.
@@ -46,7 +47,7 @@ export interface SentenceDef {
   fields: SentenceField[];
   /** Câu có ghi dữ liệu trên môi trường test (để báo người mới) */
   note?: string;
-  /** U.13: ví dụ hiện ngay dưới bước trên form (theo màn Partner Search/Partner Create khi được) */
+  /** U.13: ví dụ chung hiện dưới bước trên form; project ghi đè bằng project.json examples (S.2.5) */
   example?: string;
 }
 
@@ -74,29 +75,29 @@ export const FORM_STATES: { name: string; label: string; components: string[]; n
 ];
 
 export const SENTENCES: SentenceDef[] = [
-  { id: 'mo-man', example: 'Mở màn hình "Partner Search"', group: 'Mở', label: 'Mở màn hình [màn]', action: 'Mở', components: ['màn hình'], fields: [{ key: 'name', label: 'màn', kind: 'screen' }] },
-  { id: 'mo-url', example: 'Mở đường dẫn "/partner-management/partner-detail/P_2610_0001" (khi cần mở thẳng một bản ghi)', group: 'Mở', label: 'Mở đường dẫn [đường dẫn]', action: 'Mở', components: ['url'], fields: [{ key: 'data', label: 'đường dẫn', kind: 'text', placeholder: '/partner-management/partner-detail/P_2610_0001' }] },
-  { id: 'nhap', example: 'Nhập vào ô "Partner Name" giá trị "Công ty ABC"', group: 'Nhập liệu', label: 'Nhập vào ô [ô] giá trị [giá trị]', action: 'Nhập', components: INPUTS, fields: [{ key: 'name', label: 'ô', kind: 'label', components: INPUTS }, { key: 'data', label: 'giá trị', kind: 'text' }] },
-  { id: 'xoa-o', example: 'Xóa trống ô "Partner Name" (để kiểm lỗi bắt buộc)', group: 'Nhập liệu', label: 'Xóa trống ô [ô]', action: 'Nhập', components: INPUTS, fixedData: '(để trống)', fields: [{ key: 'name', label: 'ô', kind: 'label', components: INPUTS }] },
+  { id: 'mo-man', example: 'Mở màn hình "Customer List"', group: 'Mở', label: 'Mở màn hình [màn]', action: 'Mở', components: ['màn hình'], fields: [{ key: 'name', label: 'màn', kind: 'screen' }] },
+  { id: 'mo-url', example: 'Mở đường dẫn "/customers/C_0001" (khi cần mở thẳng một bản ghi)', group: 'Mở', label: 'Mở đường dẫn [đường dẫn]', action: 'Mở', components: ['url'], fields: [{ key: 'data', label: 'đường dẫn', kind: 'text', placeholder: '/customers/C_0001' }] },
+  { id: 'nhap', example: 'Nhập vào ô "Customer Name" giá trị "Công ty ABC"', group: 'Nhập liệu', label: 'Nhập vào ô [ô] giá trị [giá trị]', action: 'Nhập', components: INPUTS, fields: [{ key: 'name', label: 'ô', kind: 'label', components: INPUTS }, { key: 'data', label: 'giá trị', kind: 'text' }] },
+  { id: 'xoa-o', example: 'Xóa trống ô "Customer Name" (để kiểm lỗi bắt buộc)', group: 'Nhập liệu', label: 'Xóa trống ô [ô]', action: 'Nhập', components: INPUTS, fixedData: '(để trống)', fields: [{ key: 'name', label: 'ô', kind: 'label', components: INPUTS }] },
   { id: 'chon', example: 'Chọn ở "Status" giá trị "Inactive"', group: 'Nhập liệu', label: 'Chọn ở [danh sách] giá trị [giá trị]', action: 'Chọn', components: ['dropdown', 'radio'], fields: [{ key: 'name', label: 'danh sách', kind: 'label', components: ['dropdown', 'radio'] }, { key: 'data', label: 'giá trị', kind: 'option' }] },
-  { id: 'tick', example: 'Tick "Select row" ở dòng có Partner Code là P_2610_0001', group: 'Nhập liệu', label: 'Tick [ô chọn] [ở đâu]', action: 'Tick', components: ['checkbox'], fields: [{ key: 'name', label: 'ô chọn', kind: 'label', components: ['checkbox'] }, { key: 'data', label: 'ở đâu', kind: 'text', optional: true }] },
+  { id: 'tick', example: 'Tick "Select row" ở dòng có Customer Code là C_0001', group: 'Nhập liệu', label: 'Tick [ô chọn] [ở đâu]', action: 'Tick', components: ['checkbox'], fields: [{ key: 'name', label: 'ô chọn', kind: 'label', components: ['checkbox'] }, { key: 'data', label: 'ở đâu', kind: 'text', optional: true }] },
   { id: 'bo-tick', example: 'Bỏ tick "Tax Code" trong "Show/Hide column"', group: 'Nhập liệu', label: 'Bỏ tick [ô chọn] [ở đâu]', action: 'Bỏ tick', components: ['checkbox'], fields: [{ key: 'name', label: 'ô chọn', kind: 'label', components: ['checkbox'] }, { key: 'data', label: 'ở đâu', kind: 'text', optional: true }] },
   { id: 'bam', example: 'Bấm nút "Search"', group: 'Bấm', label: 'Bấm [nút / tab / liên kết / mục menu] [tên] [ở đâu]', action: 'Bấm', components: ['nút', 'tab', 'tab con', 'link', 'menu item'], fields: [{ key: 'component', label: 'loại', kind: 'text' }, { key: 'name', label: 'tên', kind: 'label' }, { key: 'data', label: 'ở đâu', kind: 'text', optional: true }] },
   { id: 'kt-chu', example: 'Kiểm tra thấy chữ "No data" ở bảng kết quả', group: 'Kiểm tra', label: 'Kiểm tra thấy chữ [nội dung] [ở vị trí]', action: 'Kiểm tra', components: ['hiển thị'], fields: [{ key: 'data', label: 'nội dung', kind: 'text' }, { key: 'name', label: 'ở vị trí', kind: 'text', optional: true }] },
   { id: 'kt-trang', example: 'Kiểm tra đang ở trang 2 (sau khi bấm trang tiếp theo)', group: 'Kiểm tra', label: 'Kiểm tra đang ở trang [số]', action: 'Kiểm tra', components: ['hiển thị'], fixedName: 'chỉ báo trang', fields: [{ key: 'data', label: 'số trang', kind: 'number' }] },
-  { id: 'kt-form', example: 'Kiểm tra các ô báo lỗi bắt buộc: Partner Name; Company Type (sau khi bấm Save trên form trống)', group: 'Kiểm tra', label: 'Kiểm tra ô báo lỗi / bị khóa / thứ tự tab [loại] [các mục]', action: 'Kiểm tra', components: ['hiển thị'], fields: [{ key: 'name', label: 'loại kiểm tra', kind: 'text' }, { key: 'data', label: 'các mục', kind: 'labels' }] },
-  { id: 'kt-cot', example: 'Kiểm tra bảng có các cột: Partner Code; Partner Name; Status', group: 'Kiểm tra', label: 'Kiểm tra bảng có các cột [các cột] [ở vùng]', action: 'Kiểm tra', components: ['cột'], fields: [{ key: 'data', label: 'các cột', kind: 'labels', components: ['cột'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
-  { id: 'kt-nut', example: 'Kiểm tra có các nút: Search; Create a new Partner', group: 'Kiểm tra', label: 'Kiểm tra có các nút [các nút] [ở vùng]', action: 'Kiểm tra', components: ['nút'], fields: [{ key: 'data', label: 'các nút', kind: 'labels', components: ['nút'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
+  { id: 'kt-form', example: 'Kiểm tra các ô báo lỗi bắt buộc: Customer Name; Email (sau khi bấm Save trên form trống)', group: 'Kiểm tra', label: 'Kiểm tra ô báo lỗi / bị khóa / thứ tự tab [loại] [các mục]', action: 'Kiểm tra', components: ['hiển thị'], fields: [{ key: 'name', label: 'loại kiểm tra', kind: 'text' }, { key: 'data', label: 'các mục', kind: 'labels' }] },
+  { id: 'kt-cot', example: 'Kiểm tra bảng có các cột: Customer Code; Customer Name; Status', group: 'Kiểm tra', label: 'Kiểm tra bảng có các cột [các cột] [ở vùng]', action: 'Kiểm tra', components: ['cột'], fields: [{ key: 'data', label: 'các cột', kind: 'labels', components: ['cột'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
+  { id: 'kt-nut', example: 'Kiểm tra có các nút: Search; Create', group: 'Kiểm tra', label: 'Kiểm tra có các nút [các nút] [ở vùng]', action: 'Kiểm tra', components: ['nút'], fields: [{ key: 'data', label: 'các nút', kind: 'labels', components: ['nút'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
   { id: 'kt-nut-bam', example: 'Kiểm tra các nút bấm được: Search', group: 'Kiểm tra', label: 'Kiểm tra các nút bấm được [các nút]', action: 'Kiểm tra', components: ['nút khả dụng'], fields: [{ key: 'data', label: 'các nút', kind: 'labels', components: ['nút'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
-  { id: 'kt-bo-loc', example: 'Kiểm tra có các bộ lọc: Partner Code; Partner Name; Tax Code; Status', group: 'Kiểm tra', label: 'Kiểm tra có các bộ lọc [các ô lọc]', action: 'Kiểm tra', components: ['bộ lọc'], fields: [{ key: 'data', label: 'các ô lọc', kind: 'labels', components: ['input text', 'dropdown'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
-  { id: 'kt-tab', example: 'Kiểm tra có các tab: General; Contact (màn chi tiết Partner)', group: 'Kiểm tra', label: 'Kiểm tra có các tab [các tab]', action: 'Kiểm tra', components: ['tab'], fields: [{ key: 'data', label: 'các tab', kind: 'labels', components: ['tab'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
+  { id: 'kt-bo-loc', example: 'Kiểm tra có các bộ lọc: Customer Code; Customer Name; Status', group: 'Kiểm tra', label: 'Kiểm tra có các bộ lọc [các ô lọc]', action: 'Kiểm tra', components: ['bộ lọc'], fields: [{ key: 'data', label: 'các ô lọc', kind: 'labels', components: ['input text', 'dropdown'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
+  { id: 'kt-tab', example: 'Kiểm tra có các tab: General; Contact (màn chi tiết một bản ghi)', group: 'Kiểm tra', label: 'Kiểm tra có các tab [các tab]', action: 'Kiểm tra', components: ['tab'], fields: [{ key: 'data', label: 'các tab', kind: 'labels', components: ['tab'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
   { id: 'kt-tab-con', example: 'Kiểm tra tab "General" có các tab con …', group: 'Kiểm tra', label: 'Kiểm tra tab [tab] có các tab con [các tab con]', action: 'Kiểm tra', components: ['tab con'], fields: [{ key: 'name', label: 'tab', kind: 'label', components: ['tab'], optional: true }, { key: 'data', label: 'các tab con', kind: 'labels', components: ['tab con'] }] },
-  { id: 'kt-truong-ds', example: 'Kiểm tra có các trường: Partner Code; Partner Name; Tax Code', group: 'Kiểm tra', label: 'Kiểm tra có các trường [các trường] [ở vùng]', action: 'Kiểm tra', components: ['trường'], fields: [{ key: 'data', label: 'các trường', kind: 'labels', components: ['trường'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
+  { id: 'kt-truong-ds', example: 'Kiểm tra có các trường: Customer Code; Customer Name; Email', group: 'Kiểm tra', label: 'Kiểm tra có các trường [các trường] [ở vùng]', action: 'Kiểm tra', components: ['trường'], fields: [{ key: 'data', label: 'các trường', kind: 'labels', components: ['trường'] }, { key: 'name', label: 'ở vùng', kind: 'text', optional: true }] },
   { id: 'kt-truong-gt', example: 'Kiểm tra trường "Status" có giá trị "Active"', group: 'Kiểm tra', label: 'Kiểm tra trường [trường] có giá trị [giá trị]', action: 'Kiểm tra', components: ['trường'], fields: [{ key: 'name', label: 'trường', kind: 'label', components: ['trường'] }, { key: 'data', label: 'giá trị (ghi (rỗng) nếu phải trống)', kind: 'text' }] },
   { id: 'kt-tuy-chon', example: 'Kiểm tra danh sách "Status" có các lựa chọn: Active; Inactive; Blacklisted', group: 'Kiểm tra', label: 'Kiểm tra danh sách [danh sách] có các lựa chọn [các lựa chọn]', action: 'Kiểm tra', components: ['tùy chọn'], fields: [{ key: 'name', label: 'danh sách', kind: 'label', components: ['dropdown', 'nút'] }, { key: 'data', label: 'các lựa chọn', kind: 'options' }] },
   { id: 'kt-bang', example: 'Kiểm tra bảng "Result" chỉ có các dòng mà Status là "Inactive"', group: 'Kiểm tra', label: 'Kiểm tra bảng [bảng] [điều kiện]', action: 'Kiểm tra', components: ['bảng'], fields: [{ key: 'name', label: 'bảng', kind: 'text', placeholder: 'Result' }, { key: 'data', label: 'điều kiện', kind: 'text' }] },
   { id: 'dong', example: 'Đóng menu "Change Status" mà không chọn gì', group: 'Khác', label: 'Đóng [menu / hộp thoại] [tên] mà không chọn gì', action: 'Đóng', components: ['menu', 'hộp thoại'], fields: [{ key: 'component', label: 'loại', kind: 'text' }, { key: 'name', label: 'tên', kind: 'text' }, { key: 'data', label: 'ghi chú', kind: 'text', optional: true }] },
-  { id: 'goi', example: 'Làm sẵn việc "tạo Partner" với Partner Name = AUTO_PARTNER', group: 'Khác', label: 'Làm sẵn việc [việc] với [thông tin]', action: 'Gọi', components: ['luồng'], fields: [{ key: 'name', label: 'việc', kind: 'flow' }, { key: 'data', label: 'thông tin', kind: 'text', optional: true }] },
+  { id: 'goi', example: 'Làm sẵn việc "tạo khách hàng" với Customer Name = AUTO_KH', group: 'Khác', label: 'Làm sẵn việc [việc] với [thông tin]', action: 'Gọi', components: ['luồng'], fields: [{ key: 'name', label: 'việc', kind: 'flow' }, { key: 'data', label: 'thông tin', kind: 'text', optional: true }] },
   { id: 'tay', example: 'Bước làm tay: "Kiểm tra email thông báo gửi tới khách" (máy không chạy bước này)', group: 'Khác', label: 'Bước làm tay (mô tả, máy không chạy) [mô tả]', action: '', components: [], fields: [{ key: 'data', label: 'mô tả', kind: 'text' }] },
 ];
 
@@ -323,4 +324,10 @@ export function flowScreen(flows: Flows, name: string): string | null {
     if (m) last = m[1].trim();
   }
   return last;
+}
+
+/** Danh sách loại bước kèm ví dụ của project đang chọn (project.json examples, không có thì ví dụ chung) */
+export function sentencesForProject(): SentenceDef[] {
+  const ex = loadProject().examples ?? {};
+  return SENTENCES.map((d) => (ex[d.id] ? { ...d, example: ex[d.id] } : d));
 }

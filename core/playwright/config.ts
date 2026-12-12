@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import { env, authFile } from '../env';
 import { inProject, inCore, projectRoot } from '../paths';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
+import { loadProject } from '../project';
 
 /**
  * Hàm tạo cấu hình Playwright dùng chung cho mọi project (file 09, S.1.4).
@@ -57,11 +58,17 @@ export interface QaConfigOptions {
 
 export function defineQaConfig(opts: QaConfigOptions = {}) {
   takeRunLock();
-  console.log(`▶ Chạy trên môi trường: ${env.name.toUpperCase()} (${env.baseUrl}), giao diện ${env.uiLang.toUpperCase()}`);
+  console.log(`▶ ${loadProject().title}: môi trường ${env.name.toUpperCase()} (${env.baseUrl}), giao diện ${env.uiLang.toUpperCase()}`);
   const quarantined = quarantinedRegexes();
-  const storageState = authFile();
+  const storageState = inProject(authFile());
+  // Project không có mã riêng (chỉ cấu hình + Excel): dùng spec keyword và bước đăng nhập chung của lõi
+  const ownTests = fs.existsSync(inProject('tests'));
+  const ownSetup = fs.existsSync(inProject('tests', 'setup', 'auth.setup.ts'));
+  const setupProject: Project = ownSetup || opts.setupMatch
+    ? { name: 'setup', testMatch: opts.setupMatch ?? /auth\.setup\.ts/ }
+    : { name: 'setup', testDir: inCore('playwright', 'setup'), testMatch: /auth\.setup\.ts/ };
   const base: PlaywrightTestConfig = {
-    testDir: './tests',
+    testDir: ownTests ? inProject('tests') : inCore('playwright', 'keyword', 'tests'),
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI || process.env.NIGHTLY ? 1 : 0,
@@ -78,14 +85,14 @@ export function defineQaConfig(opts: QaConfigOptions = {}) {
     expect: { timeout: env.timeout.medium },
     use: {
       baseURL: env.baseUrl,
-      locale: 'en-US',
+      locale: loadProject().locale ?? 'en-US',
       testIdAttribute: 'data-testid',
       actionTimeout: 30_000,
       trace: 'retain-on-failure',
       screenshot: 'only-on-failure',
     },
     projects: [
-      { name: 'setup', testMatch: opts.setupMatch ?? /auth\.setup\.ts/ },
+      setupProject,
       ...(opts.extraProjects ?? []),
       {
         name: 'chromium',

@@ -2,7 +2,7 @@
  * Lấy nhãn thật từ giao diện và so với danh mục config/labels.json.
  *   npx tsx tools/harvest-labels.ts                 chạy, ghi config/labels.harvested.json và results/labels-diff.md
  *   npx tsx tools/harvest-labels.ts --merge         thêm các nhãn mới vào config/labels.json (không xóa gì)
- *   npx tsx tools/harvest-labels.ts --screen "Partner Search"   chỉ một màn hình (lặp --screen để chọn nhiều màn)
+ *   npx tsx tools/harvest-labels.ts --screen "<tên màn>"   chỉ một màn hình (lặp --screen để chọn nhiều màn)
  *   npx tsx tools/harvest-labels.ts --role sales     dùng phiên của vai khác (mặc định ops)
  * Ngoài bản .md còn ghi results/labels-diff.json (Workbench dùng để liệt kê testcase bị ảnh hưởng, U.8).
  *
@@ -16,6 +16,7 @@ import * as path from 'node:path';
 import { authFile, env } from '../env';
 import { ensureEnglish } from '../runner/core/language';
 import { inProject } from '../paths';
+import { defaultRole } from '../project';
 
 interface El {
   name: string;
@@ -217,7 +218,7 @@ const key = keyOf;
 async function main() {
   const a = process.argv.slice(2);
   const only = a.flatMap((x, i) => (x === '--screen' && a[i + 1] ? [a[i + 1]] : []));
-  const role = (a.includes('--role') ? a[a.indexOf('--role') + 1] : 'ops') as Parameters<typeof authFile>[0];
+  const role = (a.includes('--role') ? a[a.indexOf('--role') + 1] : defaultRole()) as Parameters<typeof authFile>[0];
   const cfg = JSON.parse(fs.readFileSync(inProject('config/harvest.json'), 'utf8')) as { screens: HarvestScreen[] };
   const screens = cfg.screens.filter((s) => !only.length || only.includes(s.name));
   const unknown = only.filter((n) => !cfg.screens.some((s) => s.name === n));

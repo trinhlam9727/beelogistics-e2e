@@ -8,6 +8,7 @@ import type { Suite } from './store';
 import { suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
 import { projectRoot } from '../paths';
+import { tcFile } from '../runner/excel/load';
 
 /**
  * G-01: suite chạy testcase Excel thì "chỉ đọc" phải tính theo đúng các testcase được chọn và nội dung bước của chúng,
@@ -53,7 +54,7 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
   const plan = new Map<string, string[] | null>(); // file → mã chọn (null = mọi TC tự động trong file)
   if (s.filter.tcFile) plan.set(s.filter.tcFile, s.filter.tcIds?.length ? s.filter.tcIds : null);
   else if (s.filter.tcIds?.length) for (const [f, ids] of (await locateTcIds(s.filter.tcIds)).byFile) plan.set(f, ids);
-  else plan.set('specs/modules/Partner.xlsx', null);
+  else plan.set(tcFile(), null);
 
   const writing: DeepImpact['writing'] = [];
   for (const [file, ids] of plan) {

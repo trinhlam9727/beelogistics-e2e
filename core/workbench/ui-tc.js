@@ -142,7 +142,7 @@ $('u-tpl').onchange = async () => {
   const screen = $('u-tplscreen').value;
   const r = await api('POST', '/api/qa/tc/template', { id, screen });
   if (r.ok === false) return msg('u-msg', 'err', r.error || 'Lỗi');
-  // G-12: chọn chức năng (sheet) khớp màn của mẫu, vd màn Partner Create → sheet CreateUpdate
+  // G-12: chọn chức năng (sheet) khớp màn của mẫu, vd màn tạo mới → sheet CreateUpdate
   const word = (screen.split(' ').pop() || '').toLowerCase();
   const match = curUnit.sheets.find((s) => s.name.toLowerCase().includes(word));
   let note = '';

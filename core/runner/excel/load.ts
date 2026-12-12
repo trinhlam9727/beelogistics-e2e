@@ -3,9 +3,14 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { TestCaseRaw } from '../core/types';
 import { projectRoot, inProject } from '../../paths';
+import { loadProject } from '../../project';
 
-/** File Excel nguồn. Đổi bằng biến môi trường TC_FILE. */
-export const TC_FILE = process.env.TC_FILE ?? 'specs/modules/Partner.xlsx';
+/** File Excel nguồn: biến môi trường TC_FILE, không có thì file mặc định của project (project.json defaultTcFile) */
+export function tcFile(): string {
+  return process.env.TC_FILE ?? loadProject().defaultTcFile ?? 'specs/testcases.xlsx';
+}
+/** Giữ tên cũ cho mã đã dùng hằng TC_FILE */
+export const TC_FILE = tcFile();
 const CACHE = () => inProject('.runner/tc.json');
 
 interface Cache {
@@ -19,7 +24,7 @@ interface Cache {
  * Excel được đọc bất đồng bộ nên kết quả lưu trong .runner/tc.json; cache cũ hơn file Excel thì sinh lại.
  */
 export function loadTestCases(): TestCaseRaw[] {
-  const src = path.resolve(projectRoot(), TC_FILE);
+  const src = path.resolve(projectRoot(), tcFile());
   if (!fs.existsSync(src)) throw new Error(`Không thấy file Excel testcase: ${src} (đặt biến TC_FILE)`);
   const cache = CACHE();
   const mtime = fs.statSync(src).mtimeMs;

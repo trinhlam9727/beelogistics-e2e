@@ -1,5 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
-import { env } from '../../env';
+import { env } from '@utils/env';
 
 export class HeaderBar {
   // ===== 1. Khai báo biến locator =====

@@ -8,6 +8,7 @@ import { prepare } from '../core/prepare';
 import { loadTestCases } from '../excel/load';
 import { buildRegistry } from '../keywords';
 import { projectRoot, inProject } from '../../paths';
+import { loadProject } from '../../project';
 
 /**
  * Soạn bug nháp cho các TC fail do "Nghi bug" (lỗi loại giao diện). QA xác nhận rồi mới gửi.
@@ -15,7 +16,8 @@ import { projectRoot, inProject } from '../../paths';
  * Không soạn cho: lỗi cần sửa TC, thiếu dữ liệu, hạ tầng, và TC Bug-known (dự kiến fail).
  */
 const ANSI = /\u001b\[[0-9;]*m/g;
-const MODULE: Record<string, string> = { PRS: 'Partner', CS: 'Partner' };
+/** Mã nhóm trong ID testcase cũ → tên module (project.json bugModules) */
+const MODULE = (): Record<string, string> => loadProject().bugModules ?? {};
 const SEVERITY: Record<string, string> = { P1: 'High', P2: 'Medium', P3: 'Low' };
 
 interface Failed {
@@ -69,7 +71,7 @@ export default class BugDraftReporter implements Reporter {
         const rel = (p?: string) => (p ? path.relative(projectRoot(), p) : '(không có)');
         const repro = prepared.steps.slice(0, failIdx >= 0 ? failIdx + 1 : prepared.steps.length).map((s, i) => `${i + 1}. ${describeStep(s)}`);
         const md = [
-          `# [${MODULE[id.split('-')[1]] ?? id.split('-')[1]}] ${tc.summary} — ${oneLine.slice(0, 90)}`,
+          `# [${MODULE()[id.split('-')[1]] ?? id.split('-')[1]}] ${tc.summary} — ${oneLine.slice(0, 90)}`,
           '',
           `- **Mã TC:** ${id}`,
           `- **Mức độ gợi ý:** ${SEVERITY[tc.priority] ?? '(chọn)'} (theo ưu tiên ${tc.priority || '-'})`,

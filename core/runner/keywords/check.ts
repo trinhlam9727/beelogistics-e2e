@@ -222,7 +222,7 @@ export const check: KeywordHandler = {
           const byLabel = page.getByLabel(s.name, { exact: true });
           let input = byLabel;
           if ((await byLabel.count()) === 0) {
-            // Nhãn không gắn với ô (màn tạo/sửa/xem Partner): dùng ngoại lệ nếu có, không thì ô trong khung của trường
+            // Nhãn không gắn với ô (một số form tạo/sửa/xem): dùng ngoại lệ nếu có, không thì ô trong khung của trường
             const ov = overrideFor('dropdown', s.name);
             input = ov && (await page.locator(ov.selector).count()) === 1 ? page.locator(ov.selector) : fieldBox(page, s.name).locator('input:not([type=hidden]):not([type=checkbox]), textarea').first();
             if ((await input.count()) === 0) return `Chưa thấy trường ${s.name}`;

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ApInvoicePage, ArInvoicePage, SoaPage } from '@pages/fms/BillingPages';
 import { BILLING_SCREEN_STATUS } from '../../utils/billing-calc';
 import type { ActionHandler } from '../types';
+import { irreversibleAllowed } from '@qa/core/guard';
 
 /**
  * Hành động AR/AP Invoice & SOA (GĐ3.1):
@@ -27,7 +28,7 @@ export const billingIssueArInvoice: ActionHandler = async (page, ctx) => {
     return;
   }
   // K12 / U.5: Issue là bước không đảo ngược, chỉ chạy khi người chạy tự đặt ALLOW_IRREVERSIBLE=1 trên máy
-  if (process.env.ALLOW_IRREVERSIBLE !== '1') {
+  if (!irreversibleAllowed()) {
     ctx.note('AR Invoice Status', 'DRAFT (chưa Issue: máy không đặt ALLOW_IRREVERSIBLE=1)');
     test.skip(true, `Bỏ qua Issue ${invNo}: bước không đảo ngược, cần đặt ALLOW_IRREVERSIBLE=1 và được Lead duyệt`);
     return;

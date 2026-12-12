@@ -5,6 +5,7 @@ import { hasLeadPin } from './mode';
 import dotenv from 'dotenv';
 import { readRunLock, describeLock } from '../runner/run-lock';
 import { projectRoot } from '../paths';
+import { healthRoles } from '../project';
 
 /**
  * U.3 – trang "Kiểm tra máy": báo xanh/vàng/đỏ từng điều kiện để chạy test, kèm cách sửa bằng lời thường.
@@ -15,13 +16,8 @@ export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string; action?: { id: string; label: string } }
 
 const root = () => projectRoot();
-const ROLES: { role: string; user: string; pass: string; label: string; required: boolean }[] = [
-  { role: 'ops', user: 'OPS_USER', pass: 'OPS_PASS', label: 'Operation', required: true },
-  { role: 'test1', user: 'TEST1_USER', pass: 'TEST1_PASS', label: 'test1 (Costing)', required: false },
-  { role: 'sales', user: 'SALES_USER', pass: 'SALES_PASS', label: 'Sales', required: false },
-  { role: 'pricing', user: 'PRICING_USER', pass: 'PRICING_PASS', label: 'Pricing', required: false },
-  { role: 'manager', user: 'MANAGER_USER', pass: 'MANAGER_PASS', label: 'Manager', required: false },
-];
+/** Vai và biến tài khoản lấy từ project.json của project đang chọn (S.2.3) */
+const ROLES = () => healthRoles().map((r) => ({ role: r.id, user: r.userVar, pass: r.passVar, label: r.label, required: Boolean(r.required) }));
 
 function git(args: string[]): Promise<string | null> {
   return new Promise((resolve) => {
@@ -78,7 +74,7 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   }
 
   // 5. Tài khoản và phiên đăng nhập từng vai (không in giá trị)
-  for (const r of ROLES) {
+  for (const r of ROLES()) {
     const has = Boolean((vars[r.user] ?? '').trim() && (vars[r.pass] ?? '').trim());
     const auth = path.join(root(), '.auth', `${envName}-${r.role}.json`);
     const st = fs.existsSync(auth) ? fs.statSync(auth) : null;
@@ -156,9 +152,9 @@ export async function installHook(): Promise<{ ok: boolean; error?: string }> {
 }
 
 /** G-04: các ô của form tài khoản. Chỉ báo có/không, không bao giờ trả mật khẩu hay tên đăng nhập. */
-export const ENV_FIELDS = [
+export const ENV_FIELDS = () => [
   { key: 'BASE_URL', label: 'Địa chỉ môi trường test', secret: false },
-  ...ROLES.flatMap((r) => [
+  ...ROLES().flatMap((r) => [
     { key: r.user, label: `${r.label}: tên đăng nhập`, secret: false },
     { key: r.pass, label: `${r.label}: mật khẩu`, secret: true },
   ]),
@@ -167,7 +163,7 @@ export const ENV_FIELDS = [
 export function envFormState(envName = (process.env.TEST_ENV ?? 'test').toLowerCase()) {
   const file = path.join(root(), 'config', `.env.${envName}`);
   const vars = fs.existsSync(file) ? dotenv.parse(fs.readFileSync(file)) : {};
-  return { env: envName, exists: fs.existsSync(file), fields: ENV_FIELDS.map((f) => ({ ...f, has: Boolean((vars[f.key] ?? '').trim()), value: f.key === 'BASE_URL' ? vars.BASE_URL ?? '' : undefined })) };
+  return { env: envName, exists: fs.existsSync(file), fields: ENV_FIELDS().map((f) => ({ ...f, has: Boolean((vars[f.key] ?? '').trim()), value: f.key === 'BASE_URL' ? vars.BASE_URL ?? '' : undefined })) };
 }
 
 /**
@@ -176,7 +172,7 @@ export function envFormState(envName = (process.env.TEST_ENV ?? 'test').toLowerC
  */
 export function saveEnvForm(values: Record<string, unknown>, envName = (process.env.TEST_ENV ?? 'test').toLowerCase()): { ok: boolean; error?: string; changed: string[] } {
   if (!/^[a-z0-9_-]{2,20}$/.test(envName)) return { ok: false, error: 'Tên môi trường không hợp lệ', changed: [] };
-  const allowed = new Set(ENV_FIELDS.map((f) => f.key));
+  const allowed = new Set(ENV_FIELDS().map((f) => f.key));
   const updates: Record<string, string> = {};
   for (const [k, v] of Object.entries(values ?? {})) {
     if (!allowed.has(k)) continue;

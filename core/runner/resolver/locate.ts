@@ -14,7 +14,7 @@ const STRATEGIES: Record<string, Strategy[]> = {
     (r, n) => r.getByLabel(n, { exact: true }),
     (r, n) => r.getByRole('textbox', { name: n, exact: true }),
     (r, n) => r.getByPlaceholder(n, { exact: true }),
-    // Nhãn không gắn với ô (màn tạo Partner): lấy ô nhập trong khung của trường (div ngoài cùng chỉ có một nhãn)
+    // Nhãn không gắn với ô (một số form tạo mới): lấy ô nhập trong khung của trường (div ngoài cùng chỉ có một nhãn)
     (r, n) =>
       r
         .locator('label')

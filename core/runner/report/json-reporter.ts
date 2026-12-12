@@ -110,7 +110,10 @@ export default class JsonResultsReporter implements Reporter {
     let id = ID_RE.exec(test.title)?.[1] ?? test.title.split(/\s+/)[0] ?? test.id;
     const tags = test.tags ?? [];
     const priority = tags.find((t) => /^@P[0-3]$/i.test(t))?.slice(1).toUpperCase() ?? (tags.includes('@smoke') ? 'P1' : 'P2');
-    const relFile = path.relative(projectRoot(), test.location.file).replace(/\\/g, '/');
+    // File spec chứa test (không phải nơi gọi test()): testcase keyword được khai trong lõi nhưng thuộc tests/tc.spec.ts của project
+    let fileSuite: Suite | undefined = test.parent;
+    while (fileSuite && fileSuite.type !== 'file') fileSuite = fileSuite.parent;
+    const relFile = path.relative(projectRoot(), fileSuite?.location?.file ?? test.location.file).replace(/\\/g, '/');
     // Testcase Excel: module/submodule theo config/modules.json (annotation của tests/tc.spec.ts); test code: thư mục con của tests/
     const tcFile = test.annotations.find((a) => a.type === 'tcFile')?.description;
     const unit = unitOf(tcFile);
