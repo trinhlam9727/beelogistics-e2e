@@ -63,7 +63,8 @@ test('TC-WB-G39 thêm 1 màn, 1 testcase, 1 suite vào bản sao dữ liệu th�
     assert.equal(loadSuites().length, before + 1);
 
     // Toàn bộ unit test lõi với "dữ liệu thật" là bản đã thêm
-    const unit = run(['--test', 'workbench/workbench.test.ts'], CORE, { QA_LIVE_PROJECT_DIR: dir });
+    // Cố định reporter TAP: trên GitHub Actions node --test mặc định ra dạng spec (✔), không có dòng "# pass N"
+  const unit = run(['--test', '--test-reporter=tap', 'workbench/workbench.test.ts'], CORE, { QA_LIVE_PROJECT_DIR: dir });
     assert.match(unit.out, /# pass [1-9]\d+/, 'unit test lõi phải thật sự chạy');
     assert.equal(unit.code, 0, 'unit test lõi đỏ khi QA thêm dữ liệu:\n' + unit.out.split('\n').filter((l) => /^not ok|error|Expected|actual|expected/.test(l)).slice(0, 40).join('\n'));
     // Lint dữ liệu trên bản đã thêm
