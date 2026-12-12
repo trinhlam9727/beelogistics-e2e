@@ -15,7 +15,8 @@ import { loginStatus } from './session';
  */
 
 export type HealthStatus = 'ok' | 'warn' | 'fail';
-export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string; action?: { id: string; label: string } }
+/** detail/fix: lời thường cho mọi người dùng. tech: chi tiết kỹ thuật (tên nhánh…), giao diện chỉ hiện ở chế độ Nâng cao (G-43). */
+export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string; tech?: string; action?: { id: string; label: string } }
 
 const root = () => projectRoot();
 /** Vai và biến tài khoản lấy từ project.json của project đang chọn (S.2.3) */
@@ -130,10 +131,13 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   // 7. Git: nhánh và thay đổi chưa lưu (chi tiết đồng bộ ở U.4)
   const branch = await git(['rev-parse', '--abbrev-ref', 'HEAD']);
   if (branch === null) {
-    items.push({ id: 'git', label: 'Git', status: 'warn', detail: 'Không đọc được git trong thư mục này', fix: 'Cài Git for Windows, hoặc mở Workbench từ thư mục đã clone repo' });
+    items.push({ id: 'git', label: 'Bản trên máy', status: 'warn', detail: 'Chưa đọc được bản trên máy (thư mục chưa nối với GitHub)', fix: 'Cài Git for Windows, hoặc mở Workbench từ thư mục đã clone repo' });
   } else {
     const dirty = (await git(['status', '--porcelain']))?.split('\n').filter(Boolean).length ?? 0;
-    items.push({ id: 'git', label: 'Git', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: `Nhánh ${branch}, ${dirty} file thay đổi chưa đồng bộ`, fix: branch === 'main' && dirty ? 'Đang sửa trực tiếp trên main: không tự push lên main, dùng tab Đồng bộ để đẩy lên nhánh riêng' : undefined });
+    // G-43: lời thường, tên nhánh chỉ ở phần kỹ thuật (Nâng cao)
+    const where = branch === 'main' || branch === 'master' ? 'Máy đang ở bản chính' : branch.startsWith('wb/') ? 'Máy đang ở bản gửi duyệt' : 'Máy đang ở bản làm riêng';
+    const changes = dirty ? `, ${dirty} file đã sửa chưa gửi lên` : ', không có file nào sửa chưa gửi lên';
+    items.push({ id: 'git', label: 'Bản trên máy', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: where + changes, tech: `nhánh ${branch}`, fix: branch === 'main' && dirty ? 'Đang sửa thẳng trên bản chính: vào trang 1.6 Đồng bộ GitHub để gửi bản sửa cho Lead QA duyệt' : undefined });
   }
 
   // 7a. G-29: file kiểu cũ (trước tách lõi) còn nằm ở gốc repo
@@ -154,8 +158,8 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   if (branch !== null) {
     const hooks = (await git(['config', '--get', 'core.hooksPath'])) ?? '';
     items.push(hooks.replace(/\\/g, '/').replace(/\/$/, '') === '.githooks'
-      ? { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'ok', detail: 'Đã bật (git push lên main sẽ bị chặn)' }
-      : { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'warn', detail: 'Chưa bật trên máy này: git push lên main vẫn đi thẳng', fix: 'Bấm nút bên cạnh để bật (git config core.hooksPath .githooks)', action: { id: 'install-hook', label: 'Bật chặn' } });
+      ? { id: 'hook', label: 'Chặn gửi thẳng lên bản chính', status: 'ok', detail: 'Đã bật: máy này không gửi thẳng được lên bản chính, mọi thay đổi phải qua Lead QA duyệt', tech: 'pre-push hook chặn main' }
+      : { id: 'hook', label: 'Chặn gửi thẳng lên bản chính', status: 'warn', detail: 'Chưa bật trên máy này: thay đổi có thể đi thẳng lên bản chính mà không qua Lead QA duyệt', tech: 'git config core.hooksPath .githooks', fix: 'Bấm nút bên cạnh để bật', action: { id: 'install-hook', label: 'Bật chặn' } });
   }
 
   // G-09: mã PIN Lead QA (bật chế độ Nâng cao)

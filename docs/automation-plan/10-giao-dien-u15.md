@@ -127,6 +127,8 @@ Test: TC-WB-G37 dựng repo giả có máy Lead, đi đủ các bước: gửi d
 
 **G-38.** Màn có nhãn nhưng chưa có đường dẫn: badge vàng "Thiếu đường dẫn – bấm Sửa để nhập", ô tick khóa 🔒 kèm câu giải thích, Tổng quan đếm số màn thiếu đường dẫn.
 
+**G-43.** Trang 1.7 ở chế độ Người mới không hiện tên nhánh hay lệnh git: "Máy đang ở bản chính / bản gửi duyệt / bản làm riêng", "Chặn gửi thẳng lên bản chính". Chi tiết kỹ thuật chỉ hiện ở Nâng cao. Test N5 chờ trang nạp xong mới quét, trên repo git thật.
+
 **G-40 lịch sử.** Mỗi lần bấm Đăng nhập lại ghi "Bấm đăng nhập lại vai …", khi xong ghi "thành công, đã lưu phiên" hoặc "không thành công" kèm lý do dễ hiểu. Không ghi mật khẩu.
 
 **Test (CI).** TC-WB-UI-10..21 chạy trình duyệt thật trên Workbench thật (dữ liệu từ bản chụp đóng băng):

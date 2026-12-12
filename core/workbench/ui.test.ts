@@ -120,12 +120,21 @@ test('TC-WB-UI-11 mỗi mục menu mở đúng một trang riêng, có đầu tr
 }));
 
 test('TC-WB-UI-12 (N5) chế độ Người mới không hiện chữ kỹ thuật trên mọi trang: lint, HEAD, specs/, .env, BASE_URL, NNN', async (t) => withWorkbench(t, async (c) => {
+  // G-43: thư mục project là repo git thật, đang ở nhánh gửi duyệt và có file sửa: trang 1.6 / 1.7 phải nói bằng lời thường
+  const { execFileSync } = await import('node:child_process');
+  const g = (...a: string[]) => execFileSync('git', a, { cwd: c.dir, stdio: 'ignore' });
+  g('init', '-q'); g('checkout', '-q', '-b', 'wb/thu-g43'); g('add', '-A'); g('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'x');
+  fs.writeFileSync(path.join(c.dir, 'config', 'thu-g43.txt'), 'x');
   const page = await open(c);
-  const BAD = [/\blint\b/i, /\bHEAD\b/, /specs\//, /\.env\b/, /BASE_URL/, /NNN/, /ALLOW_IRREVERSIBLE/, /\bwb\//];
+  const BAD = [/\blint\b/i, /\bHEAD\b/, /specs\//, /\.env\b/, /BASE_URL/, /NNN/, /ALLOW_IRREVERSIBLE/, /\bwb\//, /\bnhánh\b/i, /\bbranch\b/i, /\bcommit\b/i, /\bpush\b/i];
   const found: string[] = [];
   for (const name of MENU) {
     await page.click('#t-' + name);
-    await page.waitForTimeout(name === 'health' || name === 'sync' ? 1500 : 400);
+    // Chờ trang nạp xong rồi mới quét (G-43: trước đây quét lúc bảng Kiểm tra máy chưa hiện)
+    if (name === 'health') await page.waitForFunction(() => document.querySelectorAll('#h-body tr').length > 3 && !/Đang kiểm tra/.test(document.getElementById('h-msg')!.textContent ?? ''), null, { timeout: 30_000 });
+    else if (name === 'sync') await page.waitForFunction(() => !/Đang kiểm tra/.test(document.getElementById('y-status')!.textContent ?? '') && (document.getElementById('y-status')!.textContent ?? '').trim() !== '', null, { timeout: 30_000 });
+    else await page.waitForTimeout(400);
+    if (name === 'health') assert.match(await page.locator('#h-body').innerText(), /Máy đang ở bản gửi duyệt, 1 file đã sửa chưa gửi lên/, 'dòng Bản trên máy nói bằng lời thường');
     const text = await page.evaluate(() => document.body.innerText);
     for (const re of BAD) { const m = re.exec(text); if (m) found.push(`${name}: "${text.slice(Math.max(0, m.index - 40), m.index + 30).replace(/\s+/g, ' ')}"`); }
   }

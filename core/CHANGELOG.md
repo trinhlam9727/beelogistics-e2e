@@ -8,6 +8,7 @@ Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/pac
 - G-38: màn có nhãn nhưng thiếu đường dẫn hiện "Thiếu đường dẫn – bấm Sửa để nhập", ô tick khóa có giải thích, Tổng quan đếm màn thiếu đường dẫn.
 - G-40 (phần lịch sử): mỗi lần bấm Đăng nhập (trang 1.4 và 1.7) ghi lịch sử lúc bấm và kết quả thành công / không thành công; không bao giờ ghi mật khẩu.
 - Test mới: TC-WB-UI-10..21 (UI-17 quét màu cứng và hộp thoại trình duyệt; UI-18 viền focus; UI-19 hộp xác nhận bấm Chạy suite → Esc; UI-20 không tràn ngang ở 1440/1280/992/768/375; UI-21 scope, aria-label, trạng thái có chữ, định dạng ngày), TC-WB-G38, TC-WB-G42 thêm bước lịch sử. ui.test.ts dùng bản chụp dữ liệu (G-39).
+- G-43: trang 1.7 Kiểm tra máy ở chế độ Người mới không còn chữ kỹ thuật: dòng "Bản trên máy" nói "Máy đang ở bản chính / bản gửi duyệt / bản làm riêng, N file đã sửa chưa gửi lên"; dòng "Chặn gửi thẳng lên bản chính" bằng lời thường. Tên nhánh, lệnh git chỉ hiện ở Nâng cao (trường `tech` của mục kiểm tra). TC-WB-UI-12 dựng repo git thật ở nhánh gửi duyệt có file sửa, chờ bảng Kiểm tra máy và trang Đồng bộ nạp xong rồi mới quét; thêm từ cấm nhánh/branch/commit/push.
 - Gói npm có thêm `**/*.css`.
 
 ## 0.6.3 – 13/12/2026

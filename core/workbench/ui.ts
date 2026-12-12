@@ -637,7 +637,8 @@ async function runHealth() {
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {
     const tr = el('tr');
-    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail));
+    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label));
+    const dt = el('td', it.detail); if (it.tech) dt.appendChild(el('span', ' (' + it.tech + ')', 'adv-only muted')); tr.appendChild(dt);
     const fx = el('td', it.fix || '');
     if (it.action) { const b = el('button', it.action.label, 'b'); b.style.marginLeft = '8px'; b.onclick = () => healthAction(it.action.id, b); fx.appendChild(b); }
     tr.appendChild(fx);
