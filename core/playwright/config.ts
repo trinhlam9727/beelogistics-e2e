@@ -1,9 +1,10 @@
 import { defineConfig, devices, type PlaywrightTestConfig, type Project } from '@playwright/test';
 import * as fs from 'node:fs';
 import { env, authFile } from '../env';
-import { inProject, inCore, projectRoot } from '../paths';
+import { inProject, inCore, coreFile, projectRoot } from '../paths';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { loadProject } from '../project';
+import { localAppUrl } from '../tools/local-app';
 
 /**
  * Hàm tạo cấu hình Playwright dùng chung cho mọi project (file 09, S.1.4).
@@ -45,7 +46,7 @@ export function quarantinedRegexes(): RegExp[] {
   }
 }
 
-const reporter = (name: string) => inCore('runner', 'report', name);
+const reporter = (name: string) => coreFile('runner', 'report', name);
 
 export interface QaConfigOptions {
   /** Project setup đăng nhập vai mặc định (mặc định: file khớp auth.setup.ts) */
@@ -66,15 +67,26 @@ export function defineQaConfig(opts: QaConfigOptions = {}) {
   const ownSetup = fs.existsSync(inProject('tests', 'setup', 'auth.setup.ts'));
   const setupProject: Project = ownSetup || opts.setupMatch
     ? { name: 'setup', testMatch: opts.setupMatch ?? /auth\.setup\.ts/ }
-    : { name: 'setup', testDir: inCore('playwright', 'setup'), testMatch: /auth\.setup\.ts/ };
+    : { name: 'setup', testDir: inCore('playwright', 'setup'), testMatch: /auth\.setup\.(ts|js)$/ };
+  // Web chạy trên máy (project.json → localApp): Playwright tự bật trước khi chạy, đang chạy sẵn thì dùng luôn
+  const app = loadProject().localApp;
+  const webServer: PlaywrightTestConfig['webServer'] = app ? {
+    command: `"${process.execPath}" "${require.resolve('tsx/cli')}" "${coreFile('tools', 'local-app.ts')}" --project "${projectRoot()}"`,
+    url: localAppUrl() + '/',
+    reuseExistingServer: true,
+    timeout: 30_000,
+  } : undefined;
   const base: PlaywrightTestConfig = {
+    ...(webServer ? { webServer } : {}),
+    // Đường dẫn tuyệt đối trong project: cấu hình mặc định của lõi nằm ở core/ nhưng kết quả phải về project
+    outputDir: inProject('test-results'),
     testDir: ownTests ? inProject('tests') : inCore('playwright', 'keyword', 'tests'),
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI || process.env.NIGHTLY ? 1 : 0,
     workers: process.env.CI ? 1 : 2,
     reporter: [
-      ['html', { outputFolder: `playwright-report/${env.name}`, open: 'never' }],
+      ['html', { outputFolder: inProject('playwright-report', env.name), open: 'never' }],
       ['list'],
       [reporter('xlsx-reporter.ts')],
       [reporter('bug-draft-reporter.ts')],
@@ -104,7 +116,7 @@ export function defineQaConfig(opts: QaConfigOptions = {}) {
       ...(quarantined.length ? [{ name: 'quarantine', use: { ...devices['Desktop Chrome'], storageState }, grep: quarantined }] : []),
       {
         name: 'state-change',
-        testMatch: /tc\.spec\.ts/,
+        testMatch: /tc\.spec\.(ts|js)$/,
         grep: /@state-change/,
         use: { ...devices['Desktop Chrome'], storageState },
         dependencies: ['chromium'],

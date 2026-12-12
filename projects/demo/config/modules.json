@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Project demo (S.6): một module Customer, chỉ bằng cấu hình. screens = tên màn trong config/labels.json (sinh bằng công cụ thu nhãn).",
+  "shared": { "id": "SHARED", "name": "Dùng chung", "screens": [] },
+  "modules": [
+    {
+      "id": "CUSTOMER",
+      "name": "Customer",
+      "role": "user",
+      "file": "specs/modules/Customer.xlsx",
+      "menu": ["Customers"],
+      "screens": ["Customer List", "Customer Create"],
+      "planned": []
+    }
+  ]
+}

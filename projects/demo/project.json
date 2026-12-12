@@ -1,0 +1,25 @@
+{
+  "name": "demo",
+  "title": "Demo (web mẫu trên máy)",
+  "uiLang": "en",
+  "locale": "en-US",
+  "environments": {
+    "test": { "label": "Web mẫu trên máy", "baseUrl": "http://127.0.0.1:4310" }
+  },
+  "localApp": { "dir": "app", "port": 4310 },
+  "roles": [
+    { "id": "user", "label": "Người dùng", "userVar": "DEMO_USER", "passVar": "DEMO_PASS", "required": true, "excelRole": "User" }
+  ],
+  "defaultRole": "user",
+  "roleOptions": ["User"],
+  "login": {
+    "path": "/login",
+    "username": { "label": "Username" },
+    "password": { "label": "Password" },
+    "submit": { "role": "button", "name": "Sign in" },
+    "successUrl": "/customers",
+    "successVisible": { "role": "heading", "name": "Customers" }
+  },
+  "defaultTcFile": "specs/modules/Customer.xlsx",
+  "placeholders": { "screen": "Customer List", "url": "/customers" }
+}

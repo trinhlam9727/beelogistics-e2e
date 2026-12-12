@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "language": "en",
+  "source": "Sinh bởi tools/harvest-labels.ts ngày 2026-12-12 trên TEST",
+  "screens": {
+    "Customer List": {
+      "url": "/customers",
+      "elements": [
+        {
+          "name": "Customer Name",
+          "component": "input text"
+        },
+        {
+          "name": "City",
+          "component": "dropdown"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "New customer",
+          "component": "nút"
+        },
+        {
+          "name": "Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Customer Name",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "City",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ],
+      "options": {}
+    },
+    "Customer Create": {
+      "url": "/customers/new",
+      "elements": [
+        {
+          "name": "Customer Name",
+          "component": "input text"
+        },
+        {
+          "name": "City",
+          "component": "dropdown"
+        },
+        {
+          "name": "Email",
+          "component": "input text"
+        },
+        {
+          "name": "Save",
+          "component": "nút"
+        },
+        {
+          "name": "Cancel",
+          "component": "nút"
+        }
+      ],
+      "options": {}
+    }
+  }
+}

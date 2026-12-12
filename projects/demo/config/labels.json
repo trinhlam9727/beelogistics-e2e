@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "language": "vi",
+  "source": "harvest-labels",
+  "screens": {
+    "Customer List": {
+      "url": "/customers",
+      "elements": [
+        {
+          "name": "Customer Name",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "City",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Search",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "New customer",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Code",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer Name",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "City",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        }
+      ],
+      "options": {}
+    },
+    "Customer Create": {
+      "url": "/customers/new",
+      "elements": [
+        {
+          "name": "Customer Name",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "City",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Email",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Save",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Cancel",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        }
+      ],
+      "options": {}
+    }
+  }
+}

@@ -17,7 +17,7 @@
     "lint-rules": "npm run -s -w projects/fms lint-rules --",
     "rules:export": "npm run -s -w projects/fms rules:export --",
     "test:unit": "npm run -s -w core test:unit && npm run -s -w projects/fms test:unit && npm run -s test:scripts",
-    "test:scripts": "node --test scripts/chuyen-may-tach-loi.test.js scripts/bo-cai.test.js",
+    "test:scripts": "node --test scripts/chuyen-may-tach-loi.test.js scripts/bo-cai.test.js scripts/demo.test.js scripts/dong-goi-loi.test.js",
     "setup:auth": "npm run -s -w projects/fms setup:auth --",
     "setup:auth:manager": "npm run -s -w projects/fms setup:auth:manager --",
     "setup:auth:sales": "npm run -s -w projects/fms setup:auth:sales --",
@@ -45,7 +45,7 @@
     "migrate:dry": "tsx core/tools/migrate-layout.ts --to fms --dry-run",
     "chuyen-nhanh": "node scripts/chuyen-may-tach-loi.js --chuyen-nhanh",
     "check-core": "npm run -s -w core check-core",
-    "core:pack": "npm pack -w core --pack-destination dist"
+    "core:pack": "node scripts/dong-goi-loi.js"
   },
   "keywords": [],
   "author": "",

@@ -9,7 +9,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import readXlsxFile from 'read-excel-file/node';
 import { lintModules, moduleUnits } from '../workbench/modules';
-import { projectRoot } from '../paths';
+import { projectRoot, coreFile } from '../paths';
 
 const ROOT = projectRoot();
 const DIR = path.join(ROOT, 'specs', 'modules');
@@ -35,7 +35,7 @@ async function main() {
   let total = 0;
   for (const f of files) {
     if (!declared.has(f)) { console.log(`✗ ${f}: chưa khai trong config/modules.json`); errors++; }
-    const r = spawnSync(process.execPath, [require.resolve('tsx/cli'), path.join(__dirname, 'lint-tc.ts'), f, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [require.resolve('tsx/cli'), coreFile('tools', 'lint-tc.ts'), f, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
     const last = (r.stdout || '').trim().split('\n').pop() ?? '';
     console.log(`${r.status === 0 ? '✓' : '✗'} ${f}: ${last}`);
     if (r.status !== 0) { errors++; console.log((r.stdout || '') + (r.stderr || '')); }
