@@ -1,0 +1,31 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@pages/*": [
+        "./pages/*"
+      ],
+      "@api/*": [
+        "./api/*"
+      ],
+      "@data/*": [
+        "./test-data/*"
+      ],
+      "@utils/*": [
+        "./utils/*"
+      ],
+      "@fixtures": [
+        "./fixtures/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "playwright-report",
+    "test-results",
+    "results"
+  ]
+}

@@ -26,6 +26,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
+# Từ 12/12: mã lõi ở core/, dữ liệu FMS ở projects/fms (file 09). git pull/npm ci chạy ở gốc repo, phần chạy test chạy trong thư mục project.
+$ProjDir = Join-Path $RepoRoot "projects/fms"
 Set-Location $RepoRoot
 
 $env:TEST_ENV = $Env
@@ -44,9 +46,12 @@ if (-not $SkipNpmCi) {
   Write-Host "[2/6] npm ci"
   npm ci
 }
+# Chuyển file cục bộ kiểu cũ (config/.env.*, .auth, .runner, results) vào projects/fms nếu còn
+npx tsx core/tools/migrate-layout.ts --to fms
+Set-Location $ProjDir
 
 # Đọc BASE_URL từ config/.env.<Env>
-$EnvFile = Join-Path $RepoRoot "config/.env.$Env"
+$EnvFile = Join-Path $ProjDir "config/.env.$Env"
 $BaseUrl = "https://oxenone-admin.alfinac.com"
 if (Test-Path $EnvFile) {
   foreach ($line in Get-Content $EnvFile) {
@@ -72,7 +77,7 @@ try {
 
 if (-not $HealthOk) {
   Write-Warning "Môi trường TEST lỗi ($HealthErr). Ghi ENVIRONMENT_ERROR, không chạy test Fail giả."
-  $RunDir = Join-Path $RepoRoot "results/$RunId"
+  $RunDir = Join-Path $ProjDir "results/$RunId"
   New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
   $ErrJson = @{
     runId = $RunId
@@ -85,7 +90,7 @@ if (-not $HealthOk) {
     tests = @()
   } | ConvertTo-Json -Depth 6
   $ErrJson | Out-File -Encoding utf8 (Join-Path $RunDir "results.json")
-  $ErrJson | Out-File -Encoding utf8 (Join-Path $RepoRoot "results/latest-results.json")
+  $ErrJson | Out-File -Encoding utf8 (Join-Path $ProjDir "results/latest-results.json")
   npm run dashboard:build
   exit 0
 }
