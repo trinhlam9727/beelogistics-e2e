@@ -1,6 +1,6 @@
 # Plan cải thiện giao diện Workbench (U.15)
 
-Người lập: giám sát. Ngày 12/12/2026. Trạng thái: chờ Trinh duyệt, builder bắt đầu song song.
+Người lập: giám sát. Ngày 12/12/2026. Trạng thái: chờ Trinh duyệt, builder bắt đầu song song. Cập nhật 23:40: thêm mẫu tham chiếu Trinh gửi (mục 3).
 
 ## 1. Vì sao cần làm
 
@@ -37,29 +37,41 @@ Giám sát tự mở Workbench (bản có lõi tách, chế độ Người mới
 - **N5. Ở chế độ Người mới không hiện đường dẫn file, tên nhánh, tên biến hay chữ "lint".** Những thứ này chỉ hiện ở chế độ Nâng cao.
 - **N6. Dùng một bộ chip trạng thái thống nhất cho mọi trang:** 🟢 Sẵn sàng, 🟡 Cần xem, 🔴 Phải sửa, ⚪ Chưa làm.
 
-## 3. Bố cục mới
+## 3. Bố cục mới (theo mẫu tham chiếu Trinh gửi 12/12 23:33)
 
-Menu bên trái thay cho 7 tab ngang. Menu chia nhóm theo thứ tự công việc:
+Mẫu: trang billing-accounting-umber.vercel.app (Logistics FWD, AR & Financial Billing). Giám sát đã mở và chụp. Workbench lấy lại 8 khuôn sau. Chỉ lấy khuôn, không chép nội dung.
+
+| # | Khuôn trong mẫu | Áp vào Workbench |
+|---|---|---|
+| M1 | Menu trái tối màu, chia nhóm có đánh số; nhóm đầu là "1. THIẾT LẬP HỆ THỐNG", mỗi mục cấu hình là một trang (1.1, 1.2…) | Nhóm "1. Thiết lập hệ thống" chứa từng trang cấu hình, đánh số như dưới |
+| M2 | Số đếm trên mục menu (Duyệt Margin 2, AP Invoice 33) | Số việc cần xử lý trên mục: màn chưa thu nhãn, TC lỗi lint, thay đổi chưa đồng bộ |
+| M3 | Đầu trang: chip mã chức năng, tiêu đề, một dòng mô tả, nút chính góc phải (Import Excel, Thêm mới) | Mọi trang cùng khuôn đầu trang. Nút chính luôn ở góc phải |
+| M4 | Tab con trong một trang cho các danh sách cùng nhóm (Tax Code / Auto-Tax / Tax Category) | Ví dụ trang Màn & nhãn: tab Danh sách màn / Nhãn của màn / Lịch sử thu nhãn |
+| M5 | Ô tìm kiếm và lọc ở mỗi bảng; chip trạng thái màu (Active, ERP/MANUAL) | Bảng nào cũng có tìm và lọc; chip N6 |
+| M6 | Khung "Lịch sử thay đổi gần nhất" ở cuối trang cấu hình, có link "Tất cả lịch sử" | **Đây là "chỗ check lại"**: mỗi trang cấu hình ghi ai đổi gì, lúc nào (thêm màn, thu lại nhãn, đổi tài khoản, đặt PIN, đồng bộ) |
+| M7 | Hàng thẻ số tổng (Tổng doanh thu, Đã thu, Còn phải thu…) và dải cảnh báo cam có nút mở thẳng màn xử lý | Trang Tổng quan: thẻ số tổng + dải "việc cần làm" có nút đi thẳng tới trang sửa |
+| M8 | Chân menu luôn hiện ngữ cảnh: User Role, Chi nhánh, người dùng | Chân menu hiện Project, Môi trường, Chế độ, tên người dùng |
+| M9 | Khung quy tắc nghiệp vụ dưới bảng (Rule 5.4, 5.5) | Mỗi trang cấu hình có khung "Lưu ý" ngắn bằng lời thường (ví dụ "Xóa màn sẽ làm hỏng các testcase dùng màn này") |
+
+Menu:
 
 ```
-Tổng quan                          (mặc định)
-VIỆC HẰNG NGÀY
-  Test case
-  Suite
-  Plan
-  Chạy & kết quả
-CẤU HÌNH                           (mỗi mục một trang, N1)
-  Màn & nhãn
-  Môi trường & tài khoản
-  Chế độ & PIN
-  Đồng bộ GitHub
-  Kiểm tra máy
-NÂNG CAO                           (chỉ hiện ở chế độ Nâng cao)
-  Kiểm tra testcase (lint)
-  Bộ kỹ thuật
+Tổng quan                                   (mặc định, M7)
+1. THIẾT LẬP HỆ THỐNG                       (mỗi mục một trang, N1)
+  1.1 Project                               (khi có nhiều project: chọn, tạo mới)
+  1.2 Module & Submodule                    (xem, thêm, sửa tên, thứ tự)
+  1.3 Màn & nhãn                            (U.15.2)
+  1.4 Môi trường & tài khoản
+  1.5 Chế độ & PIN
+  1.6 Đồng bộ GitHub
+  1.7 Kiểm tra máy
+2. TESTCASE                                 Test case theo module
+3. SUITE & PLAN                             3.1 Suite, 3.2 Plan
+4. CHẠY & KẾT QUẢ                           4.1 Lượt chạy, 4.2 Kết quả & bug nháp
+5. NÂNG CAO                                 (chỉ chế độ Nâng cao) 5.1 Kiểm tra testcase (lint), 5.2 Bộ kỹ thuật
 ```
 
-Thanh trên cùng luôn hiện 3 thông tin: project đang mở, môi trường (TEST), chế độ (Người mới / Nâng cao).
+Chân menu luôn hiện: project đang mở, môi trường (TEST), chế độ (Người mới / Nâng cao).
 
 ## 4. Các việc và tiêu chí nghiệm thu
 
@@ -138,9 +150,15 @@ Mỗi nhóm cấu hình ở mục 2 là một trang riêng:
 - **Đồng bộ GitHub:** giữ nguyên chức năng, bỏ chữ kỹ thuật ở chế độ Người mới.
 - **Ô chọn chế độ** trên thanh trên cùng chỉ hiển thị chế độ. Muốn đổi thì vào trang Chế độ & PIN, hoặc giữ ô chọn nhưng PIN vẫn hỏi như cũ.
 
+- **Module & Submodule (1.2):** trang riêng để xem, thêm, sửa tên và thứ tự module/submodule, thay cho việc sửa tay modules.json.
+- **Lịch sử thay đổi (M6):** mỗi trang 1.1–1.6 có khung lịch sử thay đổi gần nhất (ai, lúc nào, đổi gì) và link xem tất cả. Lịch sử lưu trên máy (ví dụ `.runner/audit.jsonl`), không lưu mật khẩu.
+- **Khuôn chung (M2, M3, M5, M8, M9)** áp cho mọi trang.
+
 Tiêu chí:
 
 - (a) Giám sát rà từng trang. Trang nào có ô hoặc nút thuộc nhóm khác thì không đạt.
+- (c) Giám sát thêm màn, đổi tài khoản, đặt PIN, rồi thấy đủ 3 dòng trong lịch sử của đúng trang đó, không lộ mật khẩu.
+- (d) Đối chiếu bảng khuôn M1–M9: mỗi khuôn có trên giao diện hoặc ghi rõ lý do không áp.
 - (b) Ở chế độ Người mới, mỗi trang cấu hình có nội dung chính nằm trong một màn hình 1400x1000 mà không cần cuộn. Kiểm tra máy có thể cuộn nếu có hơn 12 dòng.
 
 ### U.15.5 Ngôn ngữ và chế độ Người mới (N5, N6)
