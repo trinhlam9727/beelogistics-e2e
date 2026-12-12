@@ -1,0 +1,10 @@
+#!/bin/sh
+# U.4: chặn đẩy thẳng lên main từ máy người dùng (sự cố ghi đè main đêm 08/12).
+# Cài bằng cai-dat.bat (git config core.hooksPath .githooks). Lead QA cần đẩy main thật thì dùng PR trên GitHub.
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "CHẶN: không đẩy thẳng lên main. Dùng nút Đồng bộ trong Workbench (đẩy lên nhánh riêng) rồi tạo Pull Request." >&2
+    exit 1
+  fi
+done
+exit 0

@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './store';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
+import { getMode, suiteImpact } from './mode';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -117,6 +118,16 @@ export function startRun(kind: 'suite' | 'plan', target: string): { ok: boolean;
     list = p.suites.map((id) => suites.find((x) => x.id === id)!);
     environment = p.environment;
     build = p.build;
+  }
+  if (getMode() === 'nguoi-moi') {
+    const blocked = list.map((x) => ({ s: x, i: suiteImpact(x) })).filter((x) => !x.i.readOnly);
+    if (blocked.length) {
+      return {
+        ok: false,
+        error: 'Chế độ người mới chỉ chạy suite chỉ đọc. ' + blocked.map((b) => `${b.s.id}: ${b.i.reason}`).join('; ') +
+          '. Nhờ Lead QA chạy, hoặc Lead QA chuyển máy sang chế độ nâng cao.',
+      };
+    }
   }
   const id = `wb-${target.toLowerCase()}-${stamp()}`;
   // Khóa cả thư mục cho trọn lượt (cả plan), để lượt chạy từ dòng lệnh hay Workbench khác không chen vào giữa

@@ -40,8 +40,9 @@ export const WORKBENCH_HTML = `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button></nav>
-  <a href="/" style="margin-left:auto">← Test case (Excel)</a>
+  <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button><button id="t-sync">Đồng bộ <span id="sync-dot"></span></button></nav>
+  <span style="margin-left:auto" class="muted">Chế độ</span><select id="mode" style="width:auto"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select>
+  <a href="/">← Test case (Excel)</a>
 </header>
 <main>
 
@@ -95,7 +96,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-suite">
     <div class="card">
       <div class="row"><strong style="flex:1">Danh sách suite</strong><button class="b" id="s-new">+ Suite mới</button></div>
-      <table><thead><tr><th>Mã</th><th>Tên</th><th>Module</th><th>Ưu tiên</th><th>Chọn test theo</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
+      <table><thead><tr><th>Mã</th><th>Tên</th><th>Module</th><th>Ưu tiên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
     <div class="card hide" id="s-form">
       <strong id="s-title">Suite</strong>
@@ -169,6 +170,24 @@ export const WORKBENCH_HTML = `<!doctype html>
     </div>
   </section>
 
+  <section id="v-health" class="hide">
+    <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
+    <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
+    <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
+  </section>
+
+  <section id="v-sync" class="hide">
+    <div class="card">
+      <div class="row"><strong style="flex:1">Đồng bộ với GitHub</strong><button class="s" id="y-refresh">Kiểm tra lại</button></div>
+      <div id="y-status"></div>
+      <p class="muted">Đồng bộ lên chỉ đưa testcase, suite, plan (thư mục specs, qa, scenarios, rules, flows) lên một <b>nhánh riêng</b>, không bao giờ đẩy thẳng main. Sau đó bấm link tạo Pull Request để Lead QA xem và gộp.</p>
+      <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="Thêm 5 testcase Quotation tìm kiếm" />
+      <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
+      <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>
+      <div id="y-msgbox"></div>
+    </div>
+  </section>
+
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
@@ -187,12 +206,14 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['tc', 'suite', 'plan', 'lint', 'run']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
+  if (name === 'health') runHealth();
+  if (name === 'sync') loadSync(true);
   if (name === 'tc' && !CAT) initTc();
   if (name === 'run') { pollRun(); loadResults(); }
 }
-$('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
+$('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
 
 function filterText(f) {
   const p = [];
@@ -208,10 +229,12 @@ async function loadAll() {
   const sb = $('s-body'); sb.innerHTML = '';
   for (const s of suites) {
     const tr = el('tr'); if (curSuite === s.id) tr.className = 'sel';
-    for (const v of [s.id, s.name, s.module || '', s.priority || '', filterText(s.filter || {}), (s.updatedAt || '').slice(0, 10)]) tr.appendChild(el('td', v));
+    for (const v of [s.id, s.name, s.module || '', s.priority || '', filterText(s.filter || {})]) tr.appendChild(el('td', v));
+    const ti = el('td', s.impact && s.impact.readOnly ? 'Chỉ đọc' : 'Tạo/đổi dữ liệu'); ti.title = (s.impact && s.impact.reason) || ''; ti.style.color = s.impact && s.impact.readOnly ? '#166534' : '#92400e'; tr.appendChild(ti);
+    tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
     tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); sb.appendChild(tr);
   }
-  if (!suites.length) { const tr = el('tr'); const td = el('td', 'Chưa có suite.', 'muted'); td.colSpan = 6; tr.appendChild(td); sb.appendChild(tr); }
+  if (!suites.length) { const tr = el('tr'); const td = el('td', 'Chưa có suite.', 'muted'); td.colSpan = 7; tr.appendChild(td); sb.appendChild(tr); }
   const pb = $('p-body'); pb.innerHTML = '';
   for (const p of plans) {
     const tr = el('tr'); if (curPlan === p.id) tr.className = 'sel';
@@ -539,9 +562,61 @@ function renderResultTests() {
   }
 }
 $('r-filter').onchange = renderResultTests; $('r-q').oninput = renderResultTests;
+async function runHealth() {
+  const tb = $('h-body'); tb.innerHTML = ''; msg('h-msg', 'warn', 'Đang kiểm tra…');
+  const r = await api('GET', '/api/qa/health');
+  const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
+  for (const it of r.items || []) {
+    const tr = el('tr');
+    tr.appendChild(el('td', icon[it.status] || '')); tr.appendChild(el('td', it.label)); tr.appendChild(el('td', it.detail)); tr.appendChild(el('td', it.fix || ''));
+    tb.appendChild(tr);
+  }
+  const bad = (r.items || []).filter((x) => x.status === 'fail').length;
+  msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
+}
+$('h-run').onclick = runHealth;
+async function loadSync(fetchMain) {
+  const box = $('y-status'); box.innerHTML = ''; box.appendChild(el('div', 'Đang kiểm tra…', 'muted'));
+  const r = await api('GET', '/api/qa/sync' + (fetchMain ? '' : '?fetch=0'));
+  box.innerHTML = '';
+  if (!r.ok) { box.appendChild(el('div', r.error || 'Lỗi', 'msg err')); return; }
+  const lines = [];
+  lines.push('Nhánh đang dùng: ' + r.branch + (r.onMain ? ' (main)' : ''));
+  if (r.behindMain > 0) lines.push('Máy đang chậm ' + r.behindMain + ' thay đổi so với main trên GitHub' + (r.dataChanges.length ? ': bấm Đồng bộ lên, hệ thống tự gộp bản mới.' : ': bấm Lấy bản mới nhất.'));
+  else if (r.fetched) lines.push('Đã khớp bản mới nhất của main.');
+  else lines.push('Không kiểm tra được GitHub (mạng?).');
+  lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ: ' + r.dataChanges.join(', ') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
+  if (r.otherChanges.length) lines.push('Có ' + r.otherChanges.length + ' file khác (code, cấu hình) bị sửa trên máy, sẽ KHÔNG được đồng bộ: ' + r.otherChanges.slice(0, 8).join(', '));
+  box.appendChild(el('div', lines.join('\\n'), 'msg ' + (r.behindMain > 0 || r.otherChanges.length ? 'warn' : 'ok')));
+  $('sync-dot').textContent = r.dataChanges.length ? '•' : '';
+}
+$('y-refresh').onclick = () => loadSync(true);
+$('y-up').onclick = async () => {
+  if (!$('y-msg').value.trim()) return msg('y-msgbox', 'err', 'Ghi ngắn bạn đã thay đổi gì trước khi đồng bộ.');
+  msg('y-msgbox', 'warn', 'Đang đồng bộ…');
+  const r = await api('POST', '/api/qa/sync/up', { message: $('y-msg').value, who: $('y-who').value });
+  const box = $('y-msgbox'); box.innerHTML = '';
+  box.appendChild(el('div', ((r.log || []).join('\\n') + '\\n' + (r.ok ? 'Xong.' : (r.error || 'Lỗi'))).trim(), 'msg ' + (r.ok ? 'ok' : 'err')));
+  if (r.prUrl) { const a = el('a', 'Bấm vào đây để tạo Pull Request cho Lead QA duyệt'); a.href = r.prUrl; a.target = '_blank'; a.rel = 'noopener'; box.appendChild(a); }
+  loadSync(false);
+};
+$('y-down').onclick = async () => {
+  msg('y-msgbox', 'warn', 'Đang lấy bản mới…');
+  const r = await api('POST', '/api/qa/sync/down');
+  msg('y-msgbox', r.ok ? 'ok' : 'err', ((r.log || []).join('\\n') + '\\n' + (r.ok ? '' : (r.error || 'Lỗi'))).trim());
+  loadSync(false);
+};
+async function loadMode() { const r = await api('GET', '/api/qa/mode'); $('mode').value = r.mode || 'nguoi-moi'; }
+$('mode').onchange = async () => {
+  const m = $('mode').value;
+  if (m === 'nang-cao' && !confirm('Chế độ nâng cao cho phép chạy suite tạo dữ liệu trên TEST và sửa bộ testcase gốc. Chỉ Lead QA hoặc người đã quen automation nên bật. Tiếp tục?')) { $('mode').value = 'nguoi-moi'; return; }
+  await api('POST', '/api/qa/mode', { mode: m }); loadAll();
+};
+loadMode();
 pollRun();
 
 loadAll();
+if (location.hash === '#health') tab('health');
 </script>
 </body>
 </html>`;
