@@ -450,6 +450,30 @@ test('TC-WB-UI-24 (lỗi Q-GATE) bấm "+ Testcase mới" rồi gõ Tóm tắt n
   await page.close();
 }));
 
+test('TC-WB-UI-25 (lỗi Q-GATE J4) quay lại trang 1.4 rồi gõ mật khẩu ngay trong lúc form đang tải lại: không mất ký tự nào, ô không bị thay, Lưu được', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  await page.click('#t-env');
+  const pass = page.locator('#e-fields input[type=password]').first();
+  await pass.waitFor();
+  const key = await pass.getAttribute('data-key');
+  await page.click('#t-home');
+  // Lần mở lại trang: máy chủ trả danh sách ô chậm, người dùng gõ từng phím ngay (trước khi form tải xong)
+  await page.route('**/api/qa/env', async (route) => { if (route.request().method() === 'GET') await new Promise((r) => setTimeout(r, 400)); await route.continue(); });
+  await page.click('#t-env');
+  await page.evaluate((k) => { (window as any).__wbInp = document.getElementById('e-f-' + k); }, key);
+  await page.locator('#e-f-' + key).click();
+  await page.keyboard.type('MatKhauMoi-456', { delay: 60 });
+  await page.waitForTimeout(800);
+  assert.equal(await page.inputValue('#e-f-' + key), 'MatKhauMoi-456', 'gõ trong lúc form tải lại: đủ ký tự');
+  assert.equal(await page.evaluate((k) => (window as any).__wbInp === document.getElementById('e-f-' + k), key), true, 'ô đang gõ không bị thay bằng ô mới');
+  const before = Number(await page.evaluate(() => document.body.dataset.toasts || 0));
+  await page.click('#e-save');
+  await page.waitForFunction((n) => Number(document.body.dataset.toasts || 0) > n, before);
+  assert.match(await page.locator('#toasts .toast.ok').last().innerText(), /Đã lưu 1 ô/);
+  assert.equal(await page.inputValue('#e-f-' + key), '', 'lưu xong ô mật khẩu trống lại');
+  await page.close();
+}));
+
 test('TC-WB-UI-16 ảnh màn hình 1440, 1280, 992, 768, Người mới và Nâng cao (chỉ chạy khi đặt WB_SHOTS)', async (t) => {
   const out = process.env.WB_SHOTS;
   if (!out) { t.skip('không đặt WB_SHOTS'); return; }
