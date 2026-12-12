@@ -2,6 +2,12 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.2 – 13/12/2026
+- G-39: unit test lõi chạy trên bản chụp dữ liệu FMS đóng băng `workbench/fixtures/fms-snapshot/` (chép sang thư mục tạm mỗi lần chạy; phần mã của project được nối tới bản thật để `playwright --list` chạy được), không đọc `projects/fms/` thật nữa. QA thêm màn, testcase, suite rồi gửi lên thì CI không đỏ vì con số đổi. Dữ liệu thật vẫn được kiểm bằng lint-qa, lint-modules và TC-CORE-S04 (chỉ kiểm hợp lệ).
+- `fixtures/use-test-project.ts`: xuất `LIVE_PROJECT` (đổi được bằng `QA_LIVE_PROJECT_DIR`) và `SNAPSHOT_PROJECT`; bỏ `QA_PROJECT_DIR` của máy khi chạy test.
+- TC-WB-U15-03 tự dựng danh sách màn có đường dẫn, không phụ thuộc `harvest.json`.
+- Test bảo vệ mới `workbench/data-guard.test.ts` (TC-WB-G39): chép dữ liệu thật sang thư mục tạm, thêm 1 màn, 1 testcase, 1 suite bằng hàm Workbench, rồi chạy lại toàn bộ unit test lõi, lint-modules, lint-qa: phải xanh.
+
 ## 0.6.1 – 13/12/2026
 PR B (S.6.1–S.6.2, G-34, G-35): lõi chạy được project chỉ có cấu hình và cài được như gói JS ngoài repo.
 - `project.ts`: mục tùy chọn `localApp { dir, port }` (web tĩnh chạy trên máy của project) + kiểm hợp lệ bằng câu thường. Lý do: project demo cần web để test mà không phụ thuộc mạng hay hệ thống thật.
