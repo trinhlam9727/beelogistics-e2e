@@ -689,18 +689,34 @@ $('pin-save').onclick = async () => {
 async function loadEnvForm() {
   const r = await api('GET', '/api/qa/env');
   const box = $('e-fields');
-  // Q-GATE: mở trang rồi gõ ngay thì chữ đang gõ vào ô cũ không bị mất khi form vẽ lại
-  const typed = {}; for (const i of box.querySelectorAll('input')) if (i.value && i.dataset.key) typed[i.dataset.key] = i.value;
-  box.innerHTML = '';
   $('e-file').textContent = 'config/.env.' + (r.env || 'test');
-  for (const f of r.fields || []) {
-    const lab = el('label', f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : ''));
+  const fields = r.fields || [];
+  const labelOf = (f) => f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : '');
+  const hintOf = (f) => (f.secret || f.key === 'BASE_URL') ? '' : (f.has ? 'đã có, để trống nếu không đổi' : 'chưa có');
+  // Q-GATE (J4 đỏ chập chờn trên CI): form đã có đúng các ô này thì chỉ cập nhật nhãn/gợi ý tại chỗ, KHÔNG thay ô.
+  // Thay ô trong lúc người dùng đang gõ làm mất chữ (ô đang có con trỏ bị gỡ khỏi trang giữa chừng).
+  const cur = [...box.querySelectorAll('input')].map((i) => i.dataset.key).join('|');
+  if (cur && cur === fields.map((f) => f.key).join('|') && box.dataset.env === (r.env || 'test')) {
+    for (const f of fields) {
+      const inp = $('e-f-' + f.key); const lab = box.querySelector('label[for="e-f-' + f.key + '"]');
+      if (lab) lab.textContent = labelOf(f);
+      if (f.key === 'BASE_URL') { if (document.activeElement !== inp && !inp.value) inp.value = f.value || ''; }
+      else if (!f.secret) inp.placeholder = hintOf(f);
+    }
+    return;
+  }
+  // Lần đầu (hoặc đổi project/môi trường làm đổi danh sách ô): vẽ mới, giữ chữ đã gõ vào ô cùng tên
+  // Chữ đã gõ chỉ giữ khi vẫn cùng môi trường (đổi môi trường thì không mang mật khẩu sang môi trường khác)
+  const typed = {}; if (box.dataset.env === (r.env || 'test')) for (const i of box.querySelectorAll('input')) if (i.value && i.dataset.key) typed[i.dataset.key] = i.value;
+  box.innerHTML = ''; box.dataset.env = r.env || 'test';
+  for (const f of fields) {
+    const lab = el('label', labelOf(f));
     const inp = el('input'); inp.dataset.key = f.key; inp.autocomplete = 'off';
     // a11y + Q-GATE: nhãn gắn với ô (bấm nhãn vào ô, trình đọc màn hình đọc đúng tên)
     inp.id = 'e-f-' + f.key; lab.htmlFor = inp.id;
     if (f.secret) inp.type = 'password';
     else if (f.key === 'BASE_URL') inp.value = f.value || '';
-    else inp.placeholder = f.has ? 'đã có, để trống nếu không đổi' : 'chưa có';
+    else inp.placeholder = hintOf(f);
     if (typed[f.key] !== undefined) inp.value = typed[f.key];
     box.appendChild(lab); box.appendChild(inp);
   }
