@@ -2,7 +2,7 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
-## 0.6.4 – Chưa phát hành (Q-GATE, PR 56; số phiên bản chốt khi gộp lần cuối)
+## 0.6.4 – 13/12/2026 (Q-GATE, PR 56)
 Cổng chất lượng Q-GATE: test đi đúng đường người dùng thật (Workbench thật, git thật, trang giả lập) và chạy cả trên Windows. Bộ hành trình tìm ra 5 lỗi thật, đã sửa ở đây:
 - `env-file.ts` (mới) `loadEnvFile()`: sửa tài khoản ở khung Tài khoản rồi bấm Đăng nhập (hoặc Chạy) vẫn dùng mật khẩu cũ tới khi mở lại Workbench, vì Workbench nạp `.env` vào `process.env` lúc khởi động và tiến trình con kế thừa giá trị cũ. Nay biến lấy từ file luôn đọc lại từ file (Workbench nạp lại ngay khi Lưu; tiến trình con nạp lại khi chạy), biến đặt từ ngoài (Secrets CI, `set X=…`) vẫn thắng. Test TC-QG-ENV01.
 - `project.ts` `projectBaseUrl()`, `requiredEnvVars()`; `workbench/health.ts`: project.json đã có `baseUrl` cho môi trường thì Kiểm tra máy không báo đỏ "Thiếu BASE_URL" và Tổng quan không báo "Chưa điền địa chỉ web"; kiểm vào được web dùng địa chỉ của project.json khi máy không đặt BASE_URL.
