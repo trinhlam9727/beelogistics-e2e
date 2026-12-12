@@ -648,3 +648,25 @@ test('TC-WB-UI02 mọi id mà script Đợt 4 dùng đều có trên trang', () 
   assert.deepEqual(used.filter((x) => !ids.has(x)), []);
   assert.match(WORKBENCH_HTML, /<script src="\/workbench\/run\.js"><\/script>/);
 });
+
+// ---------- Đợt 5: U.13 tài liệu nhập môn ----------
+import { SENTENCES } from './sentences';
+
+test('TC-WB-D01 mỗi loại bước có ví dụ trên form; đáp án bài tập nhập môn qua bộ kiểm bước không lỗi; tài liệu có đủ hình', () => {
+  assert.deepEqual(SENTENCES.filter((d) => !d.example).map((d) => d.id), []);
+  const ans = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'onboarding', 'dap-an-bai-tap.json'), 'utf8'));
+  assert.equal(ans.exercises.length, 3);
+  for (const ex of ans.exercises) {
+    const r = linesToSentences(ex.lines) as { sentences: Sentence[] };
+    assert.ok(r.sentences.every((s) => s.kind !== 'tay'), ex.id + ': mọi dòng thành câu có sẵn');
+    const c = checkSentences(r.sentences, 'Yes', ans.unit) as { ok: boolean; issues: { level: string; message: string }[]; lines: string[] };
+    assert.equal(c.ok, true, ex.id + ': ' + JSON.stringify(c.issues));
+    assert.deepEqual(c.issues.filter((x) => x.level !== 'info'), [], ex.id + ' không cảnh báo (chỉ đọc, chạy được ở Người mới)');
+    assert.deepEqual(writeReasons(expandAndValidate(c.lines, loadCatalog(), loadFlows()).steps), [], ex.id + ' chỉ đọc');
+  }
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'automation-plan', '08-huong-dan-nhap-mon.md'), 'utf8');
+  const imgs = [...doc.matchAll(/\]\((hinh-nhap-mon\/[^)]+)\)/g)].map((m) => m[1]);
+  assert.equal(imgs.length, 4);
+  for (const i of imgs) assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'automation-plan', i)), i);
+  for (const ex of ans.exercises) for (const l of ex.lines) assert.ok(doc.includes(l.replace(/ \| \| /g, ' | | ')) || doc.includes(l), 'đáp án trong tài liệu khớp file: ' + l);
+});

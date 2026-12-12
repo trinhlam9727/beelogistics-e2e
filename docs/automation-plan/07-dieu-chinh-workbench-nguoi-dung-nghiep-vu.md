@@ -241,7 +241,7 @@ Ngày công là ước lượng theo cách tính của kế hoạch gốc. Thự
 | U.10 | Plan theo module | Chọn module/suite, bảng tổng theo plan, trạng thái tự chuyển | `workbench/run.ts`, `ui.ts` | Plan 3 module chạy xong có một bảng tổng khớp với 3 file kết quả | U.9 | 0,75 (xong code 12/12) |
 | U.11 | Kết quả dễ đọc | Tiến độ, lỗi bằng câu thường, ảnh, gợi ý phân loại, bug nháp, thêm module/suite/plan vào `results.json` | `runner/report/`, `workbench/` | Với 5 kiểu fail mẫu, câu lỗi nêu đúng bước và màn; ảnh hiện được | U.9 | 1,5 (xong code 12/12; 7 kiểu fail mẫu) |
 | U.12 | Kiểm tra trên CI | Lint mọi file module và `modules.json` | CI | PR có testcase sai cú pháp thì CI đỏ | U.2 | 0,25 (xong 12/12) |
-| U.13 | Tài liệu nhập môn | Mục 7.9 | `docs/` | Người chưa dùng đọc xong làm được bài tập | U.7, U.9, U.11 | 0,75 |
+| U.13 | Tài liệu nhập môn | Mục 7.9 | `docs/` | Người chưa dùng đọc xong làm được bài tập | U.7, U.9, U.11 | 0,75 (xong tài liệu 12/12: file 08; nghiệm thu bằng người thật ở U.14) |
 | U.14 | Thí điểm | Một QA mới làm bài đo ở mục 1 trên module Partner; sửa theo phản hồi | Tất cả | Đạt tiêu chí 60 phút; mọi chỗ người thí điểm bị kẹt đều có việc sửa | U.13, Q8 | 1 |
 | C.x | Catalog từng module | Thu thập nhãn theo thứ tự Q7 (thay cho việc A.2) | `config/labels.json` | Submodule chuyển sang Sẵn sàng | Máy Trinh, TEST | 0,25 mỗi submodule |
 

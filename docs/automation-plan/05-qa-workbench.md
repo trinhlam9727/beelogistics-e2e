@@ -269,3 +269,13 @@ Làm theo file 07, mục 7.4–7.6 và các việc U.9–U.11.
   - Suite mặc định Rate & Cost: 4 testcase ở 2 file; bộ chạy xác nhận 4.
   - Plan 3 module: bảng tổng 47 testcase, chạy được và gộp 5 lượt thành một kết quả; đăng nhập hỏng hiện "Lỗi môi trường … Không kết nối được tới môi trường test" và "41 testcase không chạy vì không đăng nhập được".
   - Trang kết quả hiện ảnh, câu lỗi, bug nháp; không có lỗi JavaScript.
+
+## Đợt 5 – Tài liệu nhập môn (U.13, 12/12)
+
+- `docs/automation-plan/08-huong-dan-nhap-mon.md`: một trang gồm 4 bước có hình (Kiểm tra máy, viết testcase, tạo suite và chạy, đọc kết quả), bảng nguyên nhân gợi ý, bảng thuật ngữ, bài tập 3 testcase trên Partner Search kèm đáp án, bảng lỗi hay gặp. Hình chụp từ Workbench thật, lưu ở `docs/automation-plan/hinh-nhap-mon/`.
+- Trợ giúp ngay trên form: mỗi loại trong 24 loại bước có một ví dụ (trường `example` trong `workbench/sentences.ts`), hiện dưới bước đang soạn.
+- TC-WB-D01 kiểm tra:
+  - Loại bước nào cũng có ví dụ.
+  - 3 đáp án (`workbench/fixtures/onboarding/dap-an-bai-tap.json`) qua bộ kiểm bước không lỗi và đều chỉ đọc.
+  - Tài liệu có đủ 4 hình và ghi đúng đáp án.
+- Còn lại: nghiệm thu "người chưa dùng đọc xong làm được bài tập trong 60 phút" phải do người thật làm, ở U.14 (pilot từ 21/12, cần tên người tham gia).
