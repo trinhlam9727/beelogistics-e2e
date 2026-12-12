@@ -1,0 +1,106 @@
+# 10. Đợt giao diện U.15 – phần A (Tổng quan, Màn & nhãn, tiến độ thu nhãn)
+
+Ngày: 12/12/2026. Người yêu cầu: Trinh (Lead QA/QC). Kế hoạch gốc: `giam-sat-plan-giao-dien.md` của người giám sát (mục U.15.1–U.15.3). Phần B (U.15.4–U.15.6: menu trái "1. Thiết lập hệ thống", tách trang cấu hình, bỏ chữ kỹ thuật ở chế độ Người mới, test giao diện Playwright trên CI, cập nhật file 08) làm ở PR sau.
+
+## 1. Vì sao làm
+
+Trinh dùng Workbench thật trên máy và góp ý:
+
+- "UI hiện đang khó sử dụng và không thấy được overview."
+- "Không có chỗ nào cho check lại" nhãn đã thu, màn đã thêm.
+- Thêm màn ở tab Test case nhưng không thấy hiển thị ở đâu.
+
+Phần A trả lời ba ý này: một trang Tổng quan mở ra đầu tiên, một trang riêng để xem và sửa màn và nhãn, và thanh tiến độ khi thu nhãn.
+
+## 2. Trang Tổng quan (U.15.1)
+
+Mở Workbench là vào trang này (trước đây vào tab Kiểm tra máy).
+
+| Phần | Nội dung |
+|---|---|
+| 6 ô số | Số module/submodule, số sẵn sàng, số cần xem hoặc phải sửa, tổng testcase, testcase tự động, lần chạy gần nhất |
+| Việc nên làm tiếp | Tối đa 3 việc, xếp theo thứ tự: máy chưa có trình duyệt cho bộ chạy, chưa điền địa chỉ web hoặc tài khoản, submodule có lần chạy Fail, submodule cần xem. Bấm vào là mở đúng tab cần làm |
+| Bảng Từng module | Mỗi module/submodule một dòng: chip nhãn màn hình (Đủ nhãn, Cần xem, Phải sửa, Chưa làm), "x/y màn có nhãn", số testcase, số tự động, lần chạy gần nhất (Pass/Fail và ngày). Dòng phụ ghi việc còn thiếu bằng câu thường, ví dụ "3 màn chưa có đường dẫn · Chưa có testcase" |
+| Bộ lọc | "Chỉ module có testcase hoặc nhãn" và lọc theo trạng thái |
+
+Bấm một dòng thì mở tab Test case ở đúng module đó.
+
+Chip dùng chung một bộ màu và chữ ở mọi trang (`overview.ts`, `CHIP_LABEL`): xanh = Đủ / Sẵn sàng, vàng = Cần xem, đỏ = Phải sửa, xám = Chưa làm.
+
+![Tổng quan 1280](hinh-u15/tong-quan-1280.png)
+
+## 3. Trang Màn & nhãn (U.15.2)
+
+Trang mới trên thanh tab, ngay sau Test case.
+
+**Danh sách màn của submodule**: tên màn, đường dẫn, loại màn, số nhãn, trạng thái, lần thu gần nhất, số testcase đang dùng màn. Trạng thái có 5 giá trị:
+
+| Trạng thái | Nghĩa |
+|---|---|
+| Đã thu | Có nhãn trong `labels.json` |
+| Dự kiến | Có đường dẫn nhưng chưa thu nhãn |
+| Thiếu đường dẫn | Chưa có đường dẫn, bộ thu chưa mở được |
+| Đang thu | Đang chạy thu nhãn cho màn này |
+| Lỗi | Lần thu gần nhất của màn này bị lỗi (kèm câu giải thích) |
+
+**Xem nhãn**: bấm tên màn để xem bảng nhãn (nhãn, loại, vùng, số testcase dùng), có ô tìm. Sau một lần thu lại, khung "Khác lần thu trước" liệt kê nhãn mới và nhãn mất (đọc từ `results/labels-diff.json`).
+
+**Thêm, sửa, xóa màn** (chế độ Nâng cao):
+
+- Thêm màn: tên, đường dẫn, loại.
+- Sửa: đổi đường dẫn, loại. Chỉ đổi tên được khi màn chưa có nhãn (nhãn gắn theo tên màn).
+- Xóa: hiện cảnh báo "Màn này đang được N testcase dùng". Nếu có testcase dùng thì phải nhập PIN Lead. Xóa màn thì xóa luôn nhãn của màn trong `labels.json`, có bản sao lưu `.runner/labels.json.bak`.
+- Đổi đường dẫn của màn đang có testcase dùng cũng cần PIN Lead.
+- Ở chế độ Người mới: chỉ xem, có dòng nhắc "Thêm, sửa, xoá màn và thu nhãn do Lead QA làm ở chế độ Nâng cao".
+
+Tab Test case không còn bảng danh mục màn cũ, chỉ giữ chip "Nhãn: x/y màn" kèm liên kết "Xem màn & nhãn".
+
+![Màn & nhãn](hinh-u15/man-nhan-chi-tiet.png)
+
+## 4. Tiến độ thu nhãn (U.15.3)
+
+Bấm "Thu nhãn" ở trang Màn & nhãn:
+
+- Thanh tiến độ "đã xong x/y màn", danh sách từng màn với trạng thái (chờ, đang thu, xong N nhãn, lỗi).
+- Màn lỗi có câu dễ hiểu (`harvest-explain.ts`), ví dụ: hết phiên đăng nhập, đường dẫn sai (404), không có quyền (403), trang không tải kịp, máy chưa có trình duyệt. Log gốc nằm trong "Chi tiết log".
+- Một màn lỗi không làm hỏng cả lần thu: bộ thu bắt lỗi từng màn, in "LỖI: …" và chỉ báo thất bại khi mọi màn đều lỗi.
+- Trạng thái lưu ở `.runner/harvest-job.json`: tải lại trang vẫn thấy tiến độ. Nếu Workbench bị tắt giữa chừng, lần mở sau báo "Workbench đã tắt hoặc khởi động lại trong lúc thu nhãn…" thay vì treo ở "đang thu".
+- Câu "phiên ops" cũ được thay bằng tên vai thật trong `project.json`.
+
+## 5. Thay đổi mã
+
+| File | Nội dung |
+|---|---|
+| `core/workbench/overview.ts` (mới) | Chip, việc còn thiếu từng submodule, việc nên làm tiếp, kiểm trình duyệt |
+| `core/workbench/labels.ts` (mới) | Danh sách màn, nhãn kèm số TC dùng và khác biệt, ảnh hưởng khi xóa, lưu/xóa màn |
+| `core/workbench/harvest-explain.ts` (mới) | Giải thích lỗi thu nhãn bằng câu thường |
+| `core/workbench/ui-home.js` (mới) | Giao diện Tổng quan và Màn & nhãn (phục vụ ở `/workbench/home.js`) |
+| `core/workbench/tc-module.ts` | Tiến độ thu nhãn theo màn, lưu trạng thái ra file, lần chạy gần nhất theo submodule |
+| `core/workbench/results.ts` | `lastRunsByUnit()` |
+| `core/workbench/mode.ts` | `verifyLeadPin()` |
+| `core/workbench/api.ts` | `GET /api/qa/overview`, `GET units/:id/screens|labels|impact`, `PUT/DELETE units/:id/screen` (chỉ chế độ Nâng cao, trả 409 khi cần PIN) |
+| `core/workbench/ui.ts`, `ui-tc.js` | Tab Tổng quan mặc định, trang Màn & nhãn, bỏ danh mục cũ ở tab Test case |
+| `core/tools/harvest-labels.ts` | Bắt lỗi từng màn |
+
+@qa/core lên 0.5.0. Không đổi gì trong `projects/fms/` (chỉ đọc cấu hình sẵn có).
+
+## 6. Kiểm tra
+
+| Mã | Nội dung | Kết quả |
+|---|---|---|
+| TC-WB-U15-01 | Tổng quan: việc còn thiếu, chip, tối đa 3 việc nên làm, xếp đúng thứ tự | Pass |
+| TC-WB-U15-02 | Màn & nhãn: đủ cột, nhãn có số TC dùng và khác biệt, thêm/sửa/xóa, màn có TC dùng cần PIN, có bản sao lưu | Pass |
+| TC-WB-U15-03 | Thu nhãn: tiến độ từng màn, câu lỗi dễ hiểu, giữ trạng thái qua khởi động lại | Pass |
+| Unit toàn bộ (thư mục sạch, không `.env.test`, không `.auth`) | | Xem PR |
+| `playwright --list` | 170 test, không đổi | |
+| 63 TC tự động FMS, lint-qa, lint-modules, check-core | Không đổi | |
+| Chạy tay trên trình duyệt 1280 và 1400, cả 2 chế độ | Tổng quan 37 dòng, không cuộn ngang ở 1280; Partner 53 nhãn; thêm rồi xóa màn "Inquiry Search" ở Sales › Inquiry thành công | Pass |
+
+Nghiệm thu người dùng (Trinh dùng 15 phút, trả lời được 4/5 câu hỏi trong kế hoạch giám sát) làm sau phần B.
+
+## 7. Còn lại cho phần B
+
+- Menu trái theo nhóm "1. Thiết lập hệ thống" (1.1 Project … 1.7 Kiểm tra máy), 2 Testcase, 3 Suite & Plan, 4 Chạy & kết quả, 5 Nâng cao.
+- Mẫu M1–M9 theo trang tham chiếu: số đếm trên menu, đầu trang chuẩn, tab con, tìm/lọc mọi bảng, khung "Lịch sử thay đổi gần nhất", chân menu ghi project/môi trường/chế độ, khung Lưu ý.
+- Không trộn nhóm cấu hình trên một trang (N1), không chữ kỹ thuật ở chế độ Người mới có test chặn (N5).
+- Test giao diện TC-WB-UI-* chạy trên CI, ảnh 1280/1400 cả hai chế độ, cập nhật file 08.

@@ -37,6 +37,12 @@ export const workbenchHtml = () => `<!doctype html>
   .tag { display: inline-block; background: #f3f4f6; border-radius: 4px; padding: 1px 6px; margin: 1px 3px 1px 0; font-size: 12px; }
   .st { font-weight: 600; font-size: 12px; padding: 2px 7px; border-radius: 4px; }
   .Draft { background: #f3f4f6; } .Ready { background: #dbeafe; } .Running { background: #fef3c7; } .Done { background: #dcfce7; } .Cancelled { background: #fee2e2; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .stat { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
+  .stat b { display: block; font-size: 22px; color: #111827; } .stat span { font-size: 12px; color: #6b7280; }
+  tr.mod td { background: #f3f4f6; font-weight: 600; } tr.unit { cursor: pointer; } tr.unit:hover td { background: #eef2ff; }
+  .st { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .st-ok { background: #dcfce7; color: #166534; } .st-warn { background: #fef3c7; color: #92400e; } .st-err { background: #fee2e2; color: #991b1b; } .st-off { background: #f3f4f6; color: #4b5563; }
   .msg { font-size: 13px; padding: 8px 10px; border-radius: 6px; margin-top: 10px; white-space: pre-wrap; }
   .msg.err { background: #fee2e2; color: #991b1b; } .msg.ok { background: #dcfce7; color: #166534; } .msg.warn { background: #fef3c7; color: #92400e; }
   .muted { color: #6b7280; font-size: 12px; }
@@ -73,11 +79,51 @@ export const workbenchHtml = () => `<!doctype html>
 <body>
 <header>
   <h1>QA Workbench</h1>
-  <nav><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-suite" class="on">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button><button id="t-sync">Đồng bộ <span id="sync-dot"></span></button></nav>
+  <nav><button id="t-home" class="on">Tổng quan</button><button id="t-health">Kiểm tra máy</button><button id="t-tc">Test case</button><button id="t-labels">Màn &amp; nhãn</button><button id="t-suite">Test suite</button><button id="t-plan">Test plan</button><button id="t-lint">Kiểm tra (lint)</button><button id="t-run">Chạy &amp; kết quả <span id="run-dot"></span></button><button id="t-sync">Đồng bộ <span id="sync-dot"></span></button></nav>
   <span style="margin-left:auto" class="muted">Chế độ</span><select id="mode" style="width:auto"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select>
   <a href="/">← Test case (Excel)</a>
 </header>
 <main>
+
+  <section id="v-home">
+    <div class="card">
+      <div class="row"><strong style="flex:1;font-size:16px">Tổng quan</strong><span id="h-env" class="muted"></span><button class="s" id="h-refresh">Làm mới</button></div>
+      <div id="h-cards" class="stats"></div>
+      <div id="h-next"></div>
+    </div>
+    <div class="card">
+      <div class="row"><strong style="flex:1">Từng module</strong><label class="chk" style="margin:0"><input type="checkbox" id="h-only" /> Chỉ module có testcase hoặc nhãn</label></div>
+      <p class="muted">Bấm một dòng để mở testcase của module đó. Nhãn màn hình: 🟢 đủ nhãn, 🟡 thiếu nhãn vài màn, ⚪ chưa thu nhãn (chưa viết được bước tự động).</p>
+      <table><thead><tr><th>Module › Submodule</th><th>Nhãn màn hình</th><th style="width:90px">Testcase</th><th style="width:90px">Tự động</th><th>Lần chạy gần nhất</th></tr></thead><tbody id="h-units"></tbody></table>
+    </div>
+  </section>
+
+  <section id="v-labels" class="hide">
+    <div class="card">
+      <div class="row"><strong style="flex:1;font-size:16px">Màn &amp; nhãn</strong><span id="l-sum" class="muted"></span></div>
+      <p class="muted">Mỗi màn cần đường dẫn để bộ thu thập mở được. Thu xong mới viết được bước tự động trên màn đó. Thu nhãn chỉ đọc giao diện trên môi trường test bằng phiên đã đăng nhập, không lưu dữ liệu. Bấm tên một màn để xem nhãn.</p>
+      <div class="row">
+        <div style="flex:1"><label>Module</label><select id="l-mod"></select></div>
+        <div style="flex:1" id="l-subbox"><label>Submodule</label><select id="l-sub"></select></div>
+      </div>
+      <table style="margin-top:10px"><thead><tr><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
+      <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn các màn của module</button><button class="s" id="l-add">+ Thêm màn</button></div>
+      <p class="muted novice-only">Thêm, sửa, xoá màn và thu nhãn do Lead QA làm ở chế độ Nâng cao. Người mới xem được danh sách màn và nhãn.</p>
+      <div id="l-prog"></div>
+      <div id="l-msg"></div>
+    </div>
+    <div class="card hide adv-only" id="l-form">
+      <strong id="l-ftitle">Thêm màn</strong>
+      <div class="grid3"><div><label>Tên màn</label><input id="l-name" placeholder="${ph('screenName', 'Order Search')}" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="l-url" placeholder="${ph('screenUrl', '/sales/orders')}" /></div><div><label>Loại màn</label><select id="l-kind"></select></div></div>
+      <div id="l-fwarn"></div>
+      <div class="row" style="margin-top:8px"><input id="l-pin" type="password" placeholder="Mã PIN Lead QA" class="hide" style="width:180px" autocomplete="off" /><button class="b" id="l-save">Lưu màn</button><button class="s" id="l-cancel">Hủy</button></div>
+    </div>
+    <div class="card hide" id="l-detail">
+      <div class="row"><strong style="flex:1" id="l-dtitle">Nhãn</strong><input id="l-q" placeholder="Tìm nhãn" style="width:220px" /><button class="s" id="l-dclose">Đóng</button></div>
+      <div id="l-diff"></div>
+      <div style="max-height:420px;overflow:auto"><table><thead><tr><th>Nhãn</th><th style="width:150px">Loại</th><th>Vùng</th><th style="width:110px">Testcase dùng</th></tr></thead><tbody id="l-lbody"></tbody></table></div>
+    </div>
+  </section>
 
   <section id="v-tc" class="hide">
     <div class="card">
@@ -125,14 +171,6 @@ export const workbenchHtml = () => `<!doctype html>
       <div class="row" style="margin-top:12px"><button class="b" id="t-save">Lưu vào Excel</button><button class="s" id="t-check">Kiểm tra các bước</button><button class="s" id="t-clone">Nhân bản testcase</button><button class="s" id="t-close">Đóng</button><span style="flex:1"></span><button class="d" id="t-del">Xóa testcase</button></div>
       <div id="t-msg"></div>
       <div id="t-out"></div>
-    </div>
-    <div class="card hide" id="u-catalog">
-      <strong>Nhãn màn hình của module (Lead QA / Automation)</strong>
-      <p class="muted">Cập nhật nhãn mở từng màn của module trên môi trường test bằng phiên đã đăng nhập, chỉ đọc giao diện, không lưu dữ liệu. Màn chưa có đường dẫn thì thêm ở dưới trước.</p>
-      <div class="row"><button class="b" id="u-harvest">Cập nhật nhãn màn hình</button><button class="s" id="u-affected">Xem testcase bị ảnh hưởng</button></div>
-      <div class="grid3"><div><label>Tên màn</label><input id="u-scname" placeholder="${ph('screenName', 'Order Search')}" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="u-scurl" placeholder="${ph('screenUrl', '/sales/orders')}" /></div><div><label>Loại màn</label><select id="u-sckind"></select></div></div>
-      <div class="row" style="margin-top:8px"><button class="s" id="u-scadd">Thêm màn cần thu thập</button></div>
-      <div id="u-catmsg"></div>
     </div>
     <details class="card hide" id="c-legacy"><summary><strong>Nâng cao: sửa theo cú pháp keyword ở file Excel bất kỳ</strong></summary>
     <div>
@@ -182,7 +220,7 @@ export const workbenchHtml = () => `<!doctype html>
     </details>
   </section>
 
-  <section id="v-suite">
+  <section id="v-suite" class="hide">
     <div class="card">
       <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b" id="s-new">+ Suite mới</button></div>
       <p class="muted">Mỗi module và submodule có sẵn suite "Tất cả testcase tự động" (dòng có nhãn Mặc định). Bấm một dòng để xem, chạy, hoặc tạo suite riêng từ đó. <span id="s-emptynote"></span></p>
@@ -356,14 +394,16 @@ async function api(method, url, body) {
   return { ok: r.ok, ...j };
 }
 function tab(name) {
-  for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  for (const t of ['home', 'health', 'tc', 'labels', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
+  if (name === 'home') loadHome();
+  if (name === 'labels') initLabels();
   if (name === 'lint') runLint();
   if (name === 'health') { runHealth(); loadEnvForm(); loadPinCard(); }
   if (name === 'sync') loadSync(true);
   if (name === 'tc') { if (!CAT) initTc(); initModuleTc(); }
   if (name === 'run') { pollRun(); loadResults(); }
 }
-$('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
+$('t-home').onclick = () => tab('home'); $('t-labels').onclick = () => tab('labels'); $('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
 
 async function runLint() {
   const r = await api('GET', '/api/qa/lint');
@@ -619,5 +659,6 @@ loadMode();
 </script>
 <script src="/workbench/run.js"></script>
 <script src="/workbench/tc.js"></script>
+<script src="/workbench/home.js"></script>
 </body>
 </html>`;

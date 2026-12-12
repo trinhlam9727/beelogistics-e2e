@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ResultRecord, RunResultsReport } from '../runner/report/json-reporter';
 import { loadPlans, type Plan, type PlanStatus } from './store';
-import { projectRoot } from '../paths';
+import { inProject, projectRoot } from '../paths';
 
 /**
  * U.9–U.11: gộp kết quả nhiều lượt Playwright thành một lần chạy, bảng tổng theo module/submodule,
@@ -152,4 +152,32 @@ export function planSummary(planId: string) {
     bySuite.set(k, x);
   }
   return { plan: planId, status: eff, run, runId: r.runId, generatedAt: r.generatedAt, environmentStatus: r.environmentStatus, environmentError: r.environmentError, summary: r.summary, groups: groupByModule(r.tests), suites: [...bySuite.values()], parts: r.parts ?? [] };
+}
+
+/** U.15: lần chạy gần nhất có testcase của từng module/submodule (đọc tối đa `limit` lần chạy mới nhất trong results/) */
+export interface UnitLastRun { runId: string; at: string; total: number; passed: number; failed: number; skipped: number }
+export function lastRunsByUnit(limit = 40): Record<string, UnitLastRun> {
+  const dir = inProject('results');
+  const out: Record<string, UnitLastRun> = {};
+  let ids: { id: string; t: number }[] = [];
+  try {
+    ids = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'results.json')))
+      .map((d) => ({ id: d.name, t: fs.statSync(path.join(dir, d.name, 'results.json')).mtimeMs })).sort((a, b) => b.t - a.t).slice(0, limit);
+  } catch { return out; }
+  for (const { id, t } of ids) {
+    const r = readReport(id);
+    if (!r) continue;
+    const by: Record<string, UnitLastRun> = {};
+    for (const x of r.tests ?? []) {
+      if (x.module === 'Đăng nhập') continue;
+      const k = `${x.module}›${x.submodule ?? ''}`;
+      const c = (by[k] ??= { runId: id, at: r.generatedAt ?? new Date(t).toISOString(), total: 0, passed: 0, failed: 0, skipped: 0 });
+      c.total++;
+      if (x.status === 'passed' || x.status === 'flaky') c.passed++;
+      else if (x.status === 'skipped') c.skipped++;
+      else c.failed++;
+    }
+    for (const [k, v] of Object.entries(by)) out[k] ??= v;
+  }
+  return out;
 }
