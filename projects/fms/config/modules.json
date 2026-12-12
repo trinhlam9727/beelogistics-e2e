@@ -49,12 +49,12 @@
           "menu": [
             "Sales & Quotation › Inquiry"
           ],
-          "screens": [],
-          "planned": [
+          "screens": [
             "Inquiry Search",
             "Inquiry Create",
             "Inquiry Detail"
-          ]
+          ],
+          "planned": []
         },
         {
           "id": "QUO",
