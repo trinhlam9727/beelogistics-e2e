@@ -6,7 +6,8 @@ const CHIP_CLASS = { 'san-sang': 'st-ok', 'can-xem': 'st-warn', 'phai-sua': 'st-
 const SCREEN_CHIP = { 'da-thu': ['st-ok', '🟢'], 'co-nhan-thieu-duong-dan': ['st-warn', '🟡'], 'du-kien': ['st-off', '⚪'], 'thieu-duong-dan': ['st-off', '⚪'], 'dang-thu': ['st-warn', '⏳'], loi: ['st-err', '🔴'] };
 const fmtTime = (iso) => fmtDT(iso);
 const isAdv = () => (modeInfo.mode || 'nguoi-moi') === 'nang-cao';
-function chip(text, cls) { return el('span', text, 'st ' + cls); }
+// Design System 8.5: badge có chấm màu + chữ. Bỏ biểu tượng tròn màu ở đầu chữ để không hiện hai dấu màu cạnh nhau.
+function chip(text, cls) { return el('span', String(text || '').replace(/^[\u{1F7E0}-\u{1F7EB}\u{1F534}\u{1F535}\u{26AA}\u{26AB}\u{23F3}\s]+/u, ''), 'st ' + cls); }
 
 // ---------------- U.15.1 Tổng quan ----------------
 let HOME = null;
@@ -60,8 +61,8 @@ function renderHome() {
       const lab = el('td', ''); lab.appendChild(chip(x.chipLabel, CHIP_CLASS[x.chip])); lab.appendChild(el('div', x.screensReady + '/' + x.screens + ' màn có nhãn', 'muted'));
       lab.onclick = (e) => { e.stopPropagation(); openLabels(x.key); };
       tr.appendChild(name); tr.appendChild(lab);
-      tr.appendChild(el('td', String(x.cases)));
-      tr.appendChild(el('td', String(x.auto)));
+      tr.appendChild(el('td', String(x.cases), 'num'));
+      tr.appendChild(el('td', String(x.auto), 'num'));
       const run = el('td', '');
       if (x.lastRun) {
         run.appendChild(el('div', fmtTime(x.lastRun.at)));
@@ -150,7 +151,7 @@ function renderScreens() {
     tr.appendChild(nm);
     tr.appendChild(el('td', x.url || '—', x.url ? '' : 'muted'));
     tr.appendChild(el('td', x.kindLabel || '—', x.kindLabel ? '' : 'muted'));
-    tr.appendChild(el('td', String(x.elements)));
+    tr.appendChild(el('td', String(x.elements), 'num'));
     const st = el('td', ''); const [cls, ic] = SCREEN_CHIP[x.status] || ['st-off', ''];
     st.appendChild(chip(ic + ' ' + x.statusLabel, cls));
     if (x.error) st.appendChild(el('div', x.error, 'c-ung-dung'));

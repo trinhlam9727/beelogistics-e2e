@@ -75,6 +75,9 @@ for (const a of document.querySelectorAll('.hist .hist-all')) a.onclick = (e) =>
 function prepTables(root) {
   for (const t of (root || document).querySelectorAll('table')) {
     for (const th of t.querySelectorAll('th:not([scope])')) th.setAttribute('scope', 'col');
+    // Cột số (ô có class num) thì tiêu đề cũng canh phải (Design System 10)
+    const first = t.tBodies[0] && t.tBodies[0].rows[0];
+    if (first) [...t.querySelectorAll('thead th')].forEach((th, i) => { const td = first.cells[i]; if (td && td.classList.contains('num')) th.classList.add('num'); });
     const p = t.parentElement;
     if (t.dataset.wrapped || !p) continue;
     t.dataset.wrapped = '1';

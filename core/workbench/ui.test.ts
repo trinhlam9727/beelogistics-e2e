@@ -13,7 +13,8 @@ import * as http from 'node:http';
 import type { Browser, Page } from '@playwright/test';
 
 const REPO = path.resolve(__dirname, '..', '..');
-const PROJ = path.join(REPO, 'projects', 'fms');
+// G-39: dữ liệu lấy từ bản chụp đóng băng, không từ projects/fms thật (QA thêm màn/testcase thì test không đỏ)
+const PROJ = path.join(__dirname, 'fixtures', 'fms-snapshot');
 
 function chromiumExe(): string | null {
   const exe = process.env.WB_TEST_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
@@ -67,6 +68,15 @@ async function open(c: Ctx, width = 1280): Promise<Page> {
   await page.goto(c.url);
   await page.locator('#h-units tr').first().waitFor();
   return page;
+}
+/** Chờ toast "ok" MỚI (Design System 8.10): đếm số toast đã hiện trên trang, không nhầm toast của thao tác trước */
+const seenToasts = new WeakMap<Page, number>();
+async function okToast(page: Page) {
+  const seen = seenToasts.get(page) ?? 0;
+  await page.waitForFunction((n) => Number(document.body.dataset.toasts || 0) > n, seen);
+  const r = await page.evaluate(() => ({ n: Number(document.body.dataset.toasts), kind: document.body.dataset.lastToast }));
+  seenToasts.set(page, r.n);
+  assert.equal(r.kind, 'ok', 'thông báo là thành công');
 }
 async function advanced(dir: string) {
   const { setLeadPin, setMode } = await import('./mode');
@@ -133,9 +143,9 @@ test('TC-WB-UI-13 lịch sử thay đổi: đổi tên người dùng, môi trư
   await page.locator('#e-fields input[type=password]').first().waitFor();
   await page.locator('#e-fields input[type=password]').first().fill('MatKhau-Gia-123');
   await page.click('#e-save');
-  await page.locator('#e-msg .msg.ok').waitFor();
+  await okToast(page);
   // Đổi môi trường sang UAT rồi về TEST
-  await page.selectOption('#e-env', 'uat'); await page.locator('#e-envmsg .msg.ok').waitFor();
+  await page.selectOption('#e-env', 'uat'); await okToast(page);
   await page.waitForFunction(() => document.getElementById('f-env')!.textContent === 'UAT');
   await page.selectOption('#e-env', 'test'); await page.waitForFunction(() => document.getElementById('f-env')!.textContent === 'TEST');
   await page.waitForFunction(() => document.querySelectorAll('.hist[data-page="env"] .hist-body tr').length >= 3);
@@ -171,20 +181,20 @@ test('TC-WB-UI-14 trang 1.2 Module: Lead thêm, đổi tên, đổi thứ tự, 
   await page.click('#t-modules'); await page.locator('#md-body tr').first().waitFor();
   // Thêm module có một submodule
   await page.click('#md-addmod'); await page.fill('#md-name', 'Kho bãi'); await page.fill('#md-sub', 'Nhập kho'); await page.click('#md-save');
-  await page.locator('#md-msg .msg.ok').waitFor();
+  await okToast(page);
   assert.deepEqual(lintErrors(), [], 'sau khi thêm');
   const added = loadModulesCfg().modules.at(-1)!;
   assert.equal(added.name, 'Kho bãi'); assert.equal(added.submodules?.[0].name, 'Nhập kho');
   // Đổi tên hiển thị: mã và file giữ nguyên
   const row = page.locator('#md-body tr.mod', { hasText: 'Kho bãi' });
   await row.getByRole('button', { name: 'Đổi tên' }).click(); await page.fill('#md-name', 'Kho hàng'); await page.click('#md-save');
-  await page.locator('#md-msg .msg.ok').waitFor();
+  await okToast(page);
   const renamed = loadModulesCfg().modules.at(-1)!;
   assert.equal(renamed.name, 'Kho hàng'); assert.equal(renamed.id, added.id); assert.equal(renamed.submodules?.[0].file, added.submodules?.[0].file);
   assert.deepEqual(lintErrors(), [], 'sau khi đổi tên');
   // Lên một bậc
   await page.locator('#md-body tr.mod', { hasText: 'Kho hàng' }).getByTitle('Lên một bậc').click();
-  await page.locator('#md-msg .msg.ok').waitFor();
+  await okToast(page);
   const order = loadModulesCfg().modules.map((m) => m.id);
   assert.equal(order.indexOf(added.id), order.length - 2);
   assert.deepEqual(lintErrors(), [], 'sau khi đổi thứ tự');
@@ -194,7 +204,7 @@ test('TC-WB-UI-14 trang 1.2 Module: Lead thêm, đổi tên, đổi thứ tự, 
   const blocked = await page.evaluate(async (key) => (await (await fetch('/api/qa/modules', { method: 'POST', headers: { 'x-workbench': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'remove', key }) })).json()).error, added.id + '.' + added.submodules![0].id);
   assert.match(blocked, /ít nhất một submodule/);
   // Module chưa có testcase không xóa được khi còn submodule; thêm module không submodule rồi xóa
-  await page.click('#md-addmod'); await page.fill('#md-name', 'Tạm'); await page.click('#md-save'); await page.locator('#md-msg .msg.ok').waitFor();
+  await page.click('#md-addmod'); await page.fill('#md-name', 'Tạm'); await page.click('#md-save'); await okToast(page);
   await page.locator('#md-body tr.mod', { hasText: 'Tạm' }).getByRole('button', { name: 'Xóa' }).click();
   await page.waitForFunction(() => !/Tạm/.test(document.getElementById('md-body')!.textContent!));
   assert.deepEqual(lintErrors(), [], 'sau khi xóa');
@@ -232,17 +242,124 @@ test('TC-WB-UI-15 Màn & nhãn tách 3 tab con; chưa chọn màn thì tab Nhãn
   await page.close();
 }));
 
-test('TC-WB-UI-16 ảnh màn hình 1280 và 1400, Người mới và Nâng cao (chỉ chạy khi đặt WB_SHOTS)', async (t) => {
+// ---------- Design System v2.0.0 (12-design-system.md): kiểm tự động mục 13 ----------
+const UI_SOURCES = ['ui.ts', 'ui-home.js', 'ui-setup.js', 'ui-run.js', 'ui-tc.js'];
+const stripComments = (src: string) => src.split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '').replace(/\s\/\/ [^'"`]*$/, '')).join('\n');
+
+test('TC-WB-UI-17 (DS 2, 10) không có mã màu cứng ngoài styles.css :root; không dùng confirm/alert/prompt của trình duyệt; ngày giờ không dùng toLocale', () => {
+  const found: string[] = [];
+  for (const f of UI_SOURCES) {
+    const src = stripComments(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+    src.split('\n').forEach((line, i) => {
+      for (const re of [/#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?(?![\w-])(?=[\s;,)'"])/g, /\brgba?\(/g, /\bhsla?\(/g]) {
+        for (const m of line.matchAll(re)) found.push(`${f}:${i + 1} màu cứng ${m[0]}`);
+      }
+      if (/(?<![\w.$])(confirm|alert|prompt)\(/.test(line)) found.push(`${f}:${i + 1} hộp thoại trình duyệt`);
+      if (/toLocale(Date|Time)?String/.test(line)) found.push(`${f}:${i + 1} toLocale`);
+    });
+  }
+  // styles.css: mọi giá trị màu nằm trong khối :root, phần còn lại chỉ dùng var(--...)
+  const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+  const rootEnd = css.indexOf('}', css.indexOf(':root'));
+  css.slice(rootEnd + 1).split('\n').forEach((line, i) => {
+    if (/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/.test(line.replace(/\/\*.*?\*\//g, ''))) found.push(`styles.css (sau :root) dòng +${i + 1}: ${line.trim()}`);
+  });
+  assert.deepEqual(found, []);
+});
+
+test('TC-WB-UI-18 (DS 11) phím Tab: mọi nút, ô nhập, liên kết nhận focus đều có viền focus nhìn thấy', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  const bad: string[] = [];
+  for (const name of ['home', 'modules', 'labels', 'env', 'health', 'suite', 'run']) {
+    await page.click('#t-' + name); await page.waitForTimeout(400);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      const r = await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement | null;
+        if (!e || e === document.body) return null;
+        const cs = getComputedStyle(e);
+        return { tag: e.tagName + (e.id ? '#' + e.id : '') + ' ' + (e.textContent ?? '').trim().slice(0, 20), ok: (cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px') || cs.boxShadow !== 'none' };
+      });
+      if (r && !r.ok) bad.push(name + ': ' + r.tag);
+    }
+  }
+  assert.deepEqual([...new Set(bad)], [], 'phần tử nhận focus mà không có viền focus');
+  await page.close();
+}));
+
+test('TC-WB-UI-19 (DS 8.6) hộp xác nhận chuẩn: bấm Chạy suite → modal (focus trong modal, Tab không thoát ra), Esc đóng, không chạy gì, focus về nút Chạy', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  await page.click('#t-suite');
+  const row = page.locator('#s-body tr[style*="pointer"]').first();
+  await row.waitFor(); await row.click();
+  await page.locator('#s-run').waitFor({ state: 'visible' });
+  await page.focus('#s-run'); await page.keyboard.press('Enter');
+  const dlg = page.locator('.modal[role=dialog]');
+  await dlg.waitFor();
+  assert.equal(await dlg.getAttribute('aria-modal'), 'true');
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.modal')), 'focus không rời modal');
+  }
+  await page.keyboard.press('Escape');
+  await dlg.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 's-run', 'focus trở về nút đã mở modal');
+  const st = await page.evaluate(async () => (await fetch('/api/qa/run/status')).json());
+  assert.notEqual((st as { status?: string }).status, 'running', 'Esc là Hủy: không chạy suite');
+  await page.close();
+}));
+
+test('TC-WB-UI-20 (DS 13) 5 mức màn hình 1440, 1280, 992, 768, 375: không trang nào bị tràn ngang; dưới 768 menu trái thành thanh trên', async (t) => withWorkbench(t, async (c) => {
+  const over: string[] = [];
+  for (const w of [1440, 1280, 992, 768, 375]) {
+    const page = await open(c, w);
+    for (const name of MENU) {
+      await page.click('#t-' + name); await page.waitForTimeout(name === 'health' ? 1200 : 350);
+      const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+      if (r.sw > r.cw + 1) over.push(`${w}px ${name}: rộng ${r.sw} > ${r.cw}`);
+    }
+    if (w < 768) {
+      const pos = await page.evaluate(() => getComputedStyle(document.getElementById('menu')!.closest('nav, aside') ?? document.getElementById('menu')!).position);
+      assert.notEqual(pos, 'fixed', 'màn hẹp: menu không đè nội dung');
+    }
+    await page.close();
+  }
+  assert.deepEqual(over, []);
+}));
+
+test('TC-WB-UI-21 (DS 11) mọi trang: tiêu đề cột có scope=col; nút chỉ có biểu tượng có aria-label; trạng thái có chữ, không chỉ màu; ô ngày giờ đúng dd/MM/yyyy HH:mm', async (t) => withWorkbench(t, async (c) => {
+  await advanced(c.dir);
+  const page = await open(c);
+  const bad: string[] = [];
+  for (const name of [...MENU, ...ADV_MENU]) {
+    await page.click('#t-' + name); await page.waitForTimeout(name === 'health' ? 1200 : 400);
+    const r = await page.evaluate((sec) => {
+      const root = document.getElementById(sec)!; const out: string[] = [];
+      root.querySelectorAll('th').forEach((th) => { if (th.getAttribute('scope') !== 'col' && th.closest('thead')) out.push('th thiếu scope: ' + th.textContent); });
+      root.querySelectorAll('button').forEach((b) => { if (!/[\p{L}\p{N}]/u.test(b.textContent ?? '') && !b.getAttribute('aria-label')) out.push('nút biểu tượng thiếu aria-label: ' + b.outerHTML.slice(0, 80)); });
+      root.querySelectorAll('.st, .badge').forEach((s) => { if ((s as HTMLElement).offsetParent && !/[\p{L}\p{N}]/u.test(s.textContent ?? '')) out.push('trạng thái chỉ có màu: ' + s.outerHTML.slice(0, 80)); });
+      const txt = root.innerText;
+      for (const m of txt.matchAll(/\b\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?\b/g)) out.push('ngày sai định dạng: ' + txt.slice(Math.max(0, m.index! - 50), m.index! + 12).replace(/\s+/g, ' '));
+      return out;
+    }, 'v-' + name);
+    for (const x of r) bad.push(name + ': ' + x);
+  }
+  assert.deepEqual([...new Set(bad)], []);
+  await page.close();
+}));
+
+test('TC-WB-UI-16 ảnh màn hình 1440, 1280, 992, 768, Người mới và Nâng cao (chỉ chạy khi đặt WB_SHOTS)', async (t) => {
   const out = process.env.WB_SHOTS;
   if (!out) { t.skip('không đặt WB_SHOTS'); return; }
   await withWorkbench(t, async (c) => {
     fs.mkdirSync(out, { recursive: true });
     for (const mode of ['nguoi-moi', 'nang-cao']) {
       if (mode === 'nang-cao') await advanced(c.dir);
-      for (const w of [1280, 1400]) {
+      for (const w of [1440, 1280, 992, 768]) {
         const page = await open(c, w);
-        for (const name of ['home', 'modules', 'labels', 'env', 'pin', 'sync']) {
-          await page.click('#t-' + name); await page.waitForTimeout(700);
+        for (const name of ['home', 'modules', 'labels', 'env', 'health', 'suite', 'run']) {
+          await page.click('#t-' + name); await page.waitForTimeout(name === 'health' ? 1500 : 700);
           await page.screenshot({ path: path.join(out, `${mode}-${w}-${name}.png`) });
         }
         await page.close();

@@ -1489,6 +1489,14 @@ test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến tr
     const role = items.find((x) => x.id === 'role-user')!;
     assert.equal(role.status, 'ok');
     assert.deepEqual(role.action, { id: 'login-user', label: 'Đăng nhập lại' }, 'phiên còn hạn vẫn có nút Đăng nhập lại');
+    // 3) G-40 lịch sử: mỗi lần bấm ghi "Bấm đăng nhập lại", kết quả ghi thành công / không thành công; không lộ mật khẩu
+    const { readAudit } = await import('./audit');
+    const hist = readAudit('env', 20).map((e) => e.action + ' ' + (e.detail ?? '')).reverse();
+    assert.equal(hist.filter((x) => /^Bấm đăng nhập lại vai Người dùng/.test(x)).length, 2, hist.join(' | '));
+    assert.ok(hist.some((x) => /Người dùng: không thành công/.test(x)), hist.join(' | '));
+    assert.ok(hist.some((x) => /Người dùng: thành công, đã lưu phiên/.test(x)), hist.join(' | '));
+    const raw = fs.readFileSync(path.join(dir, '.runner', 'audit.jsonl'), 'utf8');
+    assert.ok(!/dung-mk/.test(raw) && !/sai-mk/.test(raw), 'lịch sử không chứa mật khẩu');
   } finally {
     wb?.close(); app.close();
     process.chdir(prev.cwd);

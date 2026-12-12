@@ -5,7 +5,7 @@ Dành cho người làm nghiệp vụ chưa dùng automation bao giờ. Đọc t
 ## 1. Một trang: 4 bước
 
 **Bước 1. Mở Workbench và kiểm tra máy**
-Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ mở `http://127.0.0.1:3000/workbench`. Vào tab **Kiểm tra máy**:
+Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ mở `http://127.0.0.1:3000/workbench`. Ở menu trái chọn **1.7 Kiểm tra máy**:
 - Xanh: dùng được.
 - Vàng: nên xem lại.
 - Đỏ: phải sửa trước khi chạy. Mỗi dòng đỏ có cột "Cách sửa".
@@ -13,7 +13,7 @@ Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ m�
 ![Tab Kiểm tra máy](hinh-nhap-mon/1-kiem-tra-may.png)
 
 **Bước 2. Viết testcase đầu tiên**
-1. Vào tab **Test case**, chọn Module (ví dụ Partner) rồi chọn Chức năng (sheet), ví dụ Search.
+1. Ở menu trái chọn **2.1 Testcase theo module**, chọn Module (ví dụ Partner) rồi chọn Chức năng (sheet), ví dụ Search.
 2. Bấm **+ Testcase mới**. Muốn có sẵn khung thì chọn một mẫu trong ô "Tạo từ mẫu…".
 3. Điền Mô tả ngắn, chọn Loại case, Ưu tiên. Mã testcase tự sinh.
 4. Ở **Các bước**, mỗi bước chọn một câu có sẵn rồi chọn tên ô hoặc nút từ danh sách. Dưới mỗi bước có một dòng "Ví dụ".
@@ -23,7 +23,7 @@ Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ m�
 ![Viết testcase](hinh-nhap-mon/2-viet-testcase.png)
 
 **Bước 3. Gom testcase vào suite và chạy**
-1. Vào tab **Test suite**. Mỗi module đã có sẵn suite "Tất cả testcase tự động"; bấm vào dòng đó rồi bấm **▶ Chạy suite**.
+1. Ở menu trái chọn **3.1 Suite**. Mỗi module đã có sẵn suite "Tất cả testcase tự động"; bấm vào dòng đó rồi bấm **▶ Chạy suite**.
 2. Muốn chỉ chạy một phần thì bấm **+ Suite mới**, chọn Module, tick bộ lọc (ví dụ Priority P1) hoặc tick từng testcase. Ô xanh cho biết **bao nhiêu testcase sẽ chạy**.
 3. Bấm **Lưu**, rồi **▶ Chạy suite**.
 
@@ -45,7 +45,7 @@ Bấm đúp `mo-workbench.bat` trong thư mục dự án. Trình duyệt sẽ m�
 | Thiếu dữ liệu test | Điều kiện trước chưa có | Chuẩn bị dữ liệu rồi chạy lại |
 | Lỗi đã biết | Testcase gắn Bug-known, fail như dự kiến | Không cần ghi bug mới |
 
-Xong việc thì vào tab **Đồng bộ** để gửi lên cho Lead QA duyệt. Máy không bao giờ đẩy thẳng lên main.
+Xong việc thì chọn **1.6 Đồng bộ GitHub** ở menu trái để gửi lên cho Lead QA duyệt. Máy không bao giờ đẩy thẳng lên main.
 
 ## 2. Bảng thuật ngữ
 
@@ -63,6 +63,7 @@ Xong việc thì vào tab **Đồng bộ** để gửi lên cho Lead QA duyệt.
 | Bộ kỹ thuật | Suite do người làm automation soạn (E2E, smoke, ma trận trạng thái). Người dùng nghiệp vụ chỉ xem và chạy theo quyền |
 | Plan | Một đợt test gồm nhiều suite, có thời gian, tiêu chí đạt và trạng thái (tự chuyển Running/Done khi chạy) |
 | Chế độ Người mới / Nâng cao | Người mới (mặc định) chỉ chạy testcase không ghi dữ liệu lên TEST. Nâng cao cần PIN của Lead |
+| Thông báo | Lưu / đổi thành công: ô nhỏ hiện góc trên-phải rồi tự tắt sau 3 giây (rê chuột vào để giữ). Lỗi: dòng đỏ ngay dưới chỗ vừa bấm, không tự tắt. Xóa hay chạy: hiện hộp hỏi lại, bấm **Hủy** hoặc phím Esc để thôi |
 | Lỗi đã biết (Bug-known) | Testcase viết theo kết quả đúng nhưng đang fail vì bug đã có BugID |
 
 ## 3. Bài tập nhập môn: 3 testcase trên Partner Search
@@ -109,5 +110,5 @@ Cả 3 đáp án chỉ đọc, chạy được ở chế độ Người mới. B
 | --- | --- |
 | "Bước N: màn X không có nút Y" khi bấm Kiểm tra các bước | Chọn tên từ danh sách thay vì gõ; nếu danh sách không có thì màn chưa được cập nhật nhãn, báo Lead |
 | Suite báo "0 testcase sẽ chạy" | Testcase chưa bật Chạy tự động, hoặc có bước lưu dữ liệu (Người mới không chạy). Tick "Hiện cả testcase không chạy" để xem lý do |
-| Kết quả có dải đỏ "Lỗi môi trường" | Không phải lỗi testcase: kiểm tra tab Kiểm tra máy, thử mở TEST bằng tay |
+| Kết quả có dải đỏ "Lỗi môi trường" | Không phải lỗi testcase: vào 1.7 Kiểm tra máy, thử mở TEST bằng tay |
 | Không chọn được chế độ Nâng cao | Cần PIN của Lead QA |

@@ -110,7 +110,7 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="u-msg"></div>
       <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
         <select id="u-tpl" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" style="width:auto"></select>
-        <button class="b" id="u-new">+ Testcase mới</button></div>
+        <button class="b hide" id="u-new" aria-hidden="true" tabindex="-1">+ Testcase mới</button></div>
       <div style="max-height:320px;overflow:auto"><table><thead><tr><th style="width:40px">STT</th><th>Mã</th><th>Summary</th><th>Ưu tiên</th><th>Tự động</th></tr></thead><tbody id="u-body"></tbody></table></div>
     </div>
     <div class="card hide" id="t-form">
@@ -195,7 +195,7 @@ export const workbenchHtml = () => `<!doctype html>
   <section id="v-suite" class="hide">
     <div class="phead"><span class="pc">3.1</span><div><h2>Suite</h2><p>Nhóm testcase để chạy cùng nhau. Mỗi module có sẵn suite "Tất cả testcase tự động".</p></div><div class="pa"><button class="b" id="s-new-top">+ Suite mới</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b" id="s-new">+ Suite mới</button></div>
+      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b hide" id="s-new" aria-hidden="true" tabindex="-1">+ Suite mới</button></div>
       <p class="muted">Mỗi module và submodule có sẵn suite "Tất cả testcase tự động" (dòng có nhãn Mặc định). Bấm một dòng để xem, chạy, hoặc tạo suite riêng từ đó. <span id="s-emptynote"></span></p>
       <table><thead><tr><th>Suite</th><th>Module › Submodule</th><th>Chọn testcase</th><th>Số testcase sẽ chạy</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
@@ -409,18 +409,27 @@ const H = { 'Content-Type': 'application/json', 'x-workbench': '1' };
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 function lines(v) { return (v || '').split(/\\n/).map((x) => x.trim()).filter(Boolean); }
 // Báo trong trang chỉ cho lỗi và cảnh báo (cần giữ lại để đọc); báo thành công hiện bằng toast (Design System 8.10)
-function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (!text) return; if (kind === 'ok') { toast('ok', text); return; } b.appendChild(el('div', text, 'msg ' + kind)); }
+// Kết quả thao tác "ok" ngắn đi ra toast (Design System 8.10). Ô trạng thái cần đọc lại (tình trạng máy, kết quả đăng nhập, nhật ký đồng bộ) giữ tại chỗ.
+const KEEP_INLINE = new Set(['h-msg', 'h-loginmsg', 'e-loginmsg', 'y-msgbox']);
+function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (!text) return; if (kind === 'ok' && !KEEP_INLINE.has(box)) { toast('ok', text); return; } b.appendChild(el('div', text, 'msg ' + kind)); }
 // Design System 10: ngày giờ dd/MM/yyyy HH:mm, giờ HH:mm; ô trống hiện "—"
 const pad2 = (n) => String(n).padStart(2, '0');
 function fmtDT(iso) { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return String(iso); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+// Ngày không có giờ (yyyy-MM-dd của ô date) → dd/MM/yyyy
+function fmtD(v) { const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (v || '—'); }
 function fmtHM(iso) { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? String(iso) : pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 // Design System 8.10: toast góc trên-phải, tự ẩn sau 3 giây, có nút đóng
 function toast(kind, text) {
   let box = $('toasts'); if (!box) { box = el('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
   const t = el('div', '', 'toast ' + (kind || 'ok')); t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  // Đếm toast để test (và Q-GATE) chờ đúng thông báo của thao tác vừa bấm
+  document.body.dataset.toasts = String(Number(document.body.dataset.toasts || 0) + 1); document.body.dataset.lastToast = kind || 'ok';
   t.appendChild(el('div', text, 'tx'));
   const x = el('button', '✕'); x.setAttribute('aria-label', 'Đóng thông báo'); x.onclick = () => t.remove(); t.appendChild(x);
-  box.appendChild(t); setTimeout(() => t.remove(), 3000);
+  // 3 giây; rê chuột lên thì giữ lại để đọc hết
+  let timer = setTimeout(() => t.remove(), 3000);
+  t.onmouseenter = () => clearTimeout(timer); t.onmouseleave = () => { timer = setTimeout(() => t.remove(), 1500); };
+  box.appendChild(t);
   return t;
 }
 // Design System 8.6: modal chuẩn thay cho confirm()/alert(): header/body/footer, Esc đóng, khóa focus trong modal, trả focus khi đóng

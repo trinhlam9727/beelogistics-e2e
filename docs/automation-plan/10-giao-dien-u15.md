@@ -116,3 +116,33 @@ Nghiệm thu người dùng (Trinh dùng 15 phút, trả lời được 4/5 câu
 | G-37 | Sau Đồng bộ lên, máy bị kẹt ở nhánh wb/… (chị tưởng đã có bản mới nhất); "Lấy bản mới nhất" từ chối vì qa.js đổi ký tự xuống dòng | Tab Đồng bộ luôn có câu "Máy đang ở bản chính" hoặc "Máy đang ở bản gửi duyệt lúc 00:03 ngày 13/12, chưa về bản chính" (đã gộp thì nói rõ). "Lấy bản mới nhất": bản gửi duyệt đã được gộp (merge hoặc squash) thì đưa máy về bản chính; chưa gộp thì ở lại, giữ testcase và lấy thêm bản mới của main. File chỉ khác xuống dòng tự bỏ; file sửa thật thì báo tên file và cách bỏ bằng GitHub Desktop. |
 
 Test: TC-WB-G37 dựng repo giả có máy Lead, đi đủ các bước: gửi duyệt, chưa gộp, gộp squash, file đổi xuống dòng và file sửa thật. TC-WB-G31 chạy bộ thu nhãn thật trên trang giả lập: chưa có phiên thì tự đăng nhập và thu được nhãn; phiên hết hạn thì đăng nhập lại; sai mật khẩu thì chỉ bấm đăng nhập 1 lần. TC-WB-G33 thu 1 trong 2 màn, kiểm màn còn lại giữ nguyên từng nhãn. TC-WB-G36 kiểm dải nhắc bản mới và câu ở tab Đồng bộ.
+
+## 9. Phần B đã làm (PR B, @qa/core 0.7.0, 13/12)
+
+**Menu và trang.** Menu trái theo nhóm "1. Thiết lập hệ thống" (1.1 Project, 1.2 Module & Submodule, 1.3 Màn & nhãn, 1.4 Môi trường & tài khoản, 1.5 Chế độ & PIN, 1.6 Đồng bộ GitHub, 1.7 Kiểm tra máy), 2 Testcase, 3 Suite & Plan, 4 Chạy & kết quả, 5 Nâng cao (chỉ hiện ở chế độ Nâng cao). Mỗi mục là một trang riêng, đầu trang cùng mã với menu. Số đếm trên menu (M1), lịch sử thay đổi trên từng trang cấu hình (M6, "chỗ check lại"), chân menu ghi project, môi trường, chế độ, người dùng (M9). Link sâu `/workbench#health` mở thẳng một trang.
+
+**Design System v2.0.0** (file 12, bắt buộc). Toàn bộ màu, cỡ chữ, khoảng cách, bo góc, bóng nằm ở `core/workbench/styles.css` `:root`; mã giao diện chỉ dùng `var(--...)`. Thành phần theo §8: nút 34px (chính / phụ / nguy hiểm), ô nhập, bảng (tiêu đề chữ hoa, dòng ≥44px, ô số canh phải, ô trống "—", ô tìm), badge chấm + chữ, tab con có phím ←/→, toast góc trên-phải 3 giây, hộp xác nhận chuẩn (Esc, giữ focus, trả focus), tooltip, lịch sử thay đổi. Ngày giờ dd/MM/yyyy HH:mm. Năm mức màn hình: dưới 768px menu chuyển lên đầu trang, bảng cuộn ngang trong khung, trang không tràn.
+
+**Thông báo.** Lưu, đổi, xóa thành công: toast tự ẩn (rê chuột vào thì giữ). Lỗi và cảnh báo: dòng đỏ / vàng tại chỗ, không tự ẩn. Ô tình trạng máy (1.7), kết quả đăng nhập (1.4, 1.7) và nhật ký đồng bộ (1.6) giữ tại chỗ vì người dùng cần đọc lại.
+
+**G-38.** Màn có nhãn nhưng chưa có đường dẫn: badge vàng "Thiếu đường dẫn – bấm Sửa để nhập", ô tick khóa 🔒 kèm câu giải thích, Tổng quan đếm số màn thiếu đường dẫn.
+
+**G-40 lịch sử.** Mỗi lần bấm Đăng nhập lại ghi "Bấm đăng nhập lại vai …", khi xong ghi "thành công, đã lưu phiên" hoặc "không thành công" kèm lý do dễ hiểu. Không ghi mật khẩu.
+
+**Test (CI).** TC-WB-UI-10..21 chạy trình duyệt thật trên Workbench thật (dữ liệu từ bản chụp đóng băng):
+
+| Mã | Kiểm |
+|---|---|
+| UI-10/11 | Menu, mỗi mục đúng một trang, đầu trang đúng mã, link sâu |
+| UI-12 | Không chữ kỹ thuật ở chế độ Người mới |
+| UI-13 | Lịch sử ghi ai / lúc nào / đổi gì, không có mật khẩu |
+| UI-14 | Trang Module: thêm, đổi tên, đổi thứ tự, xóa module trống, cấu hình vẫn hợp lệ |
+| UI-15 | Tab con Màn & nhãn, trang Project |
+| UI-16 | Ảnh 1440 / 1280 / 992 / 768, hai chế độ (đặt WB_SHOTS) |
+| UI-17 | Không mã màu ngoài `:root`, không confirm/alert/prompt, không toLocale |
+| UI-18 | Phím Tab: mọi phần tử nhận focus có viền focus |
+| UI-19 | Bấm Chạy suite → hộp xác nhận, Tab không thoát ra, Esc đóng, không chạy, focus về nút |
+| UI-20 | Không tràn ngang ở 1440 / 1280 / 992 / 768 / 375 |
+| UI-21 | `th scope=col`, nút biểu tượng có aria-label, trạng thái có chữ, ngày đúng định dạng |
+
+Ảnh: `docs/automation-plan/hinh-u15b/`.

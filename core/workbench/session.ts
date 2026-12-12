@@ -60,7 +60,7 @@ export function explainLoginError(text: string): string {
   return 'Đăng nhập không thành công: ' + t.slice(0, 160);
 }
 
-export function startLogin(role: string, runner: (role: string) => ReturnType<typeof spawn> = defaultRunner): { ok: boolean; error?: string } {
+export function startLogin(role: string, runner: (role: string) => ReturnType<typeof spawn> = defaultRunner, onDone?: (j: LoginJob) => void): { ok: boolean; error?: string } {
   if (job?.status === 'running') return { ok: false, error: `Đang đăng nhập vai ${job.label}, đợi xong` };
   const r = loadProject().roles.find((x) => x.id === role);
   if (!r) return { ok: false, error: 'Không có vai này trong project' };
@@ -83,8 +83,9 @@ export function startLogin(role: string, runner: (role: string) => ReturnType<ty
       const m = out.match(/LỖI: (.*)/);
       cur.error = explainLoginError(m ? m[1] : out.trim().split('\n').slice(-2).join(' '));
     }
+    try { onDone?.(cur); } catch { /* ghi lịch sử hỏng không được làm hỏng đăng nhập */ }
   });
-  child.on('error', (e) => { releaseRunLock(); cur.status = 'failed'; cur.endedAt = new Date().toISOString(); cur.error = explainLoginError(String(e)); });
+  child.on('error', (e) => { releaseRunLock(); cur.status = 'failed'; cur.endedAt = new Date().toISOString(); cur.error = explainLoginError(String(e)); try { onDone?.(cur); } catch { /* như trên */ } });
   return { ok: true };
 }
 

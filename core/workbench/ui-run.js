@@ -67,7 +67,7 @@ async function loadAll() {
     tr.appendChild(el('td', scopeText(s.scope)));
     const tc = el('td', s.count == null ? '—' : String(s.count), 'num'); if (s.count === 0 || s.count == null) tc.style.color = 'var(--color-text-muted)'; tr.appendChild(tc);
     tr.appendChild(impactCell(s));
-    tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
+    tr.appendChild(el('td', fmtDT(s.updatedAt)));
     tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); sb.appendChild(tr);
   }
   if (!sb.childElementCount) { const tr = el('tr'); const td = el('td', 'Chưa có suite có testcase tự động cho module này.', 'muted'); td.colSpan = 6; tr.appendChild(td); sb.appendChild(tr); }
@@ -75,7 +75,7 @@ async function loadAll() {
   for (const s of suites.filter((x) => !x.scope)) {
     const tr = el('tr'); if (curSuite === s.id) tr.className = 'sel';
     for (const v of [s.id, s.name, filterText(s.filter || {})]) tr.appendChild(el('td', v));
-    tr.appendChild(impactCell(s)); tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
+    tr.appendChild(impactCell(s)); tr.appendChild(el('td', fmtDT(s.updatedAt)));
     tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); tb.appendChild(tr);
   }
   renderPlanList();
@@ -273,7 +273,7 @@ function renderPlanList() {
     const tr = el('tr'); if (curPlan === p.id) tr.className = 'sel';
     for (const v of [p.id, p.name, p.build || '', p.environment]) tr.appendChild(el('td', v));
     const tdS = el('td'); for (const s of p.suites) { const su = suites.find((x) => x.id === s); tdS.appendChild(el('span', su && su.builtin ? su.module : s, 'tag')); } tr.appendChild(tdS);
-    tr.appendChild(el('td', [p.startDate, p.endDate].filter(Boolean).join(' → ')));
+    tr.appendChild(el('td', [p.startDate, p.endDate].filter(Boolean).map(fmtD).join(' → ') || '—'));
     const st = p.effectiveStatus || p.status;
     const tdSt = el('td'); tdSt.appendChild(el('span', st, 'st ' + st)); if (p.autoStatus) { const a = el('span', 'tự động', 'muted'); a.style.marginLeft = '4px'; tdSt.appendChild(a); }
     else if (p.lastRun && (p.lastRun.status === 'Error' || p.lastRun.status === 'Stopped')) {

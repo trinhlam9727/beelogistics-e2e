@@ -2,6 +2,14 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.7.0 – 13/12/2026 (chưa phát hành, PR B xếp chồng trên PR 55)
+- U.15 phần B: menu trái theo nhóm 1 Thiết lập hệ thống (1.1–1.7), 2 Testcase, 3 Suite & Plan, 4 Chạy & kết quả, 5 Nâng cao; mỗi nhóm cấu hình một trang riêng có đầu trang chuẩn (mã mục, tên, mô tả, nút chính); tab con Màn & nhãn; lịch sử thay đổi trên từng trang cấu hình; chân menu ghi project, môi trường, chế độ, người dùng; trang 1.1 Project, 1.2 Module & Submodule (Lead thêm, đổi tên, đổi thứ tự, xóa module trống), 1.4 Môi trường & tài khoản.
+- Design System "Enterprise HTML Mockup" v2.0.0 (docs/automation-plan/12-design-system.md): `workbench/styles.css` giữ toàn bộ token ở `:root`, không còn mã màu ở chỗ khác; menu trái nền sáng; nút 34px; bảng tiêu đề chữ hoa, dòng ≥44px, ô số canh phải; badge có chấm + chữ; toast góc trên-phải 3 giây thay cho dòng báo thành công (ô tình trạng máy, kết quả đăng nhập, nhật ký đồng bộ vẫn giữ tại chỗ); hộp xác nhận chuẩn thay confirm()/alert() (Esc đóng, giữ focus trong hộp, trả focus); ngày giờ dd/MM/yyyy HH:mm, ô trống "—"; a11y: viền focus mọi nút/ô, aria-label cho nút biểu tượng, `th scope=col`, tab con dùng phím ←/→; 5 mức màn hình.
+- G-38: màn có nhãn nhưng thiếu đường dẫn hiện "Thiếu đường dẫn – bấm Sửa để nhập", ô tick khóa có giải thích, Tổng quan đếm màn thiếu đường dẫn.
+- G-40 (phần lịch sử): mỗi lần bấm Đăng nhập (trang 1.4 và 1.7) ghi lịch sử lúc bấm và kết quả thành công / không thành công; không bao giờ ghi mật khẩu.
+- Test mới: TC-WB-UI-10..21 (UI-17 quét màu cứng và hộp thoại trình duyệt; UI-18 viền focus; UI-19 hộp xác nhận bấm Chạy suite → Esc; UI-20 không tràn ngang ở 1440/1280/992/768/375; UI-21 scope, aria-label, trạng thái có chữ, định dạng ngày), TC-WB-G38, TC-WB-G42 thêm bước lịch sử. ui.test.ts dùng bản chụp dữ liệu (G-39).
+- Gói npm có thêm `**/*.css`.
+
 ## 0.6.3 – 13/12/2026
 - G-42: đăng nhập từ Workbench (nút "Đăng nhập và lưu phiên"/"Đăng nhập lại" → `tools/login-role.ts`) hỏng với "Cannot navigate to invalid URL" vì trang không có baseURL mà `login.path` là đường tương đối. Sửa hai lớp: `login-role.ts` mở trang có `baseURL` của môi trường; `ConfiguredLogin(page, baseUrl)` tự ghép `login.path` với địa chỉ môi trường (`loginUrl()`), trang không có địa chỉ thì báo câu thường. `loginRole()` truyền địa chỉ môi trường.
 - G-41: kết quả đăng nhập hiện ở ô riêng dưới bảng Kiểm tra máy, không còn bị "Đang kiểm tra…" ghi đè; đăng nhập hỏng thì dòng vai đỏ, kèm câu lỗi dễ hiểu và giờ thử.
