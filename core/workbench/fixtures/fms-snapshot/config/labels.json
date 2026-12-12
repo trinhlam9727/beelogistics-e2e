@@ -1,0 +1,3252 @@
+{
+  "version": 1,
+  "language": "en",
+  "source": "Quan sát thủ công trên TEST ngày 2026-11-16 và 2026-11-18 (màn Partner). Chưa sinh bằng tools/harvest-labels.ts. Sửa tay hoặc gộp kết quả harvest vào file này.",
+  "screens": {
+    "Dashboard": {
+      "url": "/dashboard",
+      "menu": "Dashboard",
+      "ready": {
+        "component": "nút",
+        "name": "Create Quotation"
+      },
+      "elements": [
+        {
+          "name": "Create Quotation",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Order",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Booking Confirmation",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Carrier Booking",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Shipment",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Consol",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Create Freight Job",
+          "component": "nút",
+          "scope": "Quick actions"
+        },
+        {
+          "name": "Branch",
+          "component": "dropdown",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Service",
+          "component": "dropdown",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Date Target",
+          "component": "label",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Create Inquiry",
+          "component": "nút",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Reset",
+          "component": "nút",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Apply",
+          "component": "nút",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Dashboard",
+          "component": "link",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Severity",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Exception Code",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Entity",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Assign User",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Responsible User",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Due date",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Action",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Shipment ID",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Customer",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Route (POL - POD)",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Shipment Status",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Last Update",
+          "component": "cột",
+          "scope": "Job Tasks 1136 tasks",
+          "note": "harvest 2026-11-21"
+        }
+      ],
+      "options": {}
+    },
+    "Partner Search": {
+      "url": "/partner-management",
+      "menu": "Partner Management › Partner Search",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Partner Code",
+          "component": "input text"
+        },
+        {
+          "name": "Partner Name",
+          "component": "input text"
+        },
+        {
+          "name": "Tax Code",
+          "component": "input text"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown",
+          "note": "nhãn không gắn với ô nhập: cần override"
+        },
+        {
+          "name": "Company Type",
+          "component": "dropdown",
+          "note": "nhãn không gắn với ô nhập: cần override"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Create a new Partner",
+          "component": "nút"
+        },
+        {
+          "name": "Show/Hide column",
+          "component": "nút"
+        },
+        {
+          "name": "View Detail",
+          "component": "nút"
+        },
+        {
+          "name": "View Activity",
+          "component": "nút"
+        },
+        {
+          "name": "Edit Partner",
+          "component": "nút"
+        },
+        {
+          "name": "Change Status",
+          "component": "nút"
+        },
+        {
+          "name": "trang tiếp theo",
+          "component": "nút",
+          "note": "icon, không có tên truy cập"
+        },
+        {
+          "name": "trang trước",
+          "component": "nút",
+          "note": "icon, không có tên truy cập"
+        },
+        {
+          "name": "trang đầu",
+          "component": "nút",
+          "note": "icon, không có tên truy cập"
+        },
+        {
+          "name": "trang cuối",
+          "component": "nút",
+          "note": "icon, không có tên truy cập"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "Tax Code",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "popover chưa quan sát"
+        },
+        {
+          "name": "Active",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        },
+        {
+          "name": "Inactive",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        },
+        {
+          "name": "Blacklisted",
+          "component": "menu item",
+          "scope": "Change Status menu"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Name",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Tax Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Business Reg. Number",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Company Type",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Address",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Create on",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Create by",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Partner Management",
+          "component": "link",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "All",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "stt",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Partner Code",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Partner Name",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Business Reg. Number",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Company Type",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Partner Address",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Create on",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Create by",
+          "component": "checkbox",
+          "scope": "Show/Hide column",
+          "note": "harvest 2026-11-21"
+        }
+      ],
+      "options": {
+        "Status": [
+          "Active",
+          "Blacklisted",
+          "Inactive"
+        ],
+        "Company Type": [
+          "Corporation",
+          "LLC"
+        ],
+        "Per page": [
+          "10",
+          "20",
+          "30",
+          "40",
+          "50"
+        ],
+        "Change Status": [
+          "Active",
+          "Inactive",
+          "Blacklisted"
+        ]
+      },
+      "patterns": [
+        {
+          "template": "ô lọc nhanh {cột}",
+          "component": "input text",
+          "for": "cột",
+          "note": "ô lọc dưới tiêu đề cột, không có tên truy cập"
+        }
+      ]
+    },
+    "Partner Detail": {
+      "url": "/partner-management/partner-detail/<Partner Code>",
+      "menu": "Partner Management › View Partner Detail",
+      "elements": [
+        {
+          "name": "General Info",
+          "component": "tab"
+        },
+        {
+          "name": "Address",
+          "component": "tab"
+        },
+        {
+          "name": "Contact",
+          "component": "tab"
+        },
+        {
+          "name": "Financial Profile",
+          "component": "tab"
+        },
+        {
+          "name": "Operation Config",
+          "component": "tab"
+        },
+        {
+          "name": "Tax profile",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "AR configuration",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "AP configuration",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Credit control",
+          "component": "tab con",
+          "scope": "Financial Profile"
+        },
+        {
+          "name": "Contract Information",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Compliance Information",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Relationship",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Network Membership",
+          "component": "tab con",
+          "scope": "Operation Config"
+        },
+        {
+          "name": "Partner Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner Name",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner Address",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Address Name",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Country",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "City",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "State",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Zip Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Company Type",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Tax Code",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Business Registration Number",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Website",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Authority",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Person in charge",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner System Role",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Status",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Reference",
+          "component": "trường",
+          "scope": "General Info"
+        },
+        {
+          "name": "Partner Role",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Saleman/CS",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Carrier Name",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Partner Roles"
+        },
+        {
+          "name": "Field",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Value",
+          "component": "cột",
+          "scope": "Role Detail"
+        },
+        {
+          "name": "Address Type",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Address Name",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "City",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Zip Code",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "State",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Contact Person",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Address"
+        },
+        {
+          "name": "Contact ID",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Contact Name",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Contact Type",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Department",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Position",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Mobile Number",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Language",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Contact"
+        },
+        {
+          "name": "Tax ID",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Tax Residency",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "VAT / GST Rate",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Billing Address",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Default Tax ID",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Tax Exemption Certificate",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Tax profile"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Contract Type",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Auto-renewal",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Scanned Document",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Contract Status",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Contract Information"
+        },
+        {
+          "name": "Partner Roles",
+          "component": "bảng",
+          "note": "mục trong General Info"
+        },
+        {
+          "name": "Role Detail",
+          "component": "bảng",
+          "note": "mục trong General Info"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút",
+          "scope": "General Info",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Show/Hide column",
+          "component": "nút",
+          "scope": "General Info",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "scope": "General Info",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "View Partner Detail",
+          "component": "link",
+          "scope": "General Info",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "General Info",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Role Detail",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "Address",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox",
+          "scope": "Contact",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Tax ID",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Tax Residency",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "VAT / GST Rate",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Billing Address",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Default Tax ID",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Tax Exemption Certificate",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Financial Profile",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Credit Limit",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Payment Method",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "SOA Cycle",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Payment Term",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Auto-generate Debit Note",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Frequency",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Closing Date",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Initial Status",
+          "component": "trường",
+          "scope": "AR configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Payment Term",
+          "component": "trường",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "WHT Setting",
+          "component": "trường",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Default Expense Account",
+          "component": "trường",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Agent Profit Share",
+          "component": "trường",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Bank Account Num",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Bank Name",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Payment Currency",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "SWIFT Code",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "AP configuration",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Description",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Amount",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "%",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Visual",
+          "component": "cột",
+          "scope": "Credit control",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Beneficiary Name",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Contract Type",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Auto-renewal",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Scanned Document",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Contract Status",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Operation Config",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Sanction Check",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "LLC",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Insurance Validity",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Verified by",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Last checked date",
+          "component": "trường",
+          "scope": "Compliance Information",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "License Type",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "License Number",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Issuing Authority",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Issue Date",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Document",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "License Details",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Relationship Type",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Partner ID",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Billing Mode",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Credit Mode",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Effective Date",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "End Date",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Parent - Subsidiary",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Association Name",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Membership ID",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Membership Type",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Join Date",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Expiry Date",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Financial Protection",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Auto SOP Enabled",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated On",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Updated By",
+          "component": "cột",
+          "scope": "Association / Network Membership",
+          "note": "harvest 2026-11-21"
+        }
+      ],
+      "options": {
+        "Per page": [
+          "10",
+          "20",
+          "30",
+          "40",
+          "50"
+        ]
+      }
+    },
+    "Partner Create": {
+      "url": "/partner-management/create",
+      "menu": "Partner Management › Create Partner",
+      "elements": [
+        {
+          "name": "Partner Code",
+          "component": "input text",
+          "note": "không có dấu *, có thể tự sinh"
+        },
+        {
+          "name": "Partner Name",
+          "component": "input text",
+          "note": "bắt buộc"
+        },
+        {
+          "name": "Address Name",
+          "component": "input text",
+          "note": "bắt buộc"
+        },
+        {
+          "name": "State",
+          "component": "input text"
+        },
+        {
+          "name": "Zip Code",
+          "component": "input text"
+        },
+        {
+          "name": "Tax Code",
+          "component": "input text"
+        },
+        {
+          "name": "Business Registration Number",
+          "component": "input text"
+        },
+        {
+          "name": "Website",
+          "component": "input text"
+        },
+        {
+          "name": "Authority",
+          "component": "input text"
+        },
+        {
+          "name": "Person in charge",
+          "component": "input text"
+        },
+        {
+          "name": "Reference",
+          "component": "input text"
+        },
+        {
+          "name": "Country",
+          "component": "dropdown",
+          "note": "bắt buộc"
+        },
+        {
+          "name": "City",
+          "component": "dropdown",
+          "note": "bắt buộc"
+        },
+        {
+          "name": "Company Type",
+          "component": "dropdown",
+          "note": "bắt buộc"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown",
+          "note": "bắt buộc, mặc định Active"
+        },
+        {
+          "name": "Add Row",
+          "component": "nút"
+        },
+        {
+          "name": "Save",
+          "component": "nút"
+        },
+        {
+          "name": "Previous",
+          "component": "nút"
+        },
+        {
+          "name": "Partner System Role",
+          "component": "dropdown",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Create Partner",
+          "component": "link",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "General Info",
+          "component": "tab",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Address",
+          "component": "tab",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Contact",
+          "component": "tab",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Financial Profile",
+          "component": "tab",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Operation Config",
+          "component": "tab",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Partner Role",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Saleman/CS",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Carrier Name",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Partner Roles",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Role Detail",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Field",
+          "component": "cột",
+          "scope": "Role Detail",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Value",
+          "component": "cột",
+          "scope": "Role Detail",
+          "note": "harvest 2026-11-21"
+        },
+        {
+          "name": "Cancel",
+          "component": "nút",
+          "note": "hộp cảnh báo trùng"
+        }
+      ],
+      "options": {},
+      "ready": {
+        "component": "tab",
+        "name": "General Info"
+      }
+    },
+    "Partner Edit": {
+      "url": "/partner-management/edit/<Partner Code>",
+      "menu": "Partner Management › Edit Partner",
+      "elements": [
+        {
+          "name": "Contact Type",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Contact Name",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Department",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Position",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Mobile Number",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Language",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Payment Method",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Payment Currency",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Bank Name",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Bank Account",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Tax ID",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Tax Residency",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Billing Address",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Country",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "VAT / GST Rate",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Default Tax ID",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Tax Exemption Certificate",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "E-invoice Email",
+          "component": "cột",
+          "scope": "Tax profile",
+          "note": "màn sửa 2026-11-26"
+        },
+        {
+          "name": "Add Row",
+          "component": "nút"
+        },
+        {
+          "name": "Save",
+          "component": "nút"
+        },
+        {
+          "name": "Previous",
+          "component": "nút"
+        },
+        {
+          "name": "Next",
+          "component": "nút"
+        },
+        {
+          "name": "Address Type *",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Address Name *",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Country *",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "City",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Zip Code",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "State",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Contact Person",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Phone Number",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Email",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Status *",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Remark",
+          "component": "cột",
+          "scope": "Address",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Contact Type *",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Contact Name *",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Email *",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        },
+        {
+          "name": "Status *",
+          "component": "cột",
+          "scope": "Contact",
+          "note": "QC-10, QC-12 (2026-11-30)"
+        }
+      ]
+    },
+    "Tariff Search": {
+      "url": "/rate-cost-management/tariff-management",
+      "menu": "Rate & Cost Management › Tariff › Tariff Search",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Tariff Code",
+          "component": "input text"
+        },
+        {
+          "name": "Tariff Name",
+          "component": "input text"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Create Tariff",
+          "component": "nút"
+        },
+        {
+          "name": "Edit",
+          "component": "nút"
+        },
+        {
+          "name": "View Detail",
+          "component": "nút"
+        },
+        {
+          "name": "Activate",
+          "component": "nút"
+        },
+        {
+          "name": "Deactivate",
+          "component": "nút"
+        },
+        {
+          "name": "Clone",
+          "component": "nút"
+        },
+        {
+          "name": "Delete",
+          "component": "nút"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "Tariff Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Tariff Name",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ],
+      "options": {
+        "Status": [
+          "Draft",
+          "Inactive",
+          "Active"
+        ]
+      }
+    },
+    "Tariff Create": {
+      "url": "/rate-cost-management/tariff-management/create-tariff",
+      "menu": "Rate & Cost Management › Tariff › Create Tariff",
+      "ready": {
+        "component": "nút",
+        "name": "Submit"
+      },
+      "elements": [
+        {
+          "name": "Tariff Name",
+          "component": "input text"
+        },
+        {
+          "name": "Tariff Type",
+          "component": "dropdown"
+        },
+        {
+          "name": "POD",
+          "component": "dropdown"
+        },
+        {
+          "name": "Charge Code",
+          "component": "dropdown"
+        },
+        {
+          "name": "Rate",
+          "component": "input number"
+        },
+        {
+          "name": "Currency",
+          "component": "dropdown"
+        },
+        {
+          "name": "Save Draft",
+          "component": "nút"
+        },
+        {
+          "name": "Submit",
+          "component": "nút"
+        }
+      ],
+      "options": {
+        "Tariff Type": [
+          "Standard"
+        ],
+        "Currency": [
+          "USD",
+          "VND"
+        ]
+      }
+    },
+    "Tariff Edit": {
+      "url": "/rate-cost-management/tariff-management/edit-tariff",
+      "menu": "Rate & Cost Management › Tariff › Edit Tariff",
+      "ready": {
+        "component": "nút",
+        "name": "Submit"
+      },
+      "elements": [
+        {
+          "name": "Submit",
+          "component": "nút"
+        },
+        {
+          "name": "Status",
+          "component": "trường"
+        }
+      ]
+    },
+    "AR Invoice Create": {
+      "url": "/accounting/ar-invoice/create",
+      "menu": "Billing & Accounting › Invoicing › Create AR Invoice",
+      "ready": {
+        "component": "nút",
+        "name": "Search Charges"
+      },
+      "elements": [
+        {
+          "name": "Customer",
+          "component": "input text"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút"
+        },
+        {
+          "name": "Search Charges",
+          "component": "nút"
+        },
+        {
+          "name": "Save Draft",
+          "component": "nút"
+        },
+        {
+          "name": "Issue",
+          "component": "nút"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "Job Code",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ]
+    },
+    "SOA Create": {
+      "url": "/accounting/soa/create",
+      "menu": "Billing & Accounting › Accounts › Create SOA",
+      "ready": {
+        "component": "nút",
+        "name": "Load documents"
+      },
+      "elements": [
+        {
+          "name": "Partner",
+          "component": "input text"
+        },
+        {
+          "name": "Load documents",
+          "component": "nút"
+        },
+        {
+          "name": "Confirm create SOA",
+          "component": "nút"
+        },
+        {
+          "name": "Create payment request",
+          "component": "nút"
+        },
+        {
+          "name": "Document No",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ]
+    },
+    "Receipt Search": {
+      "url": "/accounting/payment-receipt",
+      "menu": "Billing & Accounting › Receipts & Payments › Receipt Search",
+      "ready": {
+        "component": "nút",
+        "name": "Create Receipt"
+      },
+      "elements": [
+        {
+          "name": "Create Receipt",
+          "component": "nút"
+        },
+        {
+          "name": "Receipt No",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Value Date",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Customer",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ]
+    },
+    "VAT Invoice Search": {
+      "url": "/accounting/vat-invoice",
+      "menu": "Billing & Accounting › Invoicing › VAT Invoice Search",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "VAT No.",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "AR Invoice",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Payer",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ]
+    },
+    "Document Workspace": {
+      "url": "/document/doc-management",
+      "menu": "Document Management › Document Workspace",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Document Code",
+          "component": "input text"
+        },
+        {
+          "name": "Document Type",
+          "component": "dropdown"
+        },
+        {
+          "name": "Status",
+          "component": "dropdown"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Upload Document",
+          "component": "nút"
+        },
+        {
+          "name": "View Detail",
+          "component": "nút"
+        },
+        {
+          "name": "Submit Approval",
+          "component": "nút"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "Document Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ],
+      "options": {
+        "Status": [
+          "Draft",
+          "Pending",
+          "Approved",
+          "Rejected",
+          "Locked"
+        ]
+      }
+    },
+    "Pending Document Approval": {
+      "url": "/document/pending-approve-management",
+      "menu": "Document Management › Pending Document Approval",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Document Code",
+          "component": "input text"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Approve",
+          "component": "nút"
+        },
+        {
+          "name": "Reject",
+          "component": "nút"
+        },
+        {
+          "name": "Select row",
+          "component": "checkbox"
+        },
+        {
+          "name": "Document Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ]
+    },
+    "Cost Search": {
+      "url": "/rate-cost-management/rate-management",
+      "menu": "Rate & Cost Management › Rate & Cost › Cost Search",
+      "ready": {
+        "component": "nút",
+        "name": "Search"
+      },
+      "elements": [
+        {
+          "name": "Service",
+          "component": "dropdown"
+        },
+        {
+          "name": "Origin",
+          "component": "input text"
+        },
+        {
+          "name": "Destination",
+          "component": "input text"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Rate Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Carrier",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ],
+      "options": {
+        "Service": [
+          "Customs",
+          "Freight",
+          "Trucking",
+          "Warehousing"
+        ]
+      }
+    },
+    "Cargo Acceptance Rule Config": {
+      "url": "/sale-management/cargo-acceptance",
+      "menu": "System Administration › Sales Config › Cargo Acceptance Rule Config",
+      "ready": {
+        "component": "nút",
+        "name": "Create Rule"
+      },
+      "elements": [
+        {
+          "name": "Rule Name",
+          "component": "input text"
+        },
+        {
+          "name": "Service",
+          "component": "dropdown"
+        },
+        {
+          "name": "Search",
+          "component": "nút"
+        },
+        {
+          "name": "Create Rule",
+          "component": "nút"
+        },
+        {
+          "name": "Rule Code",
+          "component": "cột",
+          "scope": "Result"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Result"
+        }
+      ],
+      "options": {
+        "Service": [
+          "Sea",
+          "Air"
+        ]
+      }
+    },
+    "Inquiry Search": {
+      "url": "/sale-management/inquiry",
+      "elements": [
+        {
+          "name": "Inquiry Code",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Type of inquiry",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Current Stage",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Current Status",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Service type",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sales Owner",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Created Date",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create an Inquiry",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Open calendar",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Search",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Show/Hide column",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create Quotation",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create Pricing Request",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "View Detail",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Edit",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Manual Reviewing",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Delete",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Action",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Inquiry",
+          "component": "link",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Inquiry Code",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Service type All",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sales Owner",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Team",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Origin",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Destination",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "CRD from",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "CRD to",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Expected Closing Date",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Stage All",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Status All",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Created by",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Created Date",
+          "component": "cột",
+          "scope": "Result",
+          "note": "harvest 2026-12-12"
+        }
+      ],
+      "options": {}
+    },
+    "Inquiry Create": {
+      "url": "/sale-management/inquiry/create",
+      "elements": [
+        {
+          "name": "Customer type",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer Code",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer Name",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Credit Status",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Payment Term",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Blacklist Flag",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Contact Person",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Email",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Phone",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Source",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Type of inquiry",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sales Owner",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Team",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "CRD From date - To date",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Expected Closing Date",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Delivery Deadline",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Term of Service",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Special requirement (Remark)",
+          "component": "textarea",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Requested rates & charges",
+          "component": "textarea",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sea Sea freight - FCL / LCL",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Air Air freight - airport to airport",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Trucking Pickup / delivery by truck",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Warehousing Storage & handling",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customs Export / import declaration",
+          "component": "input text",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Open calendar",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Add Line",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Add Equipment",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Cancel",
+          "component": "nút",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create an Inquiry",
+          "component": "link",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Commodity type *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Commodity *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "HS Code",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Quantity *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Package Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Dimensions (LxWxH)",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Gross Weight *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Net Weight",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Weight Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Volume",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Volume Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Request Temperature",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Is Unstackable?",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Action",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Container / Truck Type *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Qty *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        }
+      ],
+      "options": {}
+    },
+    "Inquiry Detail": {
+      "url": "/sale-management/inquiry/inquiry-detail/INQ-2612-0065",
+      "elements": [
+        {
+          "name": "Customer type",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer Code",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customer Name",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Credit Status",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Payment Term",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Blacklist Flag",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Contact Person",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Email",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Phone",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Source",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Type of inquiry",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sales Owner",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Team",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "CRD From date - To date",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Expected Closing Date",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Delivery Deadline",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Term of Service",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Special requirement (Remark)",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Requested rates & charges",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Sea Sea freight - FCL / LCL",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Air Air freight - airport to airport",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Trucking Pickup / delivery by truck",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Warehousing Storage & handling",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Customs Export / import declaration",
+          "component": "trường",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "View partner detail",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Lookup",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Open calendar",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Per page",
+          "component": "dropdown",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Search equipment type",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Search carrier",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Create Pricing Request",
+          "component": "nút",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "View Inquiry Detail",
+          "component": "link",
+          "scope": "INQUIRY DETAIL",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "INQUIRY DETAIL",
+          "component": "tab",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "PROCESSING",
+          "component": "tab",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Commodity type *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Commodity *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "HS Code",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Quantity *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Package Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Dimensions (LxWxH)",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Gross Weight *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Net Weight",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Weight Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Volume",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Volume Unit",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Request Temperature",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Is Unstackable?",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Container / Truck Type *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Qty *",
+          "component": "cột",
+          "scope": "General",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "#",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Service *",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Shipping Type *",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Origin *",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Destination *",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Carrier",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Origin",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Destination",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Term of Service *",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Pickup Address",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Delivery Address",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Request No.",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Version",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Blocks / status / Rate ID",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Requested by",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Submitted at",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Responded at",
+          "component": "cột",
+          "scope": "Main service & Routes",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Time",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Action",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Status",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Process By",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Detail",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Request No.",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Version",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Blocks / status / Rate ID",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Requested by",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Submitted at",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        },
+        {
+          "name": "Responded at",
+          "component": "cột",
+          "scope": "PROCESSING",
+          "note": "harvest 2026-12-12"
+        }
+      ],
+      "options": {
+        "Per page": [
+          "10",
+          "20",
+          "30",
+          "40",
+          "50"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "note": "Luồng = chuỗi bước dùng lại. QA gọi bằng: Gọi | luồng | <tên> | Khóa = giá trị; Khóa = giá trị. Luồng một tham số có thể ghi giá trị trần. Người làm automation duy trì file này, QA không sửa. Luồng không được gọi luồng khác.",
+  "flows": {
+    "Mở chi tiết Partner": {
+      "description": "Tìm Partner theo Partner Code, chọn dòng và mở màn View Detail",
+      "params": [
+        "Partner Code"
+      ],
+      "steps": [
+        "Mở | màn hình | Partner Search",
+        "Nhập | input text | Partner Code | {Partner Code}",
+        "Bấm | nút | Search",
+        "Tick | checkbox | Select row | dòng Partner Code = {Partner Code}",
+        "Bấm | nút | View Detail"
+      ]
+    },
+    "Tìm Partner": {
+      "description": "Mở Partner Search, điền các bộ lọc có khai báo và bấm Search",
+      "params": [],
+      "optional": [
+        "Partner Code",
+        "Partner Name",
+        "Status",
+        "Tax Code",
+        "Company Type"
+      ],
+      "steps": [
+        "Mở | màn hình | Partner Search",
+        {
+          "if": "Partner Code",
+          "line": "Nhập | input text | Partner Code | {Partner Code}"
+        },
+        {
+          "if": "Partner Name",
+          "line": "Nhập | input text | Partner Name | {Partner Name}"
+        },
+        {
+          "if": "Status",
+          "line": "Chọn | dropdown | Status | {Status}"
+        },
+        {
+          "if": "Tax Code",
+          "line": "Nhập | input text | Tax Code | {Tax Code}"
+        },
+        {
+          "if": "Company Type",
+          "line": "Chọn | dropdown | Company Type | {Company Type}"
+        },
+        "Bấm | nút | Search"
+      ]
+    },
+    "Đổi trạng thái Partner": {
+      "description": "Đổi trạng thái một Partner (tìm theo Partner Code) từ Từ sang Sang. Kiểm tiền điều kiện và kết quả bằng bộ lọc Status (không đọc nhãn trong ô, vì UI đang hiển thị mã 'B' cho Blacklisted). Không có hộp thoại xác nhận: chọn trạng thái là đổi ngay; có thông báo 'Update partner status success'.",
+      "params": [
+        "Partner Code",
+        "Từ",
+        "Sang"
+      ],
+      "steps": [
+        "Mở | màn hình | Partner Search",
+        "Nhập | input text | Partner Code | {Partner Code}",
+        "Chọn | dropdown | Status | {Từ}",
+        "Bấm | nút | Search",
+        "Kiểm tra | bảng | Result | chỉ có dòng Partner Code là {Partner Code}",
+        "Tick | checkbox | Select row | dòng Partner Code = {Partner Code}",
+        "Bấm | nút | Change Status",
+        "Bấm | menu item | {Sang} | trong Change Status menu",
+        "Kiểm tra | hiển thị | | Update partner status success",
+        "Chọn | dropdown | Status | {Sang}",
+        "Bấm | nút | Search",
+        "Kiểm tra | bảng | Result | chỉ có dòng Partner Code là {Partner Code}",
+        "Chọn | dropdown | Status | {Từ}",
+        "Bấm | nút | Search",
+        "Kiểm tra | bảng | Result | không có dòng Partner Code là {Partner Code}"
+      ]
+    },
+    "Mở sửa Partner": {
+      "description": "Tìm Partner theo Partner Code, chọn dòng và mở màn Edit Partner (không lưu)",
+      "params": [
+        "Partner Code"
+      ],
+      "steps": [
+        "Mở | màn hình | Partner Search",
+        "Nhập | input text | Partner Code | {Partner Code}",
+        "Bấm | nút | Search",
+        "Tick | checkbox | Select row | dòng Partner Code = {Partner Code}",
+        "Bấm | nút | Edit Partner"
+      ]
+    }
+  }
+}

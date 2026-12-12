@@ -1,0 +1,475 @@
+{
+  "version": 1,
+  "note": "Module › Submodule của Workbench (file 07, Trinh chốt 08/12). Mỗi submodule (hoặc module không có submodule) một file Excel, mỗi chức năng một sheet. screens = tên màn trong config/labels.json; menu = tiền tố đường menu dùng để gợi ý màn còn thiếu. Lead QA sửa file này; lint-qa kiểm tra. planned = màn cần cho submodule nhưng catalog chưa có (U.8: hiện \"Thiếu nhãn\"/\"Chưa thu thập\"); tên là đề xuất theo menu, Lead QA sửa khi thu thập nhãn.",
+  "shared": {
+    "id": "SHARED",
+    "name": "Dùng chung",
+    "screens": []
+  },
+  "modules": [
+    {
+      "id": "PARTNER",
+      "name": "Partner",
+      "role": "ops",
+      "file": "specs/modules/Partner.xlsx",
+      "menu": [
+        "Partner Management"
+      ],
+      "screens": [
+        "Partner Search",
+        "Partner Create",
+        "Partner Edit",
+        "Partner Detail"
+      ],
+      "planned": []
+    },
+    {
+      "id": "SALES",
+      "name": "Sales",
+      "role": "sales",
+      "submodules": [
+        {
+          "id": "LEAD",
+          "name": "Lead",
+          "file": "specs/modules/Sales/Lead.xlsx",
+          "menu": [
+            "Sales & Quotation › Lead"
+          ],
+          "screens": [],
+          "planned": [
+            "Lead Search",
+            "Lead Create",
+            "Lead Detail"
+          ]
+        },
+        {
+          "id": "INQ",
+          "name": "Inquiry",
+          "file": "specs/modules/Sales/Inquiry.xlsx",
+          "menu": [
+            "Sales & Quotation › Inquiry"
+          ],
+          "screens": [
+            "Inquiry Search",
+            "Inquiry Create",
+            "Inquiry Detail"
+          ],
+          "planned": []
+        },
+        {
+          "id": "QUO",
+          "name": "Quotation",
+          "file": "specs/modules/Sales/Quotation.xlsx",
+          "menu": [
+            "Sales & Quotation › Quotation"
+          ],
+          "screens": [],
+          "planned": [
+            "Quotation Search",
+            "Quotation Create",
+            "Quotation Detail"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "RATE",
+      "name": "Rate & Cost",
+      "role": "pricing",
+      "submodules": [
+        {
+          "id": "TRF",
+          "name": "Tariff",
+          "file": "specs/modules/Rate-Cost/Tariff.xlsx",
+          "menu": [
+            "Rate & Cost Management › Tariff"
+          ],
+          "screens": [
+            "Tariff Search",
+            "Tariff Create",
+            "Tariff Edit"
+          ],
+          "planned": []
+        },
+        {
+          "id": "RC",
+          "name": "Rate & Cost",
+          "file": "specs/modules/Rate-Cost/Rate-Cost.xlsx",
+          "menu": [
+            "Rate & Cost Management › Rate & Cost"
+          ],
+          "screens": [
+            "Cost Search"
+          ],
+          "planned": [
+            "Rate Search"
+          ]
+        },
+        {
+          "id": "COM",
+          "name": "Commission",
+          "file": "specs/modules/Rate-Cost/Commission.xlsx",
+          "menu": [
+            "Rate & Cost Management › Commission"
+          ],
+          "screens": [],
+          "planned": [
+            "Commission Search",
+            "Commission Create"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BOOKING",
+      "name": "Booking",
+      "role": "ops",
+      "submodules": [
+        {
+          "id": "ORD",
+          "name": "Order",
+          "file": "specs/modules/Booking/Order.xlsx",
+          "menu": [
+            "Booking Management › Order"
+          ],
+          "screens": [],
+          "planned": [
+            "Order Search",
+            "Order Create",
+            "Order Detail"
+          ]
+        },
+        {
+          "id": "BC",
+          "name": "Booking Confirmation",
+          "file": "specs/modules/Booking/Booking-Confirmation.xlsx",
+          "menu": [
+            "Booking Management › Booking Confirmation"
+          ],
+          "screens": [],
+          "planned": [
+            "Booking Confirmation Search",
+            "Booking Confirmation Detail"
+          ]
+        },
+        {
+          "id": "CB",
+          "name": "Carrier Booking",
+          "file": "specs/modules/Booking/Carrier-Booking.xlsx",
+          "menu": [
+            "Booking Management › Carrier Booking"
+          ],
+          "screens": [],
+          "planned": [
+            "Carrier Booking Search",
+            "Carrier Booking Create",
+            "Carrier Booking Detail"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SHIPMENT",
+      "name": "Shipment",
+      "role": "ops",
+      "file": "specs/modules/Shipment.xlsx",
+      "menu": [
+        "Shipment"
+      ],
+      "screens": [],
+      "planned": [
+        "Shipment Search",
+        "Shipment Create",
+        "Shipment Detail"
+      ]
+    },
+    {
+      "id": "FREIGHT",
+      "name": "Freight",
+      "role": "ops",
+      "submodules": [
+        {
+          "id": "JOB",
+          "name": "Freight Job",
+          "file": "specs/modules/Freight/Freight-Job.xlsx",
+          "menu": [
+            "Freight Management › Freight Job"
+          ],
+          "screens": [],
+          "planned": [
+            "Freight Job Search",
+            "Freight Job Detail"
+          ]
+        },
+        {
+          "id": "CSL",
+          "name": "Consol",
+          "file": "specs/modules/Freight/Consol.xlsx",
+          "menu": [
+            "Freight Management › Consol"
+          ],
+          "screens": [],
+          "planned": [
+            "Consol Search",
+            "Consol Create",
+            "Consol Detail"
+          ]
+        },
+        {
+          "id": "SCH",
+          "name": "Consol Schedule",
+          "file": "specs/modules/Freight/Consol-Schedule.xlsx",
+          "menu": [
+            "Freight Management › Consol Schedule"
+          ],
+          "screens": [],
+          "planned": [
+            "Consol Schedule Search",
+            "Consol Schedule Create"
+          ]
+        },
+        {
+          "id": "BATCH",
+          "name": "LCL Consol Batch",
+          "file": "specs/modules/Freight/LCL-Consol-Batch.xlsx",
+          "menu": [
+            "Freight Management › LCL Consol Batch"
+          ],
+          "screens": [],
+          "planned": [
+            "LCL Consol Batch Search",
+            "LCL Consol Batch Detail"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SVCJOB",
+      "name": "Service Job",
+      "role": "ops",
+      "file": "specs/modules/Service-Job.xlsx",
+      "menu": [
+        "Service Job"
+      ],
+      "screens": [],
+      "planned": [
+        "Service Job Search",
+        "Service Job Create",
+        "Service Job Detail"
+      ]
+    },
+    {
+      "id": "DOC",
+      "name": "Document",
+      "role": "ops",
+      "submodules": [
+        {
+          "id": "WS",
+          "name": "Workspace",
+          "file": "specs/modules/Document/Workspace.xlsx",
+          "menu": [
+            "Document Management › Document Workspace"
+          ],
+          "screens": [
+            "Document Workspace"
+          ],
+          "planned": []
+        },
+        {
+          "id": "PA",
+          "name": "Pending Approval",
+          "file": "specs/modules/Document/Pending-Approval.xlsx",
+          "menu": [
+            "Document Management › Pending Document Approval"
+          ],
+          "screens": [
+            "Pending Document Approval"
+          ],
+          "planned": []
+        },
+        {
+          "id": "UR",
+          "name": "Unlock Request",
+          "file": "specs/modules/Document/Unlock-Request.xlsx",
+          "menu": [
+            "Document Management › Unlock Request"
+          ],
+          "screens": [],
+          "planned": [
+            "Unlock Request Search"
+          ]
+        },
+        {
+          "id": "TO",
+          "name": "Transfer Ownership",
+          "file": "specs/modules/Document/Transfer-Ownership.xlsx",
+          "menu": [
+            "Document Management › Transfer Ownership"
+          ],
+          "screens": [],
+          "planned": [
+            "Transfer Ownership Search"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BILLING",
+      "name": "Billing",
+      "role": "test1",
+      "submodules": [
+        {
+          "id": "ARAP",
+          "name": "AR/AP",
+          "file": "specs/modules/Billing/AR-AP.xlsx",
+          "menu": [
+            "Billing & Accounting › AR/AP"
+          ],
+          "screens": [],
+          "planned": [
+            "AR Search",
+            "AP Search",
+            "Commercial Summary"
+          ]
+        },
+        {
+          "id": "SOA",
+          "name": "SOA",
+          "file": "specs/modules/Billing/SOA.xlsx",
+          "menu": [
+            "Billing & Accounting › Accounts › Create SOA",
+            "Billing & Accounting › Accounts › SOA"
+          ],
+          "screens": [
+            "SOA Create"
+          ],
+          "planned": [
+            "SOA Search",
+            "SOA Detail"
+          ]
+        },
+        {
+          "id": "INV",
+          "name": "Invoice",
+          "file": "specs/modules/Billing/Invoice.xlsx",
+          "menu": [
+            "Billing & Accounting › Invoicing"
+          ],
+          "screens": [
+            "AR Invoice Create",
+            "VAT Invoice Search"
+          ],
+          "planned": [
+            "AR Invoice Search",
+            "AP Invoice Search",
+            "AP Invoice Create",
+            "VAT Invoice Create"
+          ]
+        },
+        {
+          "id": "RCP",
+          "name": "Receipt",
+          "file": "specs/modules/Billing/Receipt.xlsx",
+          "menu": [
+            "Billing & Accounting › Receipts & Payments › Receipt"
+          ],
+          "screens": [
+            "Receipt Search"
+          ],
+          "planned": [
+            "Receipt Create",
+            "Receipt Detail"
+          ]
+        },
+        {
+          "id": "PR",
+          "name": "Payment Request",
+          "file": "specs/modules/Billing/Payment-Request.xlsx",
+          "menu": [
+            "Billing & Accounting › Receipts & Payments › Payment Request"
+          ],
+          "screens": [],
+          "planned": [
+            "Payment Request Search",
+            "Payment Request Create"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "APPROVAL",
+      "name": "Approval",
+      "role": "manager",
+      "file": "specs/modules/Approval.xlsx",
+      "menu": [
+        "Approval Management"
+      ],
+      "screens": [],
+      "planned": [
+        "Approval Task Search"
+      ]
+    },
+    {
+      "id": "ADMIN",
+      "name": "System Admin",
+      "role": "ops",
+      "submodules": [
+        {
+          "id": "USER",
+          "name": "User/Role/Permission",
+          "file": "specs/modules/System-Admin/User-Role-Permission.xlsx",
+          "menu": [
+            "System Administration › User",
+            "System Administration › Role",
+            "System Administration › Permission"
+          ],
+          "screens": [],
+          "planned": [
+            "User Search",
+            "Role Permission"
+          ]
+        },
+        {
+          "id": "SALESCFG",
+          "name": "Sales Config",
+          "file": "specs/modules/System-Admin/Sales-Config.xlsx",
+          "menu": [
+            "System Administration › Sales Config"
+          ],
+          "screens": [
+            "Cargo Acceptance Rule Config"
+          ],
+          "planned": []
+        },
+        {
+          "id": "DOCCFG",
+          "name": "Document Config",
+          "file": "specs/modules/System-Admin/Document-Config.xlsx",
+          "menu": [
+            "System Administration › Document Config"
+          ],
+          "screens": [],
+          "planned": [
+            "Document Config Search"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "DASH",
+      "name": "Dashboard",
+      "role": "ops",
+      "file": "specs/modules/Dashboard.xlsx",
+      "menu": [
+        "Dashboard",
+        "Activity"
+      ],
+      "screens": [
+        "Dashboard"
+      ],
+      "planned": [
+        "Activity"
+      ]
+    }
+  ]
+}

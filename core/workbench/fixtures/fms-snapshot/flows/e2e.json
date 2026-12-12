@@ -1,0 +1,56 @@
+{
+  "FCL": [
+    { "action": "fcl.createInquiry", "role": "sales", "title": "1. Sales tạo Inquiry" },
+    { "action": "fcl.manualReviewAccept", "role": "ops", "title": "2. Ops Manual Reviewing → Accept" },
+    { "action": "fcl.createQuotation", "role": "sales", "title": "3. Sales Create Quotation từ Inquiry" },
+    { "action": "fcl.costing", "role": "test1", "title": "4. Costing → Validate → Send to Pricing" },
+    { "action": "fcl.pricing", "role": "test1", "title": "5. Pricing → Calculate → Send to Quoting" },
+    { "action": "fcl.markSentAndAccept", "role": "test1", "title": "6. Mark as Sent → khách Accept" },
+    { "action": "fcl.createOrder", "role": "test1", "title": "7. Create Order từ Quotation → Submit" },
+    { "action": "fcl.receiveOrderAndCreateBc", "role": "ops", "title": "8. Ops Receive → Create BC → Confirm BC" },
+    { "action": "fcl.convertToShipment", "role": "ops", "title": "9. Convert to Shipment → Freight Job" },
+    { "action": "fcl.bindJobAndParties", "role": "ops", "title": "10. Kiểm binding Job, Parties và AR/AP" },
+    { "action": "fcl.markBillable", "role": "ops", "title": "11. Mark Billable dòng phí AR" }
+  ],
+  "LCL": [
+    { "action": "lcl.prepareOrders", "role": "ops", "title": "0. Chuẩn bị các Order LCL trạng thái READY" },
+    { "action": "lcl.createSchedule", "role": "ops", "title": "1. Tạo Consol Schedule WEEKLY + ETA tự tính" },
+    { "action": "lcl.createBatch", "role": "ops", "title": "2. Tạo Consol Batch và attach Orders" },
+    { "action": "lcl.convertBatch", "role": "ops", "title": "3. Convert Batch → Consol, BC, Shipment, Job" },
+    { "action": "lcl.bindConsolAndJobs", "role": "ops", "title": "4. Kiểm binding & lưu Parties MBL/HBL" },
+    { "action": "lcl.addConsolCharges", "role": "ops", "title": "5. Nhập chi phí AP trên Consol" },
+    { "action": "lcl.allocateApByCbm", "role": "ops", "title": "6. Allocation AP By CBM và đối chiếu Oracle" },
+    { "action": "lcl.markBillable", "role": "ops", "title": "7. Mark Billable dòng phí AR từng Job" }
+  ],
+  "AIR": [
+    { "action": "air.checkPreconditions", "role": "ops", "title": "0. Kiểm tra tiền điều kiện & Cargo Acceptance Air" },
+    { "action": "air.createInquiry", "role": "sales", "title": "1. Sales tạo Inquiry Air" },
+    { "action": "air.manualReviewAccept", "role": "ops", "title": "2. Ops Manual Reviewing → Accept" },
+    { "action": "air.createQuotation", "role": "sales", "title": "3. Sales Create Quotation Air" },
+    { "action": "air.costing", "role": "test1", "title": "4. Costing Air (Chargeable Weight) → Send to Pricing" },
+    { "action": "air.pricing", "role": "test1", "title": "5. Pricing Air → Calculate → Send to Quoting" },
+    { "action": "air.markSentAndAccept", "role": "test1", "title": "6. Mark as Sent → khách Accept" },
+    { "action": "air.createOrder", "role": "test1", "title": "7. Create Order Air → Submit" },
+    { "action": "air.receiveOrderAndCreateBc", "role": "ops", "title": "8. Ops Receive → Create BC → Confirm BC" },
+    { "action": "air.convertToShipment", "role": "ops", "title": "9. Convert to Shipment Air → Freight Job" },
+    { "action": "air.bindJobAndMarkBillable", "role": "ops", "title": "10. Kiểm Job, Parties, AR/AP & Mark Billable" }
+  ],
+  "FCL_BILLING": [
+    { "action": "fcl.createInquiry", "role": "sales", "title": "1. Sales tạo Inquiry" },
+    { "action": "fcl.manualReviewAccept", "role": "ops", "title": "2. Ops Manual Reviewing → Accept" },
+    { "action": "fcl.createQuotation", "role": "sales", "title": "3. Sales Create Quotation từ Inquiry" },
+    { "action": "fcl.costing", "role": "test1", "title": "4. Costing → Validate → Send to Pricing" },
+    { "action": "fcl.pricing", "role": "test1", "title": "5. Pricing → Calculate → Send to Quoting" },
+    { "action": "fcl.markSentAndAccept", "role": "test1", "title": "6. Mark as Sent → khách Accept" },
+    { "action": "fcl.createOrder", "role": "test1", "title": "7. Create Order từ Quotation → Submit" },
+    { "action": "fcl.receiveOrderAndCreateBc", "role": "ops", "title": "8. Ops Receive → Create BC → Confirm BC" },
+    { "action": "fcl.convertToShipment", "role": "ops", "title": "9. Convert to Shipment → Freight Job" },
+    { "action": "fcl.bindJobAndParties", "role": "ops", "title": "10. Kiểm binding Job, Parties và AR/AP" },
+    { "action": "fcl.markBillable", "role": "ops", "title": "11. Mark Billable dòng phí AR" },
+    { "action": "billing.createArInvoice", "role": "test1", "title": "12. Tạo AR Invoice nháp từ dòng Billable" },
+    { "action": "billing.issueArInvoice", "role": "test1", "title": "13. Issue AR Invoice" },
+    { "action": "billing.createAndConfirmSoa", "role": "test1", "title": "14. Tạo & Confirm SOA" },
+    { "action": "billing.createReceipt", "role": "test1", "title": "15. Kiểm tra & lập Receipt theo tỷ giá Selling" },
+    { "action": "billing.checkVatRules", "role": "test1", "title": "16. Kiểm tra màn VAT Invoice" }
+  ]
+}
