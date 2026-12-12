@@ -426,6 +426,7 @@ test('TC-WB-I03 bấm Save trên form trống rồi kiểm lỗi bắt buộc l�
   assert.deepEqual(writeReasons([step('Mở', 'Partner Edit', 'màn hình'), step('Bấm', 'Save', 'nút'), chk]), ['Bấm nút "Save"'], '(a) màn Edit');
   assert.ok(writeReasons([step('Mở', 'Partner Search', 'màn hình'), step('Bấm', 'Edit Partner', 'nút'), step('Bấm', 'Save', 'nút'), chk]).includes('Bấm nút "Save"'), '(b) Search → Edit Partner → Save là ghi');
   assert.deepEqual(writeReasons([step('Mở', 'Partner Search', 'màn hình'), step('Bấm', 'Create a new Partner', 'nút'), step('Bấm', 'Save', 'nút'), chk]), [], 'Search → nút tạo mới → Save trống là chỉ đọc');
+  assert.ok(writeReasons([step('Mở', 'Quotation Detail', 'màn hình'), step('Bấm', 'Add line', 'nút'), step('Bấm', 'Save', 'nút'), chk]).includes('Bấm nút "Save"'), 'G-16: Add line trên màn chi tiết rồi Save là ghi');
   assert.ok(writeReasons([step('Mở', 'Partner Search', 'màn hình'), step('Bấm', 'Create a new Partner', 'nút'), step('Bấm', 'Next', 'nút'), step('Bấm', 'Save', 'nút'), chk]).includes('Bấm nút "Save"'), 'có bước Bấm khác giữa chừng thì không miễn');
   const b = buildTemplate('bat-buoc', 'Partner Create');
   b.sentences[2].parts!.items = ['Partner Name'];

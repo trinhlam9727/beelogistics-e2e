@@ -24,11 +24,11 @@ const FILL = new Set(['Nhập', 'Chọn', 'Tick', 'Bỏ tick']);
 /**
  * G-11/G-15: bấm Save trên form TẠO MỚI còn trống rồi kiểm ô báo lỗi bắt buộc: form bị chặn lưu, không ghi dữ liệu → chỉ đọc.
  * Chỉ miễn khi: từ lần Mở gần nhất tới Save không có Nhập/Chọn/Tick nào; màn vừa mở là màn tạo mới (tên có Create/Tạo)
- * hoặc bước Bấm duy nhất ở giữa là nút tạo mới (Create…/Tạo mới/New/Add); không có bước Bấm nào khác.
+ * hoặc bước Bấm duy nhất ở giữa là nút tạo mới (Create…/Tạo mới/New); không có bước Bấm nào khác.
  * Form sửa (Edit) đã có dữ liệu bản ghi thật nên Save là ghi, không miễn.
  */
 const CREATE_SCREEN = /(^|\s)(create|tạo)(\s|$)/i;
-const CREATE_BUTTON = /^(create|tạo mới|new|add)\b/i;
+const CREATE_BUTTON = /^(create|tạo mới|new)\b/i; // G-16: Add/Thêm dòng trên màn Detail/Edit lưu cả bản ghi đang có, không miễn
 function emptyFormSave(steps: Step[], i: number): boolean {
   if (!/^(save|lưu)$/i.test((steps[i].name ?? '').trim())) return false;
   let createClicks = 0;
