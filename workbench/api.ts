@@ -8,8 +8,8 @@ import { WORKBENCH_HTML } from './ui';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine } from './health';
 import { syncDown, syncStatus, syncUp } from './sync';
-import { getMode, noviceCanWrite, setMode, suiteImpact } from './mode';
-import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, saveCase, validateSteps } from './tc-store';
+import { getMode, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
+import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
 
@@ -28,6 +28,24 @@ async function readBody(req: http.IncomingMessage): Promise<any> {
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   return raw ? JSON.parse(raw) : {};
+}
+
+/** Xem trước suite; suite chỉ có mã TC thì tìm file Excel cho từng mã như khi chạy thật */
+async function previewSuite(s: Suite) {
+  if (!tcOnlySuite(s)) return listSuiteTests(s);
+  const r = await locateTcIds(s.filter.tcIds ?? []);
+  const tests: { title: string; file: string; tags: string[] }[] = [];
+  const errors: string[] = [];
+  const args: string[] = [];
+  for (const [file, ids] of r.byFile) {
+    const one = await listSuiteTests({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: ids, tcFile: file } });
+    for (const t of one.tests ?? []) tests.push({ ...t, file });
+    if (one.error) errors.push(one.error);
+    args.push(`TC_FILE=${file}`, ...one.args);
+  }
+  if (r.missing.length) errors.push('Không tìm thấy trong file Excel nào: ' + r.missing.join(', '));
+  if (r.duplicates.length) errors.push('Mã có ở nhiều file (dùng file trong specs/modules/): ' + r.duplicates.join('; '));
+  return { ok: r.byFile.size > 0, tests, args, ...(errors.length ? { error: errors.join('\n') } : {}) };
 }
 
 /** Liệt kê test mà suite chọn (playwright --list), không chạy test. Cần config/.env.<env> như khi chạy thật. */
@@ -115,7 +133,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if (method === 'POST' && !id) {
       const body = await readBody(req);
       const k = body?.kind === 'plan' ? 'plan' : 'suite';
-      const r = startRun(k, String(body?.id ?? '').trim().toUpperCase());
+      const r = await startRun(k, String(body?.id ?? '').trim().toUpperCase());
       return send(res, r.ok ? 200 : 400, r.ok ? { ok: true, id: r.run!.id } : r), true;
     }
   }
@@ -163,7 +181,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if (method === 'GET' && id && action === 'preview') {
       const s = loadSuites().find((x) => x.id === id);
       if (!s) return send(res, 404, { error: 'Không có suite này' }), true;
-      return send(res, 200, await listSuiteTests(s)), true;
+      return send(res, 200, await previewSuite(s)), true;
     }
     if (method === 'POST') {
       const body = await readBody(req);
@@ -185,7 +203,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       const out = [];
       for (const sid of plan.suites) {
         const s = suites.find((x) => x.id === sid);
-        out.push({ suite: sid, ...(s ? await listSuiteTests(s) : { ok: false, error: 'Không có suite', args: [] }) });
+        out.push({ suite: sid, ...(s ? await previewSuite(s) : { ok: false, error: 'Không có suite', args: [] }) });
       }
       return send(res, 200, { plan: plan.id, suites: out }), true;
     }

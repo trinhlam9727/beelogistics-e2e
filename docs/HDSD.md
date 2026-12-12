@@ -153,7 +153,7 @@ npx playwright test tests/status/inquiry-quotation-mapping.spec.ts --project=chr
 npx playwright test tests/billing/billing-e2e.spec.ts --project=chromium --no-deps
 
 # Kiểm tra cú pháp bộ Tariff Keyword
-npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx
+npm run lint-tc -- specs/modules/Rate-Cost/Tariff.xlsx
 
 # Quét kết quả để lập sổ chứng từ AUTO_* cần dọn (Deactivate / Reverse / Cancel)
 npm run ledger:scan
@@ -174,7 +174,7 @@ npm run ledger:scan
 npx playwright test tests/billing/billing-e2e.spec.ts --project=chromium --no-deps
 
 # Kiểm tra cú pháp bộ Tariff Keyword
-npm run lint-tc -- specs/Tariff-P2-Keyword.xlsx
+npm run lint-tc -- specs/modules/Rate-Cost/Tariff.xlsx
 
 # Quét kết quả để lập sổ chứng từ AUTO_* cần dọn (Deactivate / Reverse / Cancel)
 npm run ledger:scan

@@ -3,6 +3,21 @@
 > Áp dụng cho **dự án automation test**. Spec ở đây mô tả bộ test cần làm gì, không phải mô tả hệ thống SLooP.
 > Liên quan: `constitution.md` (nguyên tắc), `_templates/` (mẫu), `../docs/project/` (BRD, SRS, process log).
 
+## 0. File testcase theo module (từ 12/12)
+
+Testcase Excel nằm trong `specs/modules/`, **mỗi submodule một file** (module không có submodule thì một file), mỗi chức năng một sheet `TC-<Chức năng>`. Danh sách module, submodule, file và màn hình khai ở `config/modules.json` (12 module, 30 file). Ví dụ:
+
+| Module › Submodule | File |
+| --- | --- |
+| Partner | `specs/modules/Partner.xlsx` |
+| Rate & Cost › Tariff | `specs/modules/Rate-Cost/Tariff.xlsx` |
+| Document › Workspace | `specs/modules/Document/Workspace.xlsx` |
+
+- File chưa có testcase thì chưa có trên đĩa; Workbench tạo khi viết testcase đầu tiên.
+- Suite chỉ cần ghi mã TC: Workbench tự tìm file chứa mã đó, suite có TC ở nhiều file thì chạy lần lượt từng file.
+- `specs/_archive/` giữ bản cũ (không chạy, không sửa). `specs/workbench/` là chỗ cũ của file tạo từ Workbench, sẽ gộp vào `specs/modules/` ở Đợt 3.
+- Kiểm tra: `npm run lint-modules` (cũng chạy trên CI).
+
 ## 1. Ý tưởng
 
 Không viết code test từ Excel một cách trực tiếp. Mỗi **tính năng cần test** (ví dụ Partner Search) đi qua một vòng:

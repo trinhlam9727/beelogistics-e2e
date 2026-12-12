@@ -111,7 +111,7 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
         <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
         <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
-        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (TC_FILE, cho tests/tc.spec.ts)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="specs/workbench/TC-Quotation.xlsx" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
+        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (tùy chọn nâng cao; để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
       </div>
       <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
       <div class="row"><button class="b" id="s-save">Lưu</button><button class="s" id="s-preview">Xem test được chọn</button><button class="b" id="s-run">▶ Chạy suite</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>

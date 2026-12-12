@@ -34,7 +34,17 @@ export function setMode(mode: WorkbenchMode): WorkbenchMode {
  * Suite chỉ đọc hay không, tính từ bộ lọc (không dựa vào khai báo tay, nên sửa bộ lọc không lách được).
  * Chỉ đọc khi mọi file spec nằm trong READ_ONLY_SPECS và project là chromium (project này bỏ qua test @state-change).
  */
+/** Suite chỉ chọn theo mã TC Excel (TC-…), không tag/grep, không file khác ngoài tests/tc.spec.ts */
+export function tcOnlySuite(s: Suite): boolean {
+  const f = s.filter;
+  const ids = f.tcIds ?? [];
+  const files = (f.files ?? []).map((x) => x.replace(/\\/g, '/'));
+  return ids.length > 0 && ids.every((x) => /^TC-/i.test(x)) && !f.tags?.length && !f.grep &&
+    (files.length === 0 || (files.length === 1 && files[0] === 'tests/tc.spec.ts'));
+}
+
 export function suiteImpact(s: Suite): { readOnly: boolean; reason: string } {
+  if (tcOnlySuite(s) && (!s.filter.project || s.filter.project === 'chromium')) return { readOnly: true, reason: 'chạy testcase Excel theo mã, bỏ qua test đổi trạng thái' };
   const files = (s.filter.files ?? []).map((f) => f.replace(/\\/g, '/').replace(/^\.\//, ''));
   const project = s.filter.project ?? '';
   if (!files.length) return { readOnly: false, reason: 'suite không giới hạn file spec nên có thể chạy cả test tạo dữ liệu' };

@@ -16,7 +16,7 @@
     "scenarios:export": "tsx tools/export-scenarios.ts",
     "lint-rules": "tsx tools/lint-rules.ts",
     "rules:export": "tsx tools/export-rules.ts",
-    "test:unit": "tsx --test oracle/calc.test.ts",
+    "test:unit": "tsx --test oracle/calc.test.ts workbench/workbench.test.ts",
     "setup:auth": "playwright test --project=setup",
     "setup:auth:manager": "playwright test --project=setup-manager",
     "setup:auth:sales": "playwright test --project=setup-sales",
@@ -38,7 +38,8 @@
     "permissions:export": "tsx tools/export-permissions.ts",
     "lint-permissions": "tsx tools/lint-permissions.ts",
     "p2:export": "tsx tools/export-p2-tc.ts",
-    "dashboard:build": "tsx tools/build-dashboard.ts"
+    "dashboard:build": "tsx tools/build-dashboard.ts",
+    "lint-modules": "tsx tools/lint-modules.ts"
   },
   "keywords": [],
   "author": "",

@@ -58,9 +58,12 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
   const txt = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
 
   const keywordFiles = [
-    { suite: 'Tariff Keyword (GĐ3)', file: 'specs/Tariff-P2-Keyword.xlsx' },
-    { suite: 'P2 Document / Rate / Admin (GĐ4)', file: 'specs/P2-Doc-Rate-Admin-Keyword.xlsx' },
-    { suite: 'Partner Search/Create (GĐ1)', file: 'specs/TestCase Partner - updated2.xlsx' },
+    { suite: 'Tariff Keyword (GĐ3)', file: 'specs/modules/Rate-Cost/Tariff.xlsx' },
+    { suite: 'Document › Workspace', file: 'specs/modules/Document/Workspace.xlsx' },
+    { suite: 'Document › Pending Approval', file: 'specs/modules/Document/Pending-Approval.xlsx' },
+    { suite: 'Rate & Cost › Rate & Cost', file: 'specs/modules/Rate-Cost/Rate-Cost.xlsx' },
+    { suite: 'System Admin › Sales Config', file: 'specs/modules/System-Admin/Sales-Config.xlsx' },
+    { suite: 'Partner Search/Create (GĐ1)', file: 'specs/modules/Partner.xlsx' },
   ];
 
   for (const kf of keywordFiles) {

@@ -85,3 +85,49 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 5. Bật **Block force pushes**. Lưu.
 
 Sau bước này, mọi thay đổi vào main phải qua Pull Request, kể cả từ máy đã có bản cũ như sự cố đêm 08/12.
+
+## Đợt 2 – Mô hình Module › Submodule (12/12)
+
+### U.1 Khai báo module
+
+- `config/modules.json`: 12 module, 30 file Excel theo danh sách Trinh chốt 08/12 (file 07 mục 6). Mỗi module có mã (CHỮ HOA), tên, vai đăng nhập mặc định (`ops`, `sales`, `pricing`, `test1`, `manager`). Module có submodule thì khai file ở từng submodule; module không có submodule thì khai file ở module.
+- Mỗi submodule có `screens` (tên màn trong catalog `config/labels.json`) và `menu` (tiền tố đường menu, dùng để gợi ý màn còn thiếu).
+- Mã testcase tự sinh sẽ dạng `TC-<module>-<submodule>-<số>` (ví dụ `TC-SALES-QUO-014`) hoặc `TC-<module>-<số>`; testcase cũ giữ mã cũ.
+- `workbench/modules.ts` kiểm tra:
+  - **Lỗi:** mã sai dạng hoặc trùng, thiếu tên, vai không có, module có submodule lại khai file, file không nằm trong `specs/modules/` hoặc hai đơn vị dùng chung một file, màn không có trong catalog, một màn thuộc hai submodule.
+  - **Cảnh báo:** màn trong catalog có đường menu khớp `menu` của một submodule nhưng chưa được khai.
+- `npm run lint-qa` kiểm cả suite, plan và module.
+
+### U.2 Chuyển dữ liệu
+
+| Trước | Sau |
+| --- | --- |
+| `specs/TestCase Partner - updated2.xlsx` | `specs/modules/Partner.xlsx` (giữ nguyên mọi sheet và mã TC) |
+| `specs/Tariff-P2-Keyword.xlsx` | `specs/modules/Rate-Cost/Tariff.xlsx` |
+| `specs/P2-Doc-Rate-Admin-Keyword.xlsx` (4 TC) | Tách theo màn: `Document/Workspace.xlsx` (TC-DOC-P2-01), `Document/Pending-Approval.xlsx` (TC-DOC-P2-02), `Rate-Cost/Rate-Cost.xlsx` (TC-RAT-P2-01), `System-Admin/Sales-Config.xlsx` (TC-ADM-P2-01) |
+| `specs/partner-search/TC-Partner-Search-updated*.xlsx` (43 mã trùng) | `specs/_archive/partner-search/` |
+
+- Số testcase tự động trước và sau khi chuyển: **63 = 63** (Partner 53, Tariff 6, P2 4; đếm bằng `playwright --list` trên cả project chromium, state-change, quarantine).
+- File Excel mặc định của runner (`TC_FILE`) đổi thành `specs/modules/Partner.xlsx`.
+- `tariff:export` và `p2:export` giờ chỉ sinh bản tham khảo vào `.runner/export/`, không ghi đè file module nữa (xử lý điểm lệch K9). File trong `specs/modules/` là nguồn chính.
+- Dashboard đọc file mới.
+
+### Suite tự tìm file Excel theo mã TC (Trinh hỏi 12/12, điểm lệch K2)
+
+- Suite chỉ ghi mã TC (`TC-…`, không tag, không grep, không file nào khác ngoài `tests/tc.spec.ts`) không cần chọn "File testcase Excel" nữa.
+- Khi chạy, Workbench tìm từng mã trong các file Excel ở `specs/` (ưu tiên `specs/modules/`), rồi tách thành nhiều lượt, mỗi lượt một file, chạy lần lượt dưới cùng một khóa chạy. Log ghi rõ mỗi lượt có bao nhiêu TC và ở file nào. Mã không tìm thấy hoặc có ở nhiều file đều được báo trong log.
+- "Xem test được chọn" cũng tìm file như vậy.
+- Suite loại này được tính là **Chỉ đọc**: chạy qua project chromium, bỏ qua test `@state-change`.
+- Suite trộn mã TC với tag, grep hoặc file khác thì Workbench không tự tìm được file và sẽ cảnh báo.
+
+### U.12 Kiểm tra trên CI
+
+- `npm run lint-modules` (`tools/lint-modules.ts`) chạy trên CI thay cho hai bước export Tariff/P2. Lệnh này:
+  - kiểm `config/modules.json`;
+  - kiểm từng file trong `specs/modules/` bằng `lint-tc` (cột chuẩn, cú pháp keyword);
+  - báo lỗi khi có file nằm trong `specs/modules/` mà chưa khai, hoặc một mã TC xuất hiện ở hai file.
+
+### Kiểm thử Đợt 2
+
+- `workbench/workbench.test.ts` (chạy trong `npm run test:unit`) có 11 test TC-WB-*: modules.json hợp lệ, lint bắt từng loại lỗi, gợi ý màn, tiền tố mã TC, tính chỉ đọc, cảnh báo suite trộn, tìm file theo mã TC, quyền ghi của người mới, khóa chạy.
+- Chạy thật qua API: tạo suite chỉ có TC-DOC-P2-01 và TC-TRF-001 thì Workbench tách thành 2 lượt, đúng `TC_FILE` cho từng lượt. Trên cloud, setup đăng nhập fail vì không vào được TEST, còn phần chọn file và tách lượt chạy đúng.
