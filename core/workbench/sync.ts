@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
+import * as fs from 'node:fs';
 import * as os from 'node:os';
+import * as path from 'node:path';
 import { projectRoot } from '../paths';
 
 /**
@@ -20,6 +22,13 @@ const root = () => projectRoot();
 export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json', 'config/harvest.json'];
 /** File (đường dẫn tính từ thư mục project, dấu /) có thuộc dữ liệu được đồng bộ không */
 export const isDataPath = (f: string) => DATA_PATHS.some((p) => f === p || f.startsWith(p + '/'));
+/**
+ * Q-GATE: file do Workbench/công cụ sinh ra trên máy (thu nhãn ghi labels.harvested.json). Không đồng bộ lên,
+ * không chặn "Lấy bản mới nhất". Từ @qa/core 0.6.4 file này không còn nằm trong git (.gitignore); máy còn bản cũ
+ * đang theo dõi file thì Lấy bản mới giữ nội dung trên máy rồi trả lại sau khi lấy bản mới.
+ */
+export const GENERATED_PATHS = ['config/labels.harvested.json'];
+export const isGeneratedPath = (f: string) => GENERATED_PATHS.includes(f);
 const MAIN = 'main';
 
 function git(args: string[], timeout = 60_000, raw = false): Promise<{ ok: boolean; out: string }> {
@@ -58,6 +67,8 @@ export interface SyncStatus {
   otherChanges: string[];
   /** G-37: file không phải dữ liệu chỉ khác ký tự xuống dòng (CRLF/LF): bỏ được an toàn */
   eolOnly?: string[];
+  /** Q-GATE: file sinh ra trên máy đang bị sửa (không chặn lấy bản mới) */
+  generated?: string[];
   /** G-37: máy đang ở bản nào, bằng lời thường */
   where?: string;
   /** G-37: đang ở bản gửi duyệt wb/…: lúc gửi và đã được gộp vào main chưa */
@@ -118,7 +129,8 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
     }
   }
   const isData = isDataPath;
-  const otherChanges = files.filter((f) => !isData(f));
+  const generated = files.filter(isGeneratedPath);
+  const otherChanges = files.filter((f) => !isData(f) && !isGeneratedPath(f));
   // G-37: file chỉ khác xuống dòng (ví dụ Git trên Windows đổi LF thành CRLF) thì không phải thay đổi thật
   const eolOnly: string[] = [];
   for (const f of otherChanges.slice(0, 50)) {
@@ -138,6 +150,7 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
     dataChanges: files.filter(isData),
     otherChanges,
     eolOnly,
+    generated,
     where: describeWhere(branch, review),
     review,
     fetched,
@@ -212,6 +225,31 @@ export async function syncDown(): Promise<{ ok: boolean; error?: string; log: st
     const list = st.otherChanges.slice(0, 10).join(', ');
     return { ok: false, error: `Máy có ${st.otherChanges.length} file không phải testcase bị sửa: ${list}. Workbench không gửi lên và không tự xóa các file này. Nếu bạn không cố ý sửa: mở GitHub Desktop, bấm chuột phải từng file → "Discard changes", rồi bấm lại "Lấy bản mới nhất". Nếu có sửa thật, nhờ người làm automation xem trước.`, log };
   }
+  // File sinh ra (labels.harvested.json) mà git còn theo dõi: cất nội dung, trả về bản git để pull/checkout không bị chặn, lấy xong ghi lại
+  const kept: { file: string; data: Buffer }[] = [];
+  for (const f of st.generated ?? []) {
+    const abs = path.join(root(), f);
+    if (!fs.existsSync(abs)) continue;
+    const tracked = (await git(['ls-files', '--error-unmatch', '--', f])).ok;
+    if (!tracked) continue;
+    kept.push({ file: f, data: fs.readFileSync(abs) });
+    await git(['checkout', '--', f]);
+  }
+  const restore = () => {
+    for (const k of kept) {
+      fs.mkdirSync(path.dirname(path.join(root(), k.file)), { recursive: true });
+      fs.writeFileSync(path.join(root(), k.file), k.data);
+    }
+    if (kept.length) log.push(`Giữ nguyên nhãn đã thu trên máy: ${kept.map((k) => k.file).join(', ')}`);
+  };
+  try {
+    return await syncDownInner(st, log);
+  } finally {
+    restore();
+  }
+}
+
+async function syncDownInner(st: SyncStatus, log: string[]): Promise<{ ok: boolean; error?: string; log: string[]; where?: string }> {
   if (st.branch?.startsWith('wb/')) {
     if (st.review?.merged) {
       const co = await git(['checkout', MAIN]);

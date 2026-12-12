@@ -195,7 +195,8 @@ export const check: KeywordHandler = {
         } else if (s.name) {
           await expect(await resolveTable(page, s.name), `Không thấy "${data}" trong mục ${s.name}`).toContainText(data);
         } else {
-          await expect(page.getByText(data), `Không thấy văn bản "${data}"`).toBeVisible();
+          // Q-GATE: chữ có thể hiện ở nhiều chỗ (menu và tiêu đề trang): thấy ít nhất một chỗ là đạt (trước đây báo lỗi strict mode)
+          await expect(page.getByText(data).filter({ visible: true }).first(), `Không thấy văn bản "${data}"`).toBeVisible();
         }
         return;
       case 'bộ lọc':
