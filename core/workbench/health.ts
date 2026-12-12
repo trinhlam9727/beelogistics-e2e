@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import { readRunLock, describeLock } from '../runner/run-lock';
 import { projectRoot } from '../paths';
 import { healthRoles } from '../project';
+import { legacyLeftovers } from '../tools/migrate-layout';
 
 /**
  * U.3 – trang "Kiểm tra máy": báo xanh/vàng/đỏ từng điều kiện để chạy test, kèm cách sửa bằng lời thường.
@@ -122,6 +123,20 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   } else {
     const dirty = (await git(['status', '--porcelain']))?.split('\n').filter(Boolean).length ?? 0;
     items.push({ id: 'git', label: 'Git', status: branch === 'main' && dirty ? 'warn' : 'ok', detail: `Nhánh ${branch}, ${dirty} file thay đổi chưa đồng bộ`, fix: branch === 'main' && dirty ? 'Đang sửa trực tiếp trên main: không tự push lên main, dùng tab Đồng bộ để đẩy lên nhánh riêng' : undefined });
+  }
+
+  // 7a. G-29: file kiểu cũ (trước tách lõi) còn nằm ở gốc repo
+  const lo = legacyLeftovers(root());
+  if (lo) {
+    const names = (l: string[]) => l.map((f) => f.replace(/\\/g, '/')).join(', ');
+    const what = 'mật khẩu, phiên đăng nhập, PIN, kết quả của bản trước tách lõi';
+    if (lo.willMove.length) {
+      items.push({ id: 'legacy', label: 'File kiểu cũ ở gốc repo', status: 'warn', detail: `Còn ${names(lo.willMove)} (${what}) ở gốc repo, Workbench đang không đọc các file này`, fix: 'Đóng cửa sổ Workbench rồi bấm đúp mo-workbench.bat: file tự chuyển vào đúng chỗ, bản cũ được sao lưu ra thư mục "-sao-luu-" cạnh repo' });
+    }
+    if (lo.shadowed.length) {
+      items.push({ id: 'legacy-dup', label: 'File kiểu cũ bị trùng', status: 'warn', detail: `${names(lo.shadowed)} có cả ở gốc repo và trong projects/${lo.project}. Workbench chỉ dùng bản trong projects/${lo.project}`, fix: `Mở hai bản so xem bản nào đúng (thường bản ở gốc là bản cũ có mật khẩu thật). Nếu bản ở gốc đúng thì chép đè vào projects/${lo.project}, rồi xoá bản ở gốc. Không chắc thì hỏi Lead QA` });
+    }
+    if (!lo.willMove.length && !lo.shadowed.length) items.push({ id: 'legacy', label: 'File kiểu cũ ở gốc repo', status: 'ok', detail: 'Không còn, mọi file đã ở đúng chỗ' });
   }
 
   // 7b. Chặn đẩy thẳng main (G-03): máy phải bật .githooks/pre-push

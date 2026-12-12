@@ -11,6 +11,8 @@ Doc là nguồn sự thật; sửa doc trước rồi cập nhật các file nà
 | [05-qa-workbench.md](05-qa-workbench.md) | QA Workbench: Test suite, Test plan (W.1), Test case (W.2), Chạy và kết quả (W.3) |
 | [06-de-xuat-cap-nhat-0812.md](06-de-xuat-cap-nhat-0812.md) | Đề xuất cập nhật 08/12: hiện trạng, phụ thuộc, 12 điểm lệch nhất quán, thứ tự 10 việc, tiêu chí nghiệm thu và testcase Workbench/Đợt A, rủi ro, 6 quyết định chờ Trinh |
 | [07-dieu-chinh-workbench-nguoi-dung-nghiep-vu.md](07-dieu-chinh-workbench-nguoi-dung-nghiep-vu.md) | Điều chỉnh Workbench cho người dùng nghiệp vụ không có kiến thức IT: mô hình Module › Submodule, 16 cột chuẩn, bước bằng câu tiếng Việt, suite/plan theo module, việc U.1–U.14, lịch 6 đợt, quyết định Q1–Q9 |
+| [09-tach-loi-dung-chung.md](09-tach-loi-dung-chung.md) | Tách lõi dùng chung (core/, @qa/core) khỏi phần riêng FMS (projects/fms/): cách tổ chức, project.json, S.0–S.7, kết quả từng bước |
+| [11-chuyen-may-tach-loi.md](11-chuyen-may-tach-loi.md) | Chuyển máy sang bản tách lõi, lấy bản mới về máy bằng GitHub Desktop, quay lại bản cũ, bộ cài dùng chung, bằng chứng kiểm |
 | [03-dau-vao-automation.md](03-dau-vao-automation.md) | Đầu vào: sample FCL/LCL/Air, luồng LCL, Cargo Acceptance, quy tắc tỷ giá và màn Billing, bảng trạng thái, câu còn chờ |
 
 Quyết định đã chốt (Trinh, 07/12/2026): duyệt plan; chưa có tài khoản automation riêng thì GĐ1 dùng tạm `sale01`, `test1`, `operator01`. Ngày 07/12 Trinh chốt thêm: Cancel Shipment detach Job (add được vào Shipment khác), Event COMPLETED không bắt buộc Event date, Job Close/Reopen/Cancel có trong release.

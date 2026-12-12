@@ -2,10 +2,13 @@
 
 Giao diện cho QA tạo và quản lý Test suite, Test plan ngay trong repo. Dữ liệu là file trong git, không cần công cụ ngoài.
 
+> **Từ 12/12/2026 (tách lõi, file 09):** mã Workbench ở `core/workbench/` (các chỗ ghi `workbench/...`, `runner/...`, `tools/...` dưới đây là trong `core/`). Dữ liệu của từng project (`specs/`, `qa/`, `config/`, `results/`, `.runner/`, `.env`) nằm trong `projects/<tên>/`, với FMS là `projects/fms/`. Đường dẫn dữ liệu trong tài liệu này tính từ thư mục project. Máy đang ở bản cũ: xem file 11.
+
 ## Mở
 
 ```bash
-npm run workbench        # = tsx server.ts, mở http://127.0.0.1:3000/workbench
+npm run workbench        # chuyển file cũ (có sao lưu) rồi chạy core/server.ts trong projects/fms, mở http://127.0.0.1:3000/workbench
+mo-workbench.bat [tên]   # Windows, bấm đúp; mặc định project fms
 ```
 
 - Mặc định chỉ mở trên máy này (127.0.0.1) vì Workbench ghi file và gọi Playwright. Muốn cho máy khác vào thì đặt `WORKBENCH_HOST=0.0.0.0` (không khuyến nghị).
@@ -36,7 +39,7 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - Cột Note được ghi dạng `[Auto: Yes | Bug-known] ghi chú`; bước được đánh số `1. …`.
 - Mỗi lần lưu/xóa, bản cũ được sao lưu vào `.runner/backup/` (không commit). Ghi lại file làm mất định dạng màu/ô gộp của Excel: tiêu đề được tô lại, độ rộng cột đặt sẵn.
 - Sheet có cột khác bộ chuẩn chỉ xem được, không sửa.
-- Sau khi lưu: commit file Excel. Chạy riêng file đó: `TC_FILE="specs/workbench/TC-<Module>.xlsx" npx playwright test tests/tc.spec.ts`.
+- Sau khi lưu: commit file Excel. Chạy riêng file đó (trong `projects/fms`): `TC_FILE="specs/workbench/TC-<Module>.xlsx" npx playwright test tests/tc.spec.ts`.
 
 ## Chạy và xem kết quả (W.3)
 
@@ -60,6 +63,15 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 - `mo-workbench.bat` (bấm đúp): mở Workbench và tự mở trình duyệt vào tab **Kiểm tra máy**. Đóng cửa sổ đen là tắt Workbench.
 - Tab **Kiểm tra máy** (`/api/qa/health`, `workbench/health.ts`): xanh/vàng/đỏ cho Node.js, thư viện, Chromium, file `.env`, tài khoản từng vai và tuổi phiên đăng nhập, vào được môi trường test, nhánh git và số file chưa đồng bộ, lượt chạy đang giữ thư mục. Mỗi dòng có cách sửa bằng lời thường. Không hiện mật khẩu hay tên tài khoản.
 - Lưu ý: tắt Workbench trước khi chạy lại `cai-dat.bat` (`npm ci` xóa và cài lại thư viện).
+
+### Bộ cài dùng chung (13/12, PR A tách lõi)
+
+- `cai-dat.bat [tên project]` và `mo-workbench.bat [tên project]`: mặc định `fms`, đọc thêm biến `QA_PROJECT`. Không còn gắn cứng `projects\fms`.
+- `cai-dat.bat` (G-30): kiểm máy bận trước khi cài (`scripts/kiem-may-ban.js`: Workbench mở ở cổng 3000, hoặc `.runner/run.lock` của tiến trình còn sống) và chờ đóng; mọi bước `npm ci`, cài Chromium, chuyển file cũ lỗi là dừng hẳn; sau `npm ci` kiểm đủ `@playwright/test`, `playwright.cmd`, `tsx.cmd`, `@qa/core` (npm ci đôi khi báo EPERM mà vẫn trả mã 0); không dùng `npx` để không bao giờ bị hỏi "Need to install ... Ok to proceed?".
+- `mo-workbench.bat` (G-29): máy vừa kéo bản mới mà chưa cài lại (thiếu `@qa/core`) thì bảo chạy `cai-dat.bat`; Workbench đang mở thì chỉ mở trình duyệt; trước khi mở chạy `migrate-layout --backup-auto` (chuyển file cũ ở gốc repo vào project, sao lưu bản cũ ra thư mục `-sao-luu-<giờ>` cạnh repo, không ghi đè file đã có ở chỗ mới).
+- Kiểm tra máy có dòng **File kiểu cũ ở gốc repo** (còn file cũ, sẽ tự chuyển khi mở lại) và **File kiểu cũ bị trùng** (có ở cả gốc và trong project; Workbench chỉ dùng bản trong project), kèm cách xử lý.
+- `scripts/run-nightly.ps1 -Project <tên>` (mặc định `fms`): `npm ci` lỗi hoặc thiếu thư viện thì dừng; lấy `baseUrl` từ `project.json` khi `.env` không có; chỉ chạy các bước đăng nhập/sổ dữ liệu mà project có (bản cũ gọi `setup:auth:test1` không tồn tại).
+- Test: `scripts/bo-cai.test.js` (TC-BAT-01..06, kiểm tĩnh các file .bat và kiểm thật bộ phát hiện máy bận), `core/tools/migrate-layout.test.ts` (TC-CORE-S12, S13).
 
 ## U.5 Chế độ người mới (08/12)
 
