@@ -1,6 +1,6 @@
 {
   "name": "@qa/core",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Lõi QA dùng chung: keyword runner, Workbench, report, lint. Không chứa gì riêng của một project.",
   "type": "commonjs",
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test:unit": "tsx --test workbench/workbench.test.ts",
+    "test:unit": "tsx --test workbench/workbench.test.ts tools/migrate-layout.test.ts",
     "check-core": "tsx tools/check-core.ts",
     "test:imports": "node tests-pw/run.js"
   },
@@ -23,6 +23,7 @@
     "**/*.json",
     "CHANGELOG.md",
     "!workbench/workbench.test.ts",
+    "!tools/migrate-layout.test.ts",
     "!workbench/fixtures/**",
     "!test-results/**",
     "!node_modules/**",

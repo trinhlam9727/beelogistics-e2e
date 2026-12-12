@@ -24,76 +24,64 @@ Xem chi tiết tiến độ kiểm soát bởi Agent Manager tại **`docs/autom
 
 ```text
 beelogistics-e2e/
-├── actions/                  # Thư viện hành động theo module (GĐ1.3, GĐ2.1, GĐ2.2, GĐ2.4, GĐ3)
-│   ├── fcl.ts                # 11 bước E2E FCL (Inquiry → Mark Billable)
-│   ├── lcl.ts                # Luồng LCL Consol Schedule → Batch → Convert → Allocation AP
-│   ├── air.ts                # Luồng Air Export/Import + kiểm tra Cargo Acceptance & tiền điều kiện
-│   ├── billing/              # invoice-soa.ts, receipt.ts, vat.ts (AR/AP Invoice, SOA, Receipt, VAT)
-│   ├── booking/split-merge.ts# Trạng thái & cascade Order/BC/Batch
-│   ├── registry.ts           # Bản đồ action name -> ActionHandler
-│   └── types.ts              # Kiểu ActionContext, FlowStepDef, FlowMap
-├── config/                   # Cấu hình môi trường, auth, nhãn UI, ngoại lệ menu
-│   ├── .env.example          # Mẫu biến môi trường (không chứa mật khẩu)
-│   ├── menu-known-issues.json# Danh sách màn hình Coming soon / known issues
-│   └── labels.json           # Danh mục nhãn UI cho Keyword Runner
-├── docs/
-│   ├── HDSD.md               # Hướng dẫn sử dụng từ A-Z cho QA / Operator
-│   ├── automation-handoff.md # Tài liệu bàn giao kỹ thuật
-│   ├── automation-plan/      # Kế hoạch tổng, chi tiết giai đoạn, PROGRESS.md
-│   └── qa-release-0812/      # Tài liệu nghiệp vụ QA & mapping Inquiry↔Quotation
-├── fixtures/index.ts         # Fixture đa vai trò `as('sales' | 'ops' | 'pricing' | 'test1' | 'manager')`
-├── flows/e2e.json            # Định nghĩa luồng động theo từng mode (`FCL`, `LCL`, `AIR`, `FCL_BILLING`)
-├── oracle/                   # Bộ tính kỳ vọng (W/M, Air CW 1:6000, By CBM, Billing/VAT/Receipt Allocation, Override ±2%)
-│   ├── calc.ts
-│   └── calc.test.ts          # Unit test chạy bằng `npm run test:unit`
-├── pages/fms/                # Page Object Model (UI helpers, Inquiry, Quotation, Booking, Consol, Job, Status, Billing)
-├── rules/                    # Ma trận quy tắc trạng thái & cascade dạng Excel (GĐ2)
-│   └── state-machine.xlsx
-├── runner/                   # Động cơ đọc Excel (scenarios, rules, tc), đồng bộ JSON cache, reporters
-│   ├── scenario/             # load.ts, sync.ts
-│   ├── rules/                # load.ts, sync.ts
-│   └── report/               # xlsx-reporter.ts, bug-draft-reporter.ts, json-reporter.ts
-├── scenarios/                # Kịch bản E2E dạng Excel (Scenarios, Charges, Parties, Receipts)
-│   └── e2e.xlsx
-├── specs/                    # Bộ TC: specs/modules/ theo Module › Submodule (config/modules.json), Billing-Receipt-VAT-Assessment.xlsx, ...
-├── test-data/                # Dữ liệu mẫu đồng bộ từ TEST (smoke-e2e, e2e-samples, status-matrix, billing)
-├── tests/
-│   ├── e2e.spec.ts           # Spec động đọc `scenarios/e2e.xlsx` + `flows/e2e.json`
-│   ├── billing/              # `billing-e2e.spec.ts` (AR/AP/SOA/Receipt/VAT + BugID guards)
-│   ├── smoke/                # `e2e-fcl.spec.ts`, `e2e-lcl.spec.ts`, `menu-all.spec.ts`
-│   ├── status/               # `status-transitions.spec.ts`, `inquiry-quotation-mapping.spec.ts`
-│   ├── rules/state.spec.ts   # Spec động sinh từ `rules/state-machine.xlsx`
-│   ├── cost/ & fin/          # Bộ khảo sát Costing/Billing/Receipt/VAT/Tariff
-│   └── setup/                # Sinh storageState cho từng vai trò
-└── tools/                    # CLI sinh & kiểm tra Excel (`export-*`, `lint-*`, `billing:audit`, `ledger:scan`)
+├── core/                     # @qa/core: lõi dùng chung cho mọi project (có số phiên bản, CHANGELOG.md)
+│   ├── runner/               # Bộ chạy keyword Excel, resolver, adapters, reporters, khóa chạy
+│   ├── workbench/            # QA Workbench (giao diện, API, Kiểm tra máy, Đồng bộ)
+│   ├── pages/                # Lớp nền page object (BasePage, Table, Select, SideMenu, Login cấu hình được)
+│   ├── playwright/           # defineQaConfig(), spec testcase keyword, bước đăng nhập chung
+│   ├── tools/                # lint-tc, lint-qa, lint-modules, harvest-labels, migrate-layout, check-core...
+│   └── server.ts             # Máy chủ Workbench
+├── projects/
+│   └── fms/                  # Mọi thứ riêng của FMS (Oxen One)
+│       ├── project.json      # Môi trường, vai và biến tài khoản, cách đăng nhập, ngôn ngữ
+│       ├── config/           # modules.json, labels*.json, flows.json, .env.example (.env.<môi trường> không lên git)
+│       ├── specs/modules/    # Testcase Excel theo Module › Submodule
+│       ├── qa/               # Suite, plan
+│       ├── actions/ oracle/ pages/fms/ flows/ scenarios/ rules/ runner/ tests/ test-data/ tools/ utils/
+│       └── results/          # Kết quả chạy của project (không lên git)
+├── docs/                     # Kế hoạch, hướng dẫn (docs/automation-plan/)
+├── scripts/                  # run-nightly.ps1, chuyển máy sang bản tách lõi, kiểm máy bận
+├── cai-dat.bat               # Bộ cài dùng chung: cai-dat.bat [tên project], mặc định fms
+├── mo-workbench.bat          # Mở Workbench: mo-workbench.bat [tên project]
+└── chuyen-may-tach-loi.bat   # Kiểm/chuyển máy đang ở bản cũ sang bản tách lõi (mặc định chỉ kiểm)
 ```
 
 ---
 
 ## Cài đặt nhanh
 
-1. **Cài dependencies (Node.js LTS >= 20):**
+Trên Windows: bấm đúp `cai-dat.bat` (cài thư viện, Chromium, bật chặn đẩy thẳng main, chuyển file cũ, tạo `projects/fms/config/.env.test` từ mẫu nếu chưa có), rồi bấm đúp `mo-workbench.bat`. Đóng Workbench trước khi chạy lại `cai-dat.bat`.
+
+Dòng lệnh (Node.js LTS >= 20):
+
+1. **Cài dependencies:**
    ```bash
    npm ci
    npx playwright install chromium
    ```
 2. **Tạo cấu hình môi trường TEST:**
-   - Sao chép `config/.env.example` thành `config/.env.test`.
+   - Sao chép `projects/fms/config/.env.example` thành `projects/fms/config/.env.test`.
    - Điền `BASE_URL`, `OPS_USER`/`OPS_PASS`, `SALES_USER`/`SALES_PASS`, `TEST1_USER`/`TEST1_PASS` (không commit file `.env.*` lên Git).
 3. **Đăng nhập lưu phiên đa vai trò (một lần trước khi chạy suite):**
    ```bash
    npm run setup:auth
    npm run setup:auth:sales
-   npm run setup:auth:test1
    ```
+
+Máy đang chạy bản cũ (trước 12/12, mọi thứ ở gốc repo): làm theo `docs/automation-plan/11-chuyen-may-tach-loi.md`.
 
 ---
 
 ## Các lệnh thường dùng
 
+Lệnh `npm run ...` chạy ở gốc repo và tự chạy trong `projects/fms`. Lệnh `npx playwright ...` chạy trong thư mục `projects/fms`. Đường dẫn file bên dưới tính trong `projects/fms/`.
+
 | Lệnh | Mục đích |
 |---|---|
 | `npm run typecheck` | Kiểm tra toàn bộ lỗi TypeScript (`tsc --noEmit`) |
+| `npm run test:unit` | Unit test lõi, FMS và script chuyển máy/bộ cài |
+| `npm run check-core` | Lõi không chứa chữ riêng project, không import từ project, có tăng version/CHANGELOG |
+| `npm run migrate:dry` | Xem file cũ ở gốc repo sẽ chuyển vào `projects/fms` (không đổi gì) |
 | `npm run test:unit` | Chạy unit test Oracle (W/M, By CBM, Air CW, Billing/VAT, Receipt Match, Override ±2%) |
 | `npm run lint-scenarios` | Kiểm tra hợp lệ file `scenarios/e2e.xlsx` (gồm sheet `Receipts`) |
 | `npm run lint-rules` | Kiểm tra hợp lệ file `rules/state-machine.xlsx` |
@@ -116,6 +104,7 @@ beelogistics-e2e/
 ## Báo cáo & Đầu ra
 
 Mỗi lần chạy Playwright tự động ghi:
+Đường dẫn tính trong `projects/<tên>/`.
 - **HTML Report:** `playwright-report/<env>/index.html`
 - **JSON Chuẩn hóa:** `results/<runId>/results.json` và `results/latest-results.json` (gồm `runId`, `build`, `status`, `flaky`, `bugId`, `screenshots`)
 - **Excel Report:** `results/<timestamp>-results.xlsx`
@@ -125,5 +114,5 @@ Mỗi lần chạy Playwright tự động ghi:
 
 ## Lưu ý bảo mật
 
-- Repo dùng tài khoản trong `config/.env.<TEST_ENV>` (đã được `.gitignore` loại trừ). Tuyệt đối không commit mật khẩu hoặc `.auth/*.json`.
+- Repo dùng tài khoản trong `projects/<tên>/config/.env.<TEST_ENV>` (đã được `.gitignore` loại trừ). Tuyệt đối không commit mật khẩu hoặc `.auth/*.json`.
 - Khi hoàn tất kiểm tra và không cần agent kéo mã ngoài nữa, nên chuyển lại repository `beelogistics-e2e` về chế độ **Private**.
