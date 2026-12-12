@@ -15,6 +15,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { authFile, env } from '../env';
 import { ensureEnglish } from '../runner/core/language';
+import { inProject } from '../paths';
 
 interface El {
   name: string;
@@ -217,7 +218,7 @@ async function main() {
   const a = process.argv.slice(2);
   const only = a.flatMap((x, i) => (x === '--screen' && a[i + 1] ? [a[i + 1]] : []));
   const role = (a.includes('--role') ? a[a.indexOf('--role') + 1] : 'ops') as Parameters<typeof authFile>[0];
-  const cfg = JSON.parse(fs.readFileSync('config/harvest.json', 'utf8')) as { screens: HarvestScreen[] };
+  const cfg = JSON.parse(fs.readFileSync(inProject('config/harvest.json'), 'utf8')) as { screens: HarvestScreen[] };
   const screens = cfg.screens.filter((s) => !only.length || only.includes(s.name));
   const unknown = only.filter((n) => !cfg.screens.some((s) => s.name === n));
   if (unknown.length) throw new Error(`Màn chưa có trong config/harvest.json (cần đường dẫn): ${unknown.join(', ')}`);
@@ -238,10 +239,10 @@ async function main() {
   await browser.close();
 
   const harvested = { version: 1, language: 'en', source: `Sinh bởi tools/harvest-labels.ts ngày ${new Date().toISOString().slice(0, 10)} trên ${env.name.toUpperCase()}`, screens: result };
-  fs.writeFileSync('config/labels.harvested.json', JSON.stringify(harvested, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(inProject('config/labels.harvested.json'), JSON.stringify(harvested, null, 2) + '\n', 'utf8');
 
   // So với danh mục đã duyệt
-  const curated = JSON.parse(fs.readFileSync('config/labels.json', 'utf8')) as { screens: Record<string, { elements?: El[]; options?: Record<string, string[]> }> };
+  const curated = JSON.parse(fs.readFileSync(inProject('config/labels.json'), 'utf8')) as { screens: Record<string, { elements?: El[]; options?: Record<string, string[]> }> };
   const lines: string[] = [`# So sánh nhãn UI với danh mục (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`, ''];
   let totalNew = 0;
   const mergeAdds: Record<string, El[]> = {};
@@ -267,14 +268,14 @@ async function main() {
     }
     lines.push('');
   }
-  fs.mkdirSync('results', { recursive: true });
-  fs.writeFileSync('results/labels-diff.md', lines.join('\n'), 'utf8');
-  fs.writeFileSync('results/labels-diff.json', JSON.stringify({ at: new Date().toISOString(), screens: diffJson }, null, 2) + '\n', 'utf8');
+  fs.mkdirSync(inProject('results'), { recursive: true });
+  fs.writeFileSync(inProject('results/labels-diff.md'), lines.join('\n'), 'utf8');
+  fs.writeFileSync(inProject('results/labels-diff.json'), JSON.stringify({ at: new Date().toISOString(), screens: diffJson }, null, 2) + '\n', 'utf8');
   console.log(`\nMới trên UI: ${totalNew} phần tử. Chi tiết: results/labels-diff.md; dữ liệu thô: config/labels.harvested.json`);
 
   if (a.includes('--merge')) {
-    const file = 'config/labels.json';
-    fs.mkdirSync('.runner', { recursive: true });
+    const file = inProject('config/labels.json');
+    fs.mkdirSync(inProject('.runner'), { recursive: true });
     fs.copyFileSync(file, '.runner/labels.json.bak');
     const doc = JSON.parse(fs.readFileSync(file, 'utf8')) as { screens: Record<string, { elements?: (El & { note?: string })[]; options?: Record<string, string[]>; url?: string }> };
     let added = 0;

@@ -2,10 +2,11 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { TestCaseRaw } from '../core/types';
+import { projectRoot, inProject } from '../../paths';
 
 /** File Excel nguồn. Đổi bằng biến môi trường TC_FILE. */
 export const TC_FILE = process.env.TC_FILE ?? 'specs/modules/Partner.xlsx';
-const CACHE = '.runner/tc.json';
+const CACHE = () => inProject('.runner/tc.json');
 
 interface Cache {
   source: string;
@@ -18,9 +19,9 @@ interface Cache {
  * Excel được đọc bất đồng bộ nên kết quả lưu trong .runner/tc.json; cache cũ hơn file Excel thì sinh lại.
  */
 export function loadTestCases(): TestCaseRaw[] {
-  const src = path.resolve(process.cwd(), TC_FILE);
+  const src = path.resolve(projectRoot(), TC_FILE);
   if (!fs.existsSync(src)) throw new Error(`Không thấy file Excel testcase: ${src} (đặt biến TC_FILE)`);
-  const cache = path.resolve(process.cwd(), CACHE);
+  const cache = CACHE();
   const mtime = fs.statSync(src).mtimeMs;
 
   const fresh = (): Cache | undefined => {

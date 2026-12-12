@@ -12,6 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import readXlsxFile from 'read-excel-file/node';
 import type { RunResultsReport } from '../runner/report/json-reporter';
+import { projectRoot, inProject } from '../paths';
 
 interface ExcelCoverageRow {
   suite: string;
@@ -89,9 +90,9 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
     }
   }
 
-  if (fs.existsSync('specs/Billing-Receipt-VAT-Assessment.xlsx')) {
+  if (fs.existsSync(inProject('specs/Billing-Receipt-VAT-Assessment.xlsx'))) {
     try {
-      const sheets = (await readXlsxFile('specs/Billing-Receipt-VAT-Assessment.xlsx')) as { sheet: string; data: unknown[][] }[];
+      const sheets = (await readXlsxFile(inProject('specs/Billing-Receipt-VAT-Assessment.xlsx'))) as { sheet: string; data: unknown[][] }[];
       for (const sn of ['TC_RECEIPT_Tagged', 'TC_VAT_Tagged']) {
         const s = sheets.find((x) => x.sheet === sn);
         if (!s || s.data.length < 2) continue;
@@ -132,7 +133,7 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
 async function readBugSummary(): Promise<BugSummary> {
   // Đường dẫn log bug do project khai ở config/dashboard.json (bugLog, tính từ thư mục project)
   let file = '';
-  try { file = String(JSON.parse(fs.readFileSync('config/dashboard.json', 'utf8')).bugLog ?? ''); } catch { /* project không có log bug */ }
+  try { file = String(JSON.parse(fs.readFileSync(inProject('config/dashboard.json'), 'utf8')).bugLog ?? ''); } catch { /* project không có log bug */ }
   const empty: BugSummary = { total: 0, high: 0, medium: 0, low: 0, recent: [] };
   if (!file || !fs.existsSync(file)) return empty;
   try {
@@ -173,17 +174,17 @@ async function readBugSummary(): Promise<BugSummary> {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export async function buildDashboard(outPath = path.resolve('results/dashboard.html')) {
-  const resultsRoot = path.resolve('results');
+export async function buildDashboard(outPath = inProject('results/dashboard.html')) {
+  const resultsRoot = inProject('results');
   const runs = collectRunReports(resultsRoot);
   const latest = runs[runs.length - 1] ?? null;
   const coverage = await readExcelCoverage();
   const bugs = await readBugSummary();
 
   let quarantined: { id: string; reason?: string; owner?: string }[] = [];
-  if (fs.existsSync('config/quarantine.json')) {
+  if (fs.existsSync(inProject('config/quarantine.json'))) {
     try {
-      const q = JSON.parse(fs.readFileSync('config/quarantine.json', 'utf8')) as { quarantined?: typeof quarantined };
+      const q = JSON.parse(fs.readFileSync(inProject('config/quarantine.json'), 'utf8')) as { quarantined?: typeof quarantined };
       quarantined = q.quarantined ?? [];
     } catch {
       /* */
@@ -309,6 +310,6 @@ export async function buildDashboard(outPath = path.resolve('results/dashboard.h
 
 if (require.main === module) {
   buildDashboard().then((r) => {
-    console.log(`Dashboard OK: ${r.totalAuto}/${r.totalTcs} TC Auto, ${r.bugs} bugs, ${r.runs} run(s) → ${path.relative(process.cwd(), r.outPath)}`);
+    console.log(`Dashboard OK: ${r.totalAuto}/${r.totalTcs} TC Auto, ${r.bugs} bugs, ${r.runs} run(s) → ${path.relative(projectRoot(), r.outPath)}`);
   });
 }

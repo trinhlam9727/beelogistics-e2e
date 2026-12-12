@@ -9,6 +9,7 @@ import { writeReasons } from '../runner/core/impact';
 import { loadModulesCfg, moduleUnits, modulesFile, type ModuleUnit } from './modules';
 import { HEADERS, headOf, readAll, writeAll, nextIdIn, isEditableSheet, listCases, saveCase } from './tc-store';
 import { FORM_STATES, SENTENCES, TABLE_CONDS, flowScreen, fromLine, screensByStep, toLine, type Sentence } from './sentences';
+import { projectRoot } from '../paths';
 
 /**
  * Đợt 3 của file 07:
@@ -17,7 +18,7 @@ import { FORM_STATES, SENTENCES, TABLE_CONDS, flowScreen, fromLine, screensBySte
  * - U.8 catalog theo module: trạng thái sẵn sàng, cập nhật nhãn từng submodule, testcase bị ảnh hưởng.
  */
 
-const root = () => process.cwd();
+const root = () => projectRoot();
 
 export function getUnit(key: string): ModuleUnit {
   const u = moduleUnits().find((x) => x.key === key);

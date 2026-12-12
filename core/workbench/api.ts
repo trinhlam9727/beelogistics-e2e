@@ -15,8 +15,10 @@ import { selectTcIds, suiteImpactDeep } from './impact';
 import { syncDown, syncStatus, syncUp } from './sync';
 import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
+import { projectRoot } from '../paths';
 
-const ROOT = process.cwd();
+/** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
+const ROOT = () => projectRoot();
 
 function send(res: http.ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -97,12 +99,12 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
   const args = [...playwrightArgs(s), ...(getMode() === 'nguoi-moi' ? ['--grep-invert', '@ghi-du-lieu'] : [])];
   let cli: string;
   try {
-    cli = require.resolve('@playwright/test/cli', { paths: [ROOT] });
+    cli = require.resolve('@playwright/test/cli', { paths: [ROOT()] });
   } catch {
     return Promise.resolve({ ok: false, error: 'Chưa cài @playwright/test (npm ci)', args });
   }
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT(), env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
       const start = stdout.indexOf('{');
       if (start < 0) {
         const raw = stderr || stdout || String(err);
@@ -125,7 +127,7 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
             seen.add(key);
             // Bước đăng nhập (project setup) không phải testcase, không đếm (G-07, U.9)
             if (/(^|\/)setup\//.test(f) || /\.setup\.ts$/.test(f)) continue;
-            tests.push({ title: spec.title, file: path.relative(ROOT, path.resolve(ROOT, 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
+            tests.push({ title: spec.title, file: path.relative(ROOT(), path.resolve(ROOT(), 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
           }
           for (const s2 of suite.suites ?? []) walk(s2, f);
         };
@@ -210,8 +212,8 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   // U.11: ảnh chụp lúc fail (chỉ ảnh trong results/)
   if (kind === 'file' && method === 'GET') {
     const rel = String(url.searchParams.get('path') ?? '').replace(/\\/g, '/');
-    const abs = path.resolve(ROOT, rel);
-    if (!/^results\/[^]+\.(png|jpe?g)$/i.test(rel) || rel.includes('..') || !abs.startsWith(path.join(ROOT, 'results') + path.sep) || !fs.existsSync(abs)) return send(res, 404, { error: 'Không có ảnh này' }), true;
+    const abs = path.resolve(ROOT(), rel);
+    if (!/^results\/[^]+\.(png|jpe?g)$/i.test(rel) || rel.includes('..') || !abs.startsWith(path.join(ROOT(), 'results') + path.sep) || !fs.existsSync(abs)) return send(res, 404, { error: 'Không có ảnh này' }), true;
     res.writeHead(200, { 'Content-Type': /\.png$/i.test(rel) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'no-store' });
     res.end(fs.readFileSync(abs));
     return true;

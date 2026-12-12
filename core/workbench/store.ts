@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { loadModulesCfg, moduleUnits } from './modules';
+import { projectRoot } from '../paths';
 
 /**
  * QA Workbench – kho Test suite và Test plan.
@@ -75,7 +76,7 @@ export interface Plan {
 }
 
 // Đường dẫn tính lúc dùng (test đơn vị chuyển thư mục làm việc sang thư mục tạm)
-const ROOT_DIR = () => process.cwd();
+const ROOT_DIR = () => projectRoot();
 export const suitesFile = () => path.join(ROOT_DIR(), 'qa', 'suites.json');
 export const plansFile = () => path.join(ROOT_DIR(), 'qa', 'plans.json');
 

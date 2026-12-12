@@ -8,6 +8,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { repoRoot } from '../paths';
 
 export interface MigrateResult { moved: string[]; kept: string[] }
 
@@ -51,7 +52,7 @@ if (require.main === module) {
     console.error('Cách dùng: npx tsx core/tools/migrate-layout.ts --to <tên project>');
     process.exit(2);
   }
-  const r = migrateLayout(process.cwd(), project);
+  const r = migrateLayout(repoRoot(), project);
   for (const m of r.moved) console.log(`Đã chuyển ${m} → projects/${project}/${m}`);
   for (const k of r.kept) console.log(`Giữ nguyên ${k}: projects/${project} đã có bản riêng (xóa bản cũ khi đã chắc)`);
 }

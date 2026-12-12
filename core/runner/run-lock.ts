@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { projectRoot } from '../paths';
 
 /**
  * Khóa chạy trong một thư mục repo (U.5, 08/12).
@@ -8,7 +9,8 @@ import * as path from 'node:path';
  * Khóa của tiến trình đã tắt (máy treo, đóng cửa sổ) hoặc cũ hơn 12 giờ được coi là bỏ quên và lấy lại.
  */
 
-export const LOCK_FILE = path.join(process.cwd(), '.runner', 'run.lock');
+/** Khóa nằm trong thư mục project: mỗi project một khóa riêng (S.5.2) */
+export const lockFile = () => path.join(projectRoot(), '.runner', 'run.lock');
 const STALE_MS = 12 * 60 * 60 * 1000;
 
 export interface RunLock { pid: number; holder: string; startedAt: string }
@@ -25,7 +27,7 @@ function alive(pid: number): boolean {
 /** Khóa đang có hiệu lực, hoặc null nếu không có / đã bỏ quên */
 export function readRunLock(): RunLock | null {
   try {
-    const l = JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8')) as RunLock;
+    const l = JSON.parse(fs.readFileSync(lockFile(), 'utf8')) as RunLock;
     if (!l || typeof l.pid !== 'number') return null;
     if (!alive(l.pid)) return null;
     if (Date.now() - Date.parse(l.startedAt) > STALE_MS) return null;
@@ -54,16 +56,16 @@ export function acquireRunLock(holder: string, allowPid?: number): { ok: true } 
     };
   }
   if (cur && cur.pid === allowPid) return { ok: true };
-  fs.mkdirSync(path.dirname(LOCK_FILE), { recursive: true });
+  fs.mkdirSync(path.dirname(lockFile()), { recursive: true });
   const mine: RunLock = { pid: process.pid, holder, startedAt: new Date().toISOString() };
   if (cur?.pid === process.pid) {
-    fs.writeFileSync(LOCK_FILE, JSON.stringify(mine), 'utf8');
+    fs.writeFileSync(lockFile(), JSON.stringify(mine), 'utf8');
     return { ok: true };
   }
   // Khóa cũ (nếu có) đã bỏ quên: xóa rồi tạo mới bằng 'wx' để hai lượt bấm cùng lúc chỉ một lượt thắng
-  try { fs.unlinkSync(LOCK_FILE); } catch { /* không có */ }
+  try { fs.unlinkSync(lockFile()); } catch { /* không có */ }
   try {
-    fs.writeFileSync(LOCK_FILE, JSON.stringify(mine), { encoding: 'utf8', flag: 'wx' });
+    fs.writeFileSync(lockFile(), JSON.stringify(mine), { encoding: 'utf8', flag: 'wx' });
   } catch {
     const other = readRunLock();
     return { ok: false, error: `Đang có lượt chạy khác trong thư mục này${other ? ': ' + describeLock(other) : ''}. Đợi lượt đó xong rồi chạy lại.` };
@@ -74,8 +76,8 @@ export function acquireRunLock(holder: string, allowPid?: number): { ok: true } 
 /** Bỏ khóa nếu tiến trình này đang giữ */
 export function releaseRunLock(): void {
   try {
-    const l = JSON.parse(fs.readFileSync(LOCK_FILE, 'utf8')) as RunLock;
-    if (l.pid === process.pid) fs.unlinkSync(LOCK_FILE);
+    const l = JSON.parse(fs.readFileSync(lockFile(), 'utf8')) as RunLock;
+    if (l.pid === process.pid) fs.unlinkSync(lockFile());
   } catch {
     /* không có khóa */
   }

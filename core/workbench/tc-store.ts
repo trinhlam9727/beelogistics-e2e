@@ -5,6 +5,7 @@ import writeXlsxFile from 'write-excel-file/node';
 import { loadCatalog, namesOf } from '../runner/core/catalog';
 import { ACTION_COMPONENTS, ACTIONS, expandAndValidate, loadFlows } from '../runner/core/steps';
 import { describeStep } from '../runner/core/describe';
+import { projectRoot } from '../paths';
 
 /**
  * QA Workbench W.2 – đọc/ghi testcase keyword trong file Excel ở specs/.
@@ -13,7 +14,7 @@ import { describeStep } from '../runner/core/describe';
  */
 
 // Tính theo thư mục đang chạy lúc gọi (test đơn vị chạy trong thư mục tạm được)
-const root = () => process.cwd();
+const root = () => projectRoot();
 const specsDir = () => path.join(root(), 'specs');
 const backupDir = () => path.join(root(), '.runner', 'backup');
 

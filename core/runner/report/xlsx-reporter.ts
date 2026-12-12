@@ -2,6 +2,7 @@ import type { FullResult, Reporter, TestCase, TestResult, TestStep } from '@play
 import writeExcelFile from 'write-excel-file/node';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { projectRoot, inProject } from '../../paths';
 
 /**
  * Báo cáo kết quả ra file Excel cho QA: results/<thời điểm>-results.xlsx
@@ -74,9 +75,9 @@ export default class XlsxReporter implements Reporter {
     const d = new Date();
     const p2 = (n: number) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-    const file = path.resolve('results', `${stamp}-results.xlsx`);
+    const file = inProject('results', `${stamp}-results.xlsx`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await writeExcelFile(data, { columns: [{ width: 22 }, { width: 60 }, { width: 16 }, { width: 12 }, { width: 8 }, { width: 8 }, { width: 14 }, { width: 10 }, { width: 18 }, { width: 50 }, { width: 80 }] }).toFile(file);
-    console.log(`\nKết quả Excel: ${path.relative(process.cwd(), file)}`);
+    console.log(`\nKết quả Excel: ${path.relative(projectRoot(), file)}`);
   }
 }

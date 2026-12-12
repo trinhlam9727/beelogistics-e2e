@@ -6,6 +6,7 @@ import { allSuites, scopeChoices, type Suite, type SuiteScope } from './store';
 import { fileWriteMap, selectTcIds } from './impact';
 import { tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
+import { projectRoot } from '../paths';
 
 /**
  * U.9 (file 07 mục 7.4) – suite theo Module › Submodule.
@@ -37,7 +38,7 @@ export function unitsOfScope(unit: string): ModuleUnit[] {
 const caseCache = new Map<string, { mtime: number; cases: Awaited<ReturnType<typeof listCases>> }>();
 /** Đọc testcase của file, nhớ theo thời điểm sửa file (form suite/plan gọi nhiều lần) */
 async function casesOf(file: string) {
-  const abs = path.join(process.cwd(), file);
+  const abs = path.join(projectRoot(), file);
   const mtime = fs.statSync(abs).mtimeMs;
   const hit = caseCache.get(abs);
   if (hit && hit.mtime === mtime) return hit.cases;
@@ -50,7 +51,7 @@ async function casesOf(file: string) {
 export async function scopeCases(unit: string): Promise<ScopeCase[]> {
   const out: ScopeCase[] = [];
   for (const u of unitsOfScope(unit)) {
-    if (!fs.existsSync(path.join(process.cwd(), u.file))) continue;
+    if (!fs.existsSync(path.join(projectRoot(), u.file))) continue;
     for (const c of await casesOf(u.file)) {
       out.push({
         id: c.id, summary: c.summary, priority: c.priority, case: c.fields.Case ?? '', role: c.fields.Role ?? '',

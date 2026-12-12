@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import * as os from 'node:os';
 import type { Suite } from './store';
+import { projectRoot } from '../paths';
 
 /**
  * U.5 – Chế độ người mới (mặc định) và chế độ nâng cao. Lưu riêng từng máy ở .runner/workbench-settings.json (không lên Git).
@@ -11,8 +12,8 @@ import type { Suite } from './store';
 
 export type WorkbenchMode = 'nguoi-moi' | 'nang-cao';
 // Tính theo thư mục đang chạy ở thời điểm gọi (test đơn vị đổi thư mục được)
-const settingsFile = () => path.join(process.cwd(), '.runner', 'workbench-settings.json');
-const logFile = () => path.join(process.cwd(), '.runner', 'mode-log.jsonl');
+const settingsFile = () => path.join(projectRoot(), '.runner', 'workbench-settings.json');
+const logFile = () => path.join(projectRoot(), '.runner', 'mode-log.jsonl');
 
 /** Spec chỉ mở màn hình và đọc dữ liệu (không tạo, không đổi trạng thái trên TEST) */
 export const READ_ONLY_SPECS = ['tests/tc.spec.ts', 'tests/smoke/menu-all.spec.ts'];

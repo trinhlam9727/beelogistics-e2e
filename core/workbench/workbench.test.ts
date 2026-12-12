@@ -5,7 +5,7 @@ import { lintModules, loadModulesCfg, moduleUnits, unitOfScreen } from './module
 import { noviceCanWrite, suiteImpact, tcOnlySuite } from './mode';
 import { normalizeSuite, validateSuite } from './store';
 import { locateTcIds } from './tc-store';
-import { acquireRunLock, releaseRunLock, LOCK_FILE } from '../runner/run-lock';
+import { acquireRunLock, releaseRunLock, lockFile } from '../runner/run-lock';
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const suite = (filter: object) => normalizeSuite({ id: 'SUITE-T-01', name: 't', filter });
@@ -89,13 +89,13 @@ test('TC-WB-N01 người mới chỉ ghi được specs/modules và specs/workbe
 test('TC-WB-L01 khóa chạy: lượt sau bị chặn, khóa của tiến trình đã tắt được lấy lại', () => {
   releaseRunLock();
   assert.equal(acquireRunLock('A').ok, true);
-  fs.writeFileSync(LOCK_FILE, JSON.stringify({ pid: 999_999, holder: 'chết', startedAt: new Date().toISOString() }));
+  fs.writeFileSync(lockFile(), JSON.stringify({ pid: 999_999, holder: 'chết', startedAt: new Date().toISOString() }));
   assert.equal(acquireRunLock('B').ok, true);
-  fs.writeFileSync(LOCK_FILE, JSON.stringify({ pid: process.ppid, holder: 'cha', startedAt: new Date().toISOString() }));
+  fs.writeFileSync(lockFile(), JSON.stringify({ pid: process.ppid, holder: 'cha', startedAt: new Date().toISOString() }));
   const r = acquireRunLock('C');
   assert.equal(r.ok, false);
   assert.equal(acquireRunLock('D', process.ppid).ok, true);
-  fs.unlinkSync(LOCK_FILE);
+  fs.unlinkSync(lockFile());
 });
 
 // ---------- G-01: phân loại testcase có ghi dữ liệu ----------
@@ -457,7 +457,7 @@ test('TC-WB-U08 lưu vào sheet có cột thừa trống "Cột 1" thì bỏ c�
 // ---------- Đợt 4: U.9 suite theo module, U.10 plan theo module, U.11 kết quả dễ đọc ----------
 import { allSuites, defaultSuites, DEFAULT_PREFIX, nextSuiteId } from './store';
 import { countSuite, matchesScope, planCount, scopeCaseList, selectScope, splitRoles, type ScopeCase } from './suite-module';
-import { effectiveStatus, groupByModule, mergeRun, planSummary, readReport, setPlanRun, summarize } from './results';
+import { effectiveStatus, groupByModule, mergeRun, planRuns, planSummary, readReport, setPlanRun, summarize } from './results';
 import { progressOf, type RunPart } from './run';
 import { previewSuite } from './api';
 import { explainFailure, CAUSE_LABEL } from '../runner/report/explain';
@@ -734,4 +734,31 @@ test('TC-CORE-S02 Đồng bộ khi Workbench chạy trong projects/<tên>: chỉ
   const st = await syncStatus(false);
   assert.deepEqual(st.dataChanges, ['specs/a.xlsx']);
   assert.ok(st.otherChanges.every((f) => f.startsWith('/')), 'thay đổi ngoài project không bao giờ được đồng bộ');
+}));
+
+test('TC-CORE-S03 đổi project giữa chừng (QA_PROJECT_DIR) không khởi động lại: PIN, chế độ, khóa chạy, trạng thái plan, kết quả tách riêng từng project', () => inTmp((dir) => {
+  const a = path.join(dir, 'a'); const b = path.join(dir, 'b');
+  fs.mkdirSync(a); fs.mkdirSync(b);
+  const prev = process.env.QA_PROJECT_DIR;
+  try {
+    process.env.QA_PROJECT_DIR = a;
+    assert.deepEqual(setLeadPin('2468', undefined, 'Lead A'), { ok: true, created: true });
+    assert.equal(setMode('nang-cao', '2468', 'Lead A').ok, true);
+    assert.equal(acquireRunLock('lượt A').ok, true);
+    setPlanRun('PLAN-1', { status: 'Done', runId: 'r-a', at: new Date().toISOString() });
+    process.env.QA_PROJECT_DIR = b;
+    assert.equal(hasLeadPin(), false, 'PIN của project A không mở được project B');
+    assert.equal(getMode(), 'nguoi-moi');
+    assert.equal(setMode('nang-cao', '2468', 'X').ok, false);
+    assert.equal(acquireRunLock('lượt B').ok, true, 'mỗi project một khóa chạy');
+    assert.equal(planRuns()['PLAN-1'], undefined, 'trạng thái plan không lẫn');
+    assert.ok(fs.existsSync(path.join(a, '.runner', 'run.lock')) && fs.existsSync(path.join(b, '.runner', 'run.lock')));
+    releaseRunLock();
+    process.env.QA_PROJECT_DIR = a;
+    assert.equal(getMode(), 'nang-cao', 'quay lại project A vẫn đúng chế độ của A');
+    assert.equal(planRuns()['PLAN-1'].runId, 'r-a');
+    releaseRunLock();
+  } finally {
+    if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev;
+  }
 }));

@@ -2,14 +2,15 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ResultRecord, RunResultsReport } from '../runner/report/json-reporter';
 import { loadPlans, type Plan, type PlanStatus } from './store';
+import { projectRoot } from '../paths';
 
 /**
  * U.9–U.11: gộp kết quả nhiều lượt Playwright thành một lần chạy, bảng tổng theo module/submodule,
  * và trạng thái plan tự chuyển (Running khi chạy, Done khi xong).
  */
 
-const resultsDir = () => path.join(process.cwd(), 'results');
-const planRunsFile = () => path.join(process.cwd(), '.runner', 'plan-runs.json');
+const resultsDir = () => path.join(projectRoot(), 'results');
+const planRunsFile = () => path.join(projectRoot(), '.runner', 'plan-runs.json');
 
 const isFail = (t: ResultRecord) => t.status === 'failed' || t.status === 'timedOut' || t.status === 'interrupted';
 

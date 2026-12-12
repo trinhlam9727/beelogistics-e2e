@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { hasLeadPin } from './mode';
 import dotenv from 'dotenv';
 import { readRunLock, describeLock } from '../runner/run-lock';
+import { projectRoot } from '../paths';
 
 /**
  * U.3 – trang "Kiểm tra máy": báo xanh/vàng/đỏ từng điều kiện để chạy test, kèm cách sửa bằng lời thường.
@@ -13,7 +14,7 @@ import { readRunLock, describeLock } from '../runner/run-lock';
 export type HealthStatus = 'ok' | 'warn' | 'fail';
 export interface HealthItem { id: string; label: string; status: HealthStatus; detail: string; fix?: string; action?: { id: string; label: string } }
 
-const root = () => process.cwd();
+const root = () => projectRoot();
 const ROLES: { role: string; user: string; pass: string; label: string; required: boolean }[] = [
   { role: 'ops', user: 'OPS_USER', pass: 'OPS_PASS', label: 'Operation', required: true },
   { role: 'test1', user: 'TEST1_USER', pass: 'TEST1_PASS', label: 'test1 (Costing)', required: false },

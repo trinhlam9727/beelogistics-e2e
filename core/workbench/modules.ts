@@ -1,13 +1,14 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { projectRoot } from '../paths';
 
 /**
  * U.1 – Module › Submodule (config/modules.json). Mỗi "đơn vị" là một submodule, hoặc một module không có submodule;
  * mỗi đơn vị có đúng một file Excel trong specs/modules/ và danh sách màn trong catalog config/labels.json.
  */
 
-export const modulesFile = () => path.join(process.cwd(), 'config', 'modules.json');
-const labelsFile = () => path.join(process.cwd(), 'config', 'labels.json');
+export const modulesFile = () => path.join(projectRoot(), 'config', 'modules.json');
+const labelsFile = () => path.join(projectRoot(), 'config', 'labels.json');
 export const ROLES = ['ops', 'sales', 'pricing', 'test1', 'manager'] as const;
 const ID_RE = /^[A-Z][A-Z0-9]{1,11}$/;
 

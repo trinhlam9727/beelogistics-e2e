@@ -7,6 +7,7 @@ import { readTestCases } from '../excel/reader';
 import { prepare } from '../core/prepare';
 import { describeStep } from '../core/describe';
 import { buildRegistry } from '../keywords';
+import { projectRoot, inProject } from '../../paths';
 
 export interface ResultRecord {
   id: string;
@@ -64,7 +65,7 @@ const ID_RE = /^((?:TC|E2E|SCN|SMK|ST|COST|FIN)(?:[-_][A-Z0-9]+)+)/;
 
 function loadQuarantinedIds(): Set<string> {
   try {
-    const p = path.resolve('config/quarantine.json');
+    const p = inProject('config/quarantine.json');
     if (!fs.existsSync(p)) return new Set();
     const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as { quarantined?: { id: string }[] };
     return new Set((raw.quarantined ?? []).map((q) => q.id?.trim()).filter(Boolean));
@@ -109,7 +110,7 @@ export default class JsonResultsReporter implements Reporter {
     let id = ID_RE.exec(test.title)?.[1] ?? test.title.split(/\s+/)[0] ?? test.id;
     const tags = test.tags ?? [];
     const priority = tags.find((t) => /^@P[0-3]$/i.test(t))?.slice(1).toUpperCase() ?? (tags.includes('@smoke') ? 'P1' : 'P2');
-    const relFile = path.relative(process.cwd(), test.location.file).replace(/\\/g, '/');
+    const relFile = path.relative(projectRoot(), test.location.file).replace(/\\/g, '/');
     // Testcase Excel: module/submodule theo config/modules.json (annotation của tests/tc.spec.ts); test code: thư mục con của tests/
     const tcFile = test.annotations.find((a) => a.type === 'tcFile')?.description;
     const unit = unitOf(tcFile);
@@ -128,7 +129,7 @@ export default class JsonResultsReporter implements Reporter {
     const bugId = bugFromErr ?? bugFromTitle ?? (bugAnn ? BUG_RE.exec(bugAnn)?.[1] ?? bugAnn : null);
 
     // U.11: chép ảnh vào results/<runId>/shots/ vì Playwright xóa test-results/ ở lượt chạy sau (plan nhiều lượt)
-    const shotsDir = path.resolve('results', this.runId, 'shots');
+    const shotsDir = inProject('results', this.runId, 'shots');
     const screenshots = result.attachments
       .filter((a) => a.contentType.startsWith('image/') && a.path && fs.existsSync(a.path))
       .map((a, i) => {
@@ -136,9 +137,9 @@ export default class JsonResultsReporter implements Reporter {
           fs.mkdirSync(shotsDir, { recursive: true });
           const dest = path.join(shotsDir, `${id.replace(/[^A-Za-z0-9_-]/g, '_')}${i ? '-' + (i + 1) : ''}${path.extname(a.path!) || '.png'}`);
           fs.copyFileSync(a.path!, dest);
-          return path.relative(process.cwd(), dest).replace(/\\/g, '/');
+          return path.relative(projectRoot(), dest).replace(/\\/g, '/');
         } catch {
-          return path.relative(process.cwd(), a.path!).replace(/\\/g, '/');
+          return path.relative(projectRoot(), a.path!).replace(/\\/g, '/');
         }
       });
     const expectedFail = test.expectedStatus === 'failed';
@@ -223,9 +224,9 @@ export default class JsonResultsReporter implements Reporter {
       tests,
     };
 
-    const runDir = path.resolve('results', this.runId);
+    const runDir = inProject('results', this.runId);
     fs.mkdirSync(runDir, { recursive: true });
     fs.writeFileSync(path.join(runDir, 'results.json'), JSON.stringify(report, null, 2), 'utf8');
-    fs.writeFileSync(path.resolve('results', 'latest-results.json'), JSON.stringify(report, null, 2), 'utf8');
+    fs.writeFileSync(inProject('results', 'latest-results.json'), JSON.stringify(report, null, 2), 'utf8');
   }
 }

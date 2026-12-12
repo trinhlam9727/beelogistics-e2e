@@ -12,19 +12,22 @@ import { loadCatalog } from './runner/core/catalog';
 import { expandAndValidate, loadFlows } from './runner/core/steps';
 import { buildDashboard } from './tools/build-dashboard';
 import { handleWorkbench } from './workbench/api';
+import { projectRoot } from './paths';
 
 const PORT = Number(process.env.PORT) || 3000;
 // Mặc định chỉ mở trên máy này: Workbench ghi file và gọi Playwright. Muốn mở cho máy khác thì đặt WORKBENCH_HOST.
 const HOST = process.env.WORKBENCH_HOST || '127.0.0.1';
-const ROOT = process.cwd();
+// Chạy từ thư mục khác bằng QA_PROJECT_DIR: chuyển vào thư mục project để mọi đường dẫn của project đúng
+if (process.env.QA_PROJECT_DIR) process.chdir(projectRoot());
+const ROOT = () => projectRoot();
 
 const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
-const envFile = path.join(ROOT, 'config', `.env.${envName}`);
+const envFile = path.join(ROOT(), 'config', `.env.${envName}`);
 if (fs.existsSync(envFile)) {
   dotenv.config({ path: envFile, quiet: true });
 }
 
-function listFiles(dir: string, matcher: RegExp, base = ROOT): string[] {
+function listFiles(dir: string, matcher: RegExp, base = ROOT()): string[] {
   const full = path.join(base, dir);
   if (!fs.existsSync(full)) return [];
   const results: string[] = [];
@@ -50,7 +53,7 @@ function sendJson(res: http.ServerResponse, status: number, data: unknown) {
 }
 
 async function handlePreview(fileRel: string) {
-  const abs = path.resolve(ROOT, fileRel);
+  const abs = path.resolve(ROOT(), fileRel);
   const all = await readTestCases(abs);
   const reg = buildRegistry();
   const cases = all.map((tc) => {
@@ -85,7 +88,7 @@ async function handlePreview(fileRel: string) {
 }
 
 async function handleLint(fileRel: string) {
-  const abs = path.resolve(ROOT, fileRel);
+  const abs = path.resolve(ROOT(), fileRel);
   const all = await readTestCases(abs);
   const cat = loadCatalog();
   const flows = loadFlows();
@@ -449,7 +452,7 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
             rel = os.path.relpath(full, root).replace(os.sep, '/')
             zf.write(full, rel)
 `;
-      execFileSync('python3', ['-c', pyScript, ROOT, zipPath]);
+      execFileSync('python3', ['-c', pyScript, ROOT(), zipPath]);
       const data = fs.readFileSync(zipPath);
       fs.rmSync(zipPath, { force: true });
       res.writeHead(200, {
