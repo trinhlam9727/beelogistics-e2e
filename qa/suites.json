@@ -1,6 +1,17 @@
 {
   "suites": [
     {
+      "id": "SUITE-DOC-01",
+      "name": "document",
+      "priority": "P1",
+      "filter": {
+        "tcIds": [
+          "TC-DOC-P2-01"
+        ]
+      },
+      "updatedAt": "2026-12-12T07:59:33.972Z"
+    },
+    {
       "id": "SUITE-E2E-DYNAMIC",
       "name": "E2E động theo scenarios/e2e.xlsx (FCL, LCL, Air)",
       "module": "E2E",
