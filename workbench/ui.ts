@@ -49,6 +49,17 @@ export const WORKBENCH_HTML = `<!doctype html>
   details.mp > summary { list-style: none; cursor: pointer; border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 13px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   details.mp > summary.need { border-color: #f87171; }
   details.mp .mpbody { position: absolute; z-index: 5; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; max-height: 260px; overflow: auto; min-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  .chk label { display: inline-flex; gap: 4px; align-items: center; margin: 0 10px 4px 0; font-size: 13px; color: #1f2937; }
+  .chk input { width: auto; }
+  .bar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; background: #16a34a; width: 0; transition: width .4s; }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #e0e7ff; color: #3730a3; margin-left: 4px; }
+  .fail-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 10px; margin: 6px 0; font-size: 13px; }
+  .fail-box dt { font-weight: 600; color: #374151; margin-top: 4px; }
+  .fail-box dd { margin: 0 0 2px 0; }
+  .fail-box img { max-width: 480px; max-height: 300px; object-fit: contain; object-position: left top; border: 1px solid #e5e7eb; border-radius: 4px; margin-top: 6px; cursor: zoom-in; display: block; }
+  tr.grp { cursor: pointer; } tr.grp:hover td { background: #f8fafc; }
+  .c-ung-dung { color: #b91c1c; } .c-kich-ban { color: #7c3aed; } .c-moi-truong { color: #b45309; } .c-du-lieu { color: #0369a1; } .c-bug-da-biet { color: #6b7280; } .c-bug-da-sua { color: #15803d; } .c-chua-ro { color: #374151; }
 </style>
 </head>
 <body>
@@ -165,26 +176,54 @@ export const WORKBENCH_HTML = `<!doctype html>
 
   <section id="v-suite">
     <div class="card">
-      <div class="row"><strong style="flex:1">Danh sách suite</strong><button class="b" id="s-new">+ Suite mới</button></div>
-      <table><thead><tr><th>Mã</th><th>Tên</th><th>Module</th><th>Ưu tiên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
+      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b" id="s-new">+ Suite mới</button></div>
+      <p class="muted">Mỗi module và submodule có sẵn suite "Tất cả testcase tự động" (dòng có nhãn Mặc định). Bấm một dòng để xem, chạy, hoặc tạo suite riêng từ đó. <span id="s-emptynote"></span></p>
+      <table><thead><tr><th>Suite</th><th>Module › Submodule</th><th>Chọn testcase</th><th>Số testcase sẽ chạy</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
+    <details class="card" id="s-tech"><summary><strong>Bộ kỹ thuật</strong> <span class="muted">(E2E, smoke, ma trận trạng thái: do người làm automation soạn; người dùng nghiệp vụ chỉ xem và chạy theo quyền)</span></summary>
+      <table style="margin-top:10px"><thead><tr><th>Mã</th><th>Tên</th><th>Chọn test theo</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-tbody"></tbody></table>
+    </details>
     <div class="card hide" id="s-form">
-      <strong id="s-title">Suite</strong>
+      <div class="row"><strong id="s-title" style="flex:1">Suite</strong><span id="s-badge"></span></div>
       <div class="grid3">
-        <div><label>Mã suite *</label><input id="s-id" placeholder="SUITE-AUTO-A-QUOTATION" /></div>
-        <div><label>Module</label><input id="s-module" /></div>
-        <div><label>Ưu tiên</label><select id="s-priority"><option value="">–</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div><label>Module › Submodule *</label><select id="s-unit"></select></div>
+        <div><label>Tên suite *</label><input id="s-name" placeholder="Ví dụ: Partner – kiểm tra nhanh P1" /></div>
+        <div><label>Ưu tiên của suite</label><select id="s-priority"><option value="">–</option><option>P1</option><option>P2</option><option>P3</option></select></div>
       </div>
-      <label>Tên *</label><input id="s-name" />
-      <label>Mô tả</label><textarea id="s-desc"></textarea>
+      <div id="s-modbox">
+        <div class="grid3">
+          <div><label>Lọc theo Priority</label><div id="s-f-pri" class="chk"></div></div>
+          <div><label>Lọc theo Case</label><div id="s-f-case" class="chk"></div></div>
+          <div><label>Lọc theo Role</label><div id="s-f-role" class="chk"></div></div>
+        </div>
+        <p class="muted" style="margin:4px 0 8px">Không tick ô lọc nào = lấy hết. Trong một ô lọc là HOẶC, giữa các ô là VÀ.</p>
+        <div class="row" style="margin-bottom:6px">
+          <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="s-pick" id="s-pick-all" value="all" style="width:auto" checked /> Mọi testcase khớp bộ lọc (testcase mới thêm sau cũng tự vào suite)</label>
+          <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="s-pick" id="s-pick-tick" value="tick" style="width:auto" /> Chỉ những testcase tôi tick</label>
+        </div>
+        <div id="s-count" class="msg ok">Chọn module để xem testcase</div>
+        <div class="row" style="margin:8px 0 4px"><input id="s-cq" placeholder="Tìm mã hoặc nội dung testcase" style="flex:1" /><button class="s" id="s-tickall">Tick hết đang hiện</button><button class="s" id="s-untick">Bỏ tick hết</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="s-showall" style="width:auto" /> Hiện cả testcase không chạy</label></div>
+        <div style="max-height:340px;overflow:auto;border:1px solid #eef0f3;border-radius:6px"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
+      </div>
       <div class="grid2">
-        <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
-        <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
-        <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
-        <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>Project</label><input id="s-project" placeholder="chromium" /><label>File testcase Excel (tùy chọn nâng cao; để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist><label>Người phụ trách</label><input id="s-owner" /></div>
+        <div><label>Mô tả</label><textarea id="s-desc"></textarea></div>
+        <div><label>Người phụ trách</label><input id="s-owner" /><p class="muted" id="s-idnote"></p></div>
       </div>
-      <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
-      <div class="row"><button class="b" id="s-save">Lưu</button><button class="s" id="s-preview">Xem test được chọn</button><button class="b" id="s-run">▶ Chạy suite</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>
+      <details id="s-adv" style="margin-top:8px"><summary class="muted">Nâng cao (ô kỹ thuật cũ: chỉ dùng cho bộ kỹ thuật, chọn "Không theo module" ở ô Module)</summary>
+        <div class="grid3">
+          <div><label>Mã suite</label><input id="s-id" placeholder="để trống thì tự sinh" /></div>
+          <div><label>Nhóm (module tự do)</label><input id="s-module" /></div>
+          <div><label>Project</label><input id="s-project" placeholder="chromium" /></div>
+        </div>
+        <div class="grid2">
+          <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
+          <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
+          <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
+          <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>File testcase Excel (để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist></div>
+        </div>
+        <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
+      </details>
+      <div class="row" style="margin-top:12px"><button class="b" id="s-save">Lưu</button><button class="s" id="s-copy">Tạo suite riêng từ đây</button><button class="s" id="s-preview">Hỏi bộ chạy: xem đúng các test sẽ chạy</button><button class="b" id="s-run">▶ Chạy suite</button><button class="s" id="s-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="s-del">Xóa suite</button></div>
       <div id="s-msg"></div>
       <div id="s-list"></div>
     </div>
@@ -193,7 +232,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-plan" class="hide">
     <div class="card">
       <div class="row"><strong style="flex:1">Danh sách plan</strong><button class="b" id="p-new">+ Plan mới</button></div>
-      <table><thead><tr><th>Mã</th><th>Tên</th><th>Build</th><th>Môi trường</th><th>Suite</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody id="p-body"></tbody></table>
+      <table><thead><tr><th>Mã</th><th>Tên</th><th>Build</th><th>Môi trường</th><th>Suite</th><th>Thời gian</th><th>Trạng thái</th><th>Lần chạy gần nhất</th></tr></thead><tbody id="p-body"></tbody></table>
     </div>
     <div class="card hide" id="p-form">
       <strong id="p-title">Plan</strong>
@@ -203,11 +242,16 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div><label>Môi trường *</label><select id="p-env"><option value="test">test</option><option value="uat">uat</option></select></div>
       </div>
       <label>Tên *</label><input id="p-name" />
-      <label>Suite trong plan *</label><div id="p-suites"></div>
+      <label>Chọn module hoặc suite cho plan *</label>
+      <div class="grid2">
+        <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" style="max-height:260px;overflow:auto;border:1px solid #eef0f3;border-radius:6px;padding:6px"></div>
+          <details style="margin-top:6px"><summary class="muted">Bộ kỹ thuật</summary><div id="p-tsuites"></div></details></div>
+        <div><div class="muted" style="margin-bottom:4px">Tổng testcase theo module</div><div id="p-count"></div></div>
+      </div>
       <div class="grid3">
         <div><label>Ngày bắt đầu</label><input id="p-start" type="date" /></div>
         <div><label>Ngày kết thúc</label><input id="p-end" type="date" /></div>
-        <div><label>Trạng thái</label><select id="p-status"><option>Draft</option><option>Ready</option><option>Running</option><option>Done</option><option>Cancelled</option></select></div>
+        <div><label>Trạng thái <span class="muted">(tự chuyển Running khi chạy, Done khi xong; chọn tay để ghi đè)</span></label><select id="p-status"><option>Draft</option><option>Ready</option><option>Running</option><option>Done</option><option>Cancelled</option></select></div>
       </div>
       <div class="grid2">
         <div><label>Lịch chạy (mô tả)</label><input id="p-schedule" placeholder="Hằng ngày 20:00" /></div>
@@ -215,8 +259,9 @@ export const WORKBENCH_HTML = `<!doctype html>
       </div>
       <label>Tiêu chí đạt (exit criteria)</label><textarea id="p-exit"></textarea>
       <label>Ghi chú</label><textarea id="p-notes"></textarea>
-      <div class="row" style="margin-top:12px"><button class="b" id="p-save">Lưu</button><button class="s" id="p-preview">Xem test trong plan</button><button class="b" id="p-run">▶ Chạy plan</button><button class="s" id="p-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="p-del">Xóa plan</button></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="p-save">Lưu</button><button class="s" id="p-preview">Hỏi bộ chạy: xem test trong plan</button><button class="b" id="p-run">▶ Chạy plan</button><button class="s" id="p-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="p-del">Xóa plan</button></div>
       <div id="p-msg"></div>
+      <div id="p-summary"></div>
       <div id="p-list"></div>
     </div>
   </section>
@@ -225,18 +270,25 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-run" class="hide">
     <div class="card">
       <div class="row"><strong style="flex:1">Lượt chạy hiện tại</strong><span id="r-status" class="muted">Chưa chạy lượt nào từ lúc mở Workbench</span><button class="d" id="r-stop">■ Dừng</button></div>
+      <div id="r-prog" class="hide"><div class="bar"><div id="r-bar"></div></div><div id="r-ptext" style="font-size:14px;margin:6px 0"></div></div>
       <div id="r-parts"></div>
-      <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:0"></pre>
+      <div id="r-recent"></div>
+      <details id="r-logbox" style="margin-top:8px"><summary class="muted">Log chi tiết (dành cho người làm automation)</summary>
+        <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre>
+      </details>
       <p class="muted">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
     </div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Kết quả các lần chạy (results/&lt;runId&gt;/results.json)</strong><a href="/dashboard" target="_blank">Dashboard tổng</a><button class="s" id="r-reload">Tải lại</button></div>
-      <div style="max-height:260px;overflow:auto"><table><thead><tr><th>Lần chạy</th><th>Lúc</th><th>Môi trường</th><th>Build</th><th>Tổng</th><th>Pass</th><th>Fail</th><th>Flaky</th><th>Skip</th><th>Thời gian</th></tr></thead><tbody id="r-body"></tbody></table></div>
+      <div class="row"><strong style="flex:1">Kết quả các lần chạy</strong><a href="/dashboard" target="_blank">Dashboard tổng</a><button class="s" id="r-reload">Tải lại</button></div>
+      <div style="max-height:260px;overflow:auto"><table><thead><tr><th>Lúc</th><th>Chạy gì</th><th>Môi trường</th><th>Tổng</th><th>Pass</th><th>Fail</th><th>Skip</th><th>Thời gian</th></tr></thead><tbody id="r-body"></tbody></table></div>
     </div>
     <div class="card hide" id="r-detail">
-      <div class="row"><strong id="r-dtitle" style="flex:1"></strong><select id="r-filter" style="width:auto"><option value="">Tất cả</option><option value="failed">Fail</option><option value="flaky">Flaky</option><option value="passed">Pass</option><option value="skipped">Skip</option></select><input id="r-q" placeholder="Lọc mã/tiêu đề/bug" style="width:220px" /></div>
+      <div class="row"><strong id="r-dtitle" style="flex:1"></strong></div>
+      <div id="r-env"></div>
       <div id="r-sum"></div>
-      <table><thead><tr><th>Mã</th><th>Tiêu đề</th><th>Module</th><th>KQ</th><th>Thời gian</th><th>Bug</th></tr></thead><tbody id="r-tests"></tbody></table>
+      <div id="r-groups"></div>
+      <div class="row" style="margin-top:10px"><select id="r-filter" style="width:auto"><option value="">Tất cả kết quả</option><option value="failed">Fail</option><option value="flaky">Flaky</option><option value="passed">Pass</option><option value="skipped">Bỏ qua</option></select><select id="r-cause" style="width:auto"><option value="">Mọi nguyên nhân</option></select><input id="r-q" placeholder="Lọc mã/tiêu đề/bug" style="width:220px" /><span id="r-gsel" class="muted"></span></div>
+      <table><thead><tr><th>Mã</th><th>Testcase</th><th>Module › Submodule</th><th>Kết quả</th><th>Nguyên nhân gợi ý</th><th>Thời gian</th><th>Bug</th></tr></thead><tbody id="r-tests"></tbody></table>
     </div>
   </section>
 
@@ -286,7 +338,6 @@ export const WORKBENCH_HTML = `<!doctype html>
 <script>
 const $ = (id) => document.getElementById(id);
 const H = { 'Content-Type': 'application/json', 'x-workbench': '1' };
-let suites = [], plans = [], curSuite = null, curPlan = null;
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 function lines(v) { return (v || '').split(/\\n/).map((x) => x.trim()).filter(Boolean); }
 function msg(box, kind, text) { const b = $(box); b.innerHTML = ''; if (text) b.appendChild(el('div', text, 'msg ' + kind)); }
@@ -304,137 +355,6 @@ function tab(name) {
   if (name === 'run') { pollRun(); loadResults(); }
 }
 $('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
-
-function filterText(f) {
-  const p = [];
-  if (f.files && f.files.length) p.push('file: ' + f.files.join(', '));
-  if (f.tags && f.tags.length) p.push('tag: ' + f.tags.join(' '));
-  if (f.tcIds && f.tcIds.length) p.push('mã TC: ' + f.tcIds.length);
-  if (f.grep) p.push('grep: ' + f.grep);
-  return p.join(' · ');
-}
-async function loadAll() {
-  suites = (await api('GET', '/api/qa/suites')).suites || [];
-  plans = (await api('GET', '/api/qa/plans')).plans || [];
-  const sb = $('s-body'); sb.innerHTML = '';
-  for (const s of suites) {
-    const tr = el('tr'); if (curSuite === s.id) tr.className = 'sel';
-    for (const v of [s.id, s.name, s.module || '', s.priority || '', filterText(s.filter || {})]) tr.appendChild(el('td', v));
-    const ti = el('td', s.impact && s.impact.readOnly ? 'Chỉ đọc' : 'Tạo/đổi dữ liệu'); ti.title = (s.impact && s.impact.reason) || ''; ti.style.color = s.impact && s.impact.readOnly ? '#166534' : '#92400e'; tr.appendChild(ti);
-    tr.appendChild(el('td', (s.updatedAt || '').slice(0, 10)));
-    tr.style.cursor = 'pointer'; tr.onclick = () => openSuite(s); sb.appendChild(tr);
-  }
-  if (!suites.length) { const tr = el('tr'); const td = el('td', 'Chưa có suite.', 'muted'); td.colSpan = 7; tr.appendChild(td); sb.appendChild(tr); }
-  const pb = $('p-body'); pb.innerHTML = '';
-  for (const p of plans) {
-    const tr = el('tr'); if (curPlan === p.id) tr.className = 'sel';
-    for (const v of [p.id, p.name, p.build || '', p.environment]) tr.appendChild(el('td', v));
-    const tdS = el('td'); for (const s of p.suites) tdS.appendChild(el('span', s, 'tag')); tr.appendChild(tdS);
-    tr.appendChild(el('td', [p.startDate, p.endDate].filter(Boolean).join(' → ')));
-    const tdSt = el('td'); tdSt.appendChild(el('span', p.status, 'st ' + p.status)); tr.appendChild(tdSt);
-    tr.style.cursor = 'pointer'; tr.onclick = () => openPlan(p); pb.appendChild(tr);
-  }
-  if (!plans.length) { const tr = el('tr'); const td = el('td', 'Chưa có plan.', 'muted'); td.colSpan = 7; tr.appendChild(td); pb.appendChild(tr); }
-}
-
-function openSuite(s) {
-  curSuite = s ? s.id : null;
-  const f = (s && s.filter) || {};
-  $('s-form').classList.remove('hide');
-  $('s-title').textContent = s ? 'Sửa suite ' + s.id : 'Suite mới';
-  $('s-id').value = s ? s.id : ''; $('s-id').disabled = !!s;
-  $('s-name').value = s ? s.name : ''; $('s-module').value = (s && s.module) || ''; $('s-priority').value = (s && s.priority) || '';
-  $('s-desc').value = (s && s.description) || ''; $('s-owner').value = (s && s.owner) || '';
-  $('s-files').value = (f.files || []).join('\\n'); $('s-tags').value = (f.tags || []).join('\\n'); $('s-tcids').value = (f.tcIds || []).join('\\n');
-  $('s-grep').value = f.grep || ''; $('s-project').value = f.project || ''; $('s-tcfile').value = f.tcFile || ''; fillTcFiles();
-  $('s-del').classList.toggle('hide', !s); $('s-preview').classList.toggle('hide', !s); $('s-run').classList.toggle('hide', !s);
-  msg('s-msg'); $('s-list').innerHTML = ''; loadAll();
-}
-$('s-new').onclick = () => openSuite(null);
-$('s-cancel').onclick = () => { $('s-form').classList.add('hide'); curSuite = null; loadAll(); };
-$('s-save').onclick = async () => {
-  const body = { id: $('s-id').value, name: $('s-name').value, module: $('s-module').value, priority: $('s-priority').value, description: $('s-desc').value, owner: $('s-owner').value,
-    filter: { files: lines($('s-files').value), tags: lines($('s-tags').value), tcIds: lines($('s-tcids').value), grep: $('s-grep').value, project: $('s-project').value, tcFile: $('s-tcfile').value } };
-  const r = await api('POST', '/api/qa/suites' + (curSuite ? '/' + encodeURIComponent(curSuite) : ''), body);
-  if (!r.ok) return msg('s-msg', 'err', (r.findings || []).map((f) => '• ' + f.message).join('\\n') || r.error || 'Lỗi');
-  msg('s-msg', 'ok', 'Đã lưu ' + r.suite.id + ' vào qa/suites.json'); await loadAll(); openSuite(r.suite); msg('s-msg', 'ok', 'Đã lưu ' + r.suite.id);
-};
-$('s-del').onclick = async () => {
-  if (!curSuite) return;
-  const r = await api('DELETE', '/api/qa/suites/' + encodeURIComponent(curSuite));
-  if (!r.ok) return msg('s-msg', 'err', r.message || r.error);
-  $('s-form').classList.add('hide'); curSuite = null; loadAll();
-};
-function renderTests(box, r) {
-  const b = $(box); b.innerHTML = '';
-  if (r.args && r.args.length) { const p = el('p', '', 'muted'); p.appendChild(document.createTextNode('Lệnh: ')); p.appendChild(el('code', 'npx playwright test ' + r.args.map((a) => /[\\s|()]/.test(a) ? JSON.stringify(a) : a).join(' '))); b.appendChild(p); }
-  if (r.error) b.appendChild(el('div', r.error, 'msg ' + (r.ok ? 'warn' : 'err')));
-  if (!r.ok) return;
-  b.appendChild(el('p', r.tests.length + ' testcase sẽ chạy', 'muted'));
-  const t = el('table'); const tb = el('tbody'); t.appendChild(tb);
-  for (const x of r.tests) { const tr = el('tr'); tr.appendChild(el('td', x.title)); tr.appendChild(el('td', x.file, 'muted')); tb.appendChild(tr); }
-  b.appendChild(t);
-  if (r.excluded && r.excluded.length) {
-    b.appendChild(el('p', r.excluded.length + ' mã đã chọn nhưng sẽ KHÔNG chạy:', 'muted'));
-    const t2 = el('table'); const tb2 = el('tbody'); t2.appendChild(tb2);
-    for (const x of r.excluded) { const tr = el('tr'); tr.appendChild(el('td', x.id)); tr.appendChild(el('td', x.reason)); tb2.appendChild(tr); }
-    b.appendChild(t2);
-  }
-}
-$('s-preview').onclick = async () => {
-  if (!curSuite) return;
-  $('s-list').textContent = 'Đang liệt kê (playwright --list)…';
-  renderTests('s-list', await api('GET', '/api/qa/suites/' + encodeURIComponent(curSuite) + '/preview'));
-};
-
-function openPlan(p) {
-  curPlan = p ? p.id : null;
-  $('p-form').classList.remove('hide');
-  $('p-title').textContent = p ? 'Sửa plan ' + p.id : 'Plan mới';
-  $('p-id').value = p ? p.id : ''; $('p-id').disabled = !!p;
-  $('p-name').value = p ? p.name : ''; $('p-build').value = (p && p.build) || ''; $('p-env').value = (p && p.environment) || 'test';
-  $('p-start').value = (p && p.startDate) || ''; $('p-end').value = (p && p.endDate) || ''; $('p-status').value = (p && p.status) || 'Draft';
-  $('p-schedule').value = (p && p.schedule) || ''; $('p-owner').value = (p && p.owner) || ''; $('p-exit').value = (p && p.exitCriteria) || ''; $('p-notes').value = (p && p.notes) || '';
-  const box = $('p-suites'); box.innerHTML = '';
-  for (const s of suites) {
-    const lab = el('label'); lab.style.display = 'flex'; lab.style.gap = '6px'; lab.style.alignItems = 'center';
-    const cb = el('input'); cb.type = 'checkbox'; cb.value = s.id; cb.style.width = 'auto'; cb.checked = !!(p && p.suites.includes(s.id));
-    lab.appendChild(cb); lab.appendChild(el('span', s.id + ' – ' + s.name)); box.appendChild(lab);
-  }
-  if (!suites.length) box.appendChild(el('div', 'Chưa có suite: tạo suite trước.', 'muted'));
-  $('p-del').classList.toggle('hide', !p); $('p-preview').classList.toggle('hide', !p); $('p-run').classList.toggle('hide', !p);
-  msg('p-msg'); $('p-list').innerHTML = ''; loadAll();
-}
-$('p-new').onclick = () => openPlan(null);
-$('p-cancel').onclick = () => { $('p-form').classList.add('hide'); curPlan = null; loadAll(); };
-$('p-save').onclick = async () => {
-  const chosen = [...$('p-suites').querySelectorAll('input:checked')].map((x) => x.value);
-  const body = { id: $('p-id').value, name: $('p-name').value, build: $('p-build').value, environment: $('p-env').value, suites: chosen, startDate: $('p-start').value, endDate: $('p-end').value,
-    status: $('p-status').value, schedule: $('p-schedule').value, owner: $('p-owner').value, exitCriteria: $('p-exit').value, notes: $('p-notes').value };
-  const r = await api('POST', '/api/qa/plans' + (curPlan ? '/' + encodeURIComponent(curPlan) : ''), body);
-  if (!r.ok) return msg('p-msg', 'err', (r.findings || []).map((f) => '• ' + f.message).join('\\n') || r.error || 'Lỗi');
-  await loadAll(); openPlan(r.plan);
-  const warns = (r.findings || []).filter((f) => f.level === 'warn').map((f) => '• ' + f.message).join('\\n');
-  msg('p-msg', warns ? 'warn' : 'ok', 'Đã lưu ' + r.plan.id + (warns ? '\\n' + warns : ''));
-};
-$('p-del').onclick = async () => {
-  if (!curPlan) return;
-  const r = await api('DELETE', '/api/qa/plans/' + encodeURIComponent(curPlan));
-  if (!r.ok) return msg('p-msg', 'err', r.message || r.error);
-  $('p-form').classList.add('hide'); curPlan = null; loadAll();
-};
-$('p-preview').onclick = async () => {
-  if (!curPlan) return;
-  $('p-list').textContent = 'Đang liệt kê…';
-  const r = await api('GET', '/api/qa/plans/' + encodeURIComponent(curPlan) + '/preview');
-  const b = $('p-list'); b.innerHTML = '';
-  let total = 0;
-  for (const s of r.suites || []) {
-    const box = el('div'); box.id = 'pv-' + s.suite; b.appendChild(el('h4', s.suite)); b.appendChild(box);
-    renderTests(box.id, s); if (s.ok) total += s.tests.length;
-  }
-  b.insertBefore(el('p', 'Tổng ' + total + ' test trong plan', 'muted'), b.firstChild);
-};
 
 async function runLint() {
   const r = await api('GET', '/api/qa/lint');
@@ -575,89 +495,11 @@ $('c-del').onclick = async () => {
 
 
 // ---------- W.3: Chạy suite/plan và kết quả ----------
-let runFrom = 0, runTimer = null, runId = null;
 async function fillTcFiles() {
   const dl = $('dl-tcfiles'); if (dl.childElementCount) return;
   const r = await api('GET', '/api/qa/tc/files');
   for (const f of r.files || []) { const o = el('option'); o.value = f.file; dl.appendChild(o); }
 }
-async function startRunUi(kind, id, env) {
-  if (!id) return;
-  if (!confirm('Chạy ' + kind + ' ' + id + ' trên máy này?\\nTest sẽ đăng nhập và thao tác trên môi trường ' + (env || 'test') + '.')) return;
-  const r = await api('POST', '/api/qa/run', { kind, id });
-  if (!r.ok) { alert(r.error || 'Không chạy được'); return; }
-  runFrom = 0; $('r-log').textContent = ''; tab('run');
-}
-$('s-run').onclick = () => startRunUi('suite', curSuite, 'test');
-$('p-run').onclick = () => startRunUi('plan', curPlan, $('p-env').value);
-$('r-stop').onclick = async () => { const r = await api('POST', '/api/qa/run/stop', {}); if (!r.ok) alert(r.error); };
-async function pollRun() {
-  clearTimeout(runTimer);
-  const r = await api('GET', '/api/qa/run?from=' + runFrom);
-  const run = r.run;
-  if (!run) { $('r-stop').classList.add('hide'); $('run-dot').textContent = ''; return; }
-  if (runId !== run.id) { runId = run.id; if (runFrom > (r.next || 0)) runFrom = 0; }
-  const logBox = $('r-log'); const atBottom = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 20;
-  if (r.log && r.log.length) { logBox.textContent += r.log.join('\\n') + '\\n'; if (logBox.textContent.length > 400000) logBox.textContent = logBox.textContent.slice(-300000); }
-  runFrom = r.next || runFrom;
-  if (atBottom) logBox.scrollTop = logBox.scrollHeight;
-  const label = { running: 'Đang chạy', passed: 'Đạt', failed: 'Có test fail', stopped: 'Đã dừng', error: 'Lỗi khi chạy', waiting: 'Chờ' };
-  $('r-status').textContent = run.kind + ' ' + run.target + ' · ' + (label[run.status] || run.status) + ' · bắt đầu ' + new Date(run.startedAt).toLocaleTimeString() + (run.endedAt ? ' · xong ' + new Date(run.endedAt).toLocaleTimeString() : '');
-  $('r-stop').classList.toggle('hide', run.status !== 'running');
-  $('run-dot').textContent = run.status === 'running' ? '●' : '';
-  $('run-dot').style.color = '#16a34a';
-  const parts = $('r-parts'); parts.innerHTML = '';
-  for (const p of run.parts) {
-    const sp = el('span', p.suiteId + ': ' + (label[p.status] || p.status), 'tag'); parts.appendChild(sp);
-    if (p.status !== 'running' && p.status !== 'waiting') { const a = el('a', ' xem kết quả'); a.href = '#'; a.onclick = (e) => { e.preventDefault(); openResult(p.runId); }; parts.appendChild(a); }
-    parts.appendChild(document.createTextNode('  '));
-  }
-  if (run.status === 'running') runTimer = setTimeout(pollRun, 1500);
-  else loadResults();
-}
-const dur = (ms) => ms == null ? '' : ms >= 60000 ? Math.round(ms / 60000) + ' ph' : Math.round(ms / 1000) + ' s';
-async function loadResults() {
-  const r = await api('GET', '/api/qa/results');
-  const tb = $('r-body'); tb.innerHTML = '';
-  if (!(r.results || []).length) { const tr = el('tr'); const td = el('td', 'Chưa có results/<runId>/results.json trên máy này.', 'muted'); td.colSpan = 10; tr.appendChild(td); tb.appendChild(tr); return; }
-  for (const x of r.results) {
-    const s = x.summary || {}; const tr = el('tr'); tr.style.cursor = 'pointer'; tr.onclick = () => openResult(x.runId);
-    for (const v of [x.runId, x.generatedAt ? new Date(x.generatedAt).toLocaleString() : '', x.environment + (x.environmentStatus === 'ENVIRONMENT_ERROR' ? ' (lỗi môi trường)' : ''), x.build, s.total, s.passed, s.failed, s.flaky, s.skipped, dur(s.durationMs)]) tr.appendChild(el('td', v == null ? '' : String(v)));
-    if (s.failed) tr.cells[6].style.color = '#b91c1c';
-    tb.appendChild(tr);
-  }
-}
-$('r-reload').onclick = loadResults;
-let RES = null;
-async function openResult(id) {
-  RES = await api('GET', '/api/qa/results/' + encodeURIComponent(id));
-  if (RES.error) { alert(RES.error); return; }
-  $('r-detail').classList.remove('hide');
-  $('r-dtitle').textContent = 'Lần chạy ' + RES.runId + ' · ' + (RES.environment || '') + ' · build ' + (RES.build || '');
-  const s = RES.summary || {};
-  $('r-sum').textContent = 'Tổng ' + s.total + ' · Pass ' + s.passed + ' · Fail ' + s.failed + ' · Flaky ' + s.flaky + ' · Skip ' + s.skipped + ' · ' + dur(s.durationMs) + (RES.environmentError ? ' · Lỗi môi trường: ' + RES.environmentError : '');
-  renderResultTests(); $('r-detail').scrollIntoView({ behavior: 'smooth' });
-}
-function renderResultTests() {
-  if (!RES) return;
-  const f = $('r-filter').value, q = $('r-q').value.toLowerCase();
-  const tb = $('r-tests'); tb.innerHTML = '';
-  const color = { passed: '#16a34a', failed: '#b91c1c', timedOut: '#b91c1c', interrupted: '#b91c1c', flaky: '#d97706', skipped: '#6b7280' };
-  for (const t of RES.tests || []) {
-    const st = t.flaky ? 'flaky' : (t.status === 'timedOut' || t.status === 'interrupted') ? 'failed' : t.status;
-    if (f && st !== f) continue;
-    if (q && !(t.id + ' ' + t.title + ' ' + (t.bugId || '')).toLowerCase().includes(q)) continue;
-    const tr = el('tr');
-    tr.appendChild(el('td', t.id));
-    const tdT = el('td', t.title);
-    if (t.error) { const d = el('details'); d.appendChild(el('summary', 'Lỗi')); const pre = el('pre', t.error); pre.style.whiteSpace = 'pre-wrap'; pre.style.fontSize = '11px'; d.appendChild(pre); for (const sc of t.screenshots || []) d.appendChild(el('div', sc, 'muted')); tdT.appendChild(d); }
-    tr.appendChild(tdT); tr.appendChild(el('td', t.module));
-    const k = el('td', t.status + (t.quarantined ? ' (cách ly)' : '')); k.style.color = color[st] || ''; k.style.fontWeight = '600'; tr.appendChild(k);
-    tr.appendChild(el('td', dur(t.durationMs))); tr.appendChild(el('td', t.bugId || ''));
-    tb.appendChild(tr);
-  }
-}
-$('r-filter').onchange = renderResultTests; $('r-q').oninput = renderResultTests;
 async function runHealth() {
   const tb = $('h-body'); tb.innerHTML = ''; msg('h-msg', 'warn', 'Đang kiểm tra…');
   const r = await api('GET', '/api/qa/health');
@@ -764,11 +606,8 @@ $('m-ok').onclick = async () => {
   $('m-card').classList.add('hide'); await loadMode(); loadAll();
 };
 loadMode();
-pollRun();
-
-loadAll();
-if (location.hash === '#health') tab('health');
 </script>
+<script src="/workbench/run.js"></script>
 <script src="/workbench/tc.js"></script>
 </body>
 </html>`;

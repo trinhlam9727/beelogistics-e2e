@@ -378,6 +378,9 @@ function renderSteps() {
       const b = el('button', lab, 's b'); b.title = title; b.style.padding = '2px 7px'; b.onclick = () => { fn(); renderSteps(); }; tools.appendChild(b);
     }
     row.appendChild(tools);
+    // U.13: ví dụ cho loại bước đang chọn
+    const def = UCAT.sentences.find((d) => d.id === s.kind);
+    if (def && def.example) { const ex = el('div', 'Ví dụ: ' + def.example, 'muted'); ex.style.flexBasis = '100%'; ex.style.paddingLeft = '28px'; row.appendChild(ex); }
     if (scr[i] && s.kind !== 'mo-man') row.title = 'Đang ở màn ' + scr[i];
     box.appendChild(row);
   });

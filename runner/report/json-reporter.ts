@@ -1,12 +1,23 @@
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { explainFailure, type Failure } from './explain';
+import { moduleUnits } from '../../workbench/modules';
+import { readTestCases } from '../excel/reader';
+import { prepare } from '../core/prepare';
+import { describeStep } from '../core/describe';
+import { buildRegistry } from '../keywords';
 
 export interface ResultRecord {
   id: string;
   title: string;
   file: string;
   module: string;
+  /** U.11: submodule theo config/modules.json (trống với module không có submodule hoặc test code) */
+  submodule?: string;
+  /** U.11: suite và plan của lượt chạy Workbench */
+  suite?: string;
+  plan?: string;
   tcFile?: string;
   priority: string;
   tags: string[];
@@ -18,6 +29,10 @@ export interface ResultRecord {
   bugId: string | null;
   error: string | null;
   screenshots: string[];
+  /** U.11: lỗi bằng câu thường (chỉ có khi fail, hoặc Bug-known bỗng đạt) */
+  failure?: Failure;
+  /** Tóm tắt testcase cho bug nháp */
+  tc?: { summary: string; precondition: string; priority: string };
 }
 
 export interface RunResultsReport {
@@ -27,6 +42,11 @@ export interface RunResultsReport {
   environmentStatus?: 'OK' | 'ENVIRONMENT_ERROR';
   environmentError?: string;
   generatedAt: string;
+  /** U.11: lượt chạy Workbench (suite hoặc plan) */
+  kind?: 'suite' | 'plan';
+  target?: string;
+  suite?: string;
+  plan?: string;
   summary: {
     total: number;
     passed: number;
@@ -56,10 +76,22 @@ function loadQuarantinedIds(): Set<string> {
 /**
  * GĐ1.6 + GĐ4.3: Bộ ghi kết quả chuẩn hóa ra `results/<runId>/results.json` và `results/latest-results.json`.
  */
+interface Pending { stepTitles: string[]; failedIndex: number; message: string; expectedFail: boolean; status: ResultRecord['status'] | 'passed'; isSetup: boolean; tcFile?: string }
+
+/** Module/submodule của một file Excel testcase theo config/modules.json */
+function unitOf(tcFile?: string): { module: string; submodule: string } | undefined {
+  if (!tcFile) return undefined;
+  try {
+    const u = moduleUnits().find((x) => path.resolve(x.file) === path.resolve(tcFile));
+    return u ? { module: u.moduleName, submodule: u.subName ?? '' } : undefined;
+  } catch { return undefined; }
+}
+
 export default class JsonResultsReporter implements Reporter {
   private runId = '';
   private startMs = Date.now();
   private records = new Map<string, ResultRecord>();
+  private pending = new Map<string, Pending>();
   private quarantinedIds = loadQuarantinedIds();
 
   onBegin(_config: FullConfig, _suite: Suite) {
@@ -74,13 +106,17 @@ export default class JsonResultsReporter implements Reporter {
   onTestEnd(test: TestCase, result: TestResult) {
     if (result.retry !== test.results.length - 1) return;
 
-    const id = ID_RE.exec(test.title)?.[1] ?? test.title.split(/\s+/)[0] ?? test.id;
+    let id = ID_RE.exec(test.title)?.[1] ?? test.title.split(/\s+/)[0] ?? test.id;
     const tags = test.tags ?? [];
     const priority = tags.find((t) => /^@P[0-3]$/i.test(t))?.slice(1).toUpperCase() ?? (tags.includes('@smoke') ? 'P1' : 'P2');
     const relFile = path.relative(process.cwd(), test.location.file).replace(/\\/g, '/');
     // Testcase Excel: module/submodule theo config/modules.json (annotation của tests/tc.spec.ts); test code: thư mục con của tests/
-    const moduleName = test.annotations.find((a) => a.type === 'module')?.description ?? relFile.split('/')[1] ?? 'general';
     const tcFile = test.annotations.find((a) => a.type === 'tcFile')?.description;
+    const unit = unitOf(tcFile);
+    const isSetupFile = /(^|\/)setup\//.test(relFile) || /\.setup\.ts$/.test(relFile);
+    if (isSetupFile) id = 'ĐĂNG-NHẬP';
+    const moduleName = unit?.module ?? test.annotations.find((a) => a.type === 'module')?.description ?? relFile.split('/')[1] ?? 'general';
+    const isSetup = isSetupFile;
     const outcome = test.outcome();
     const flaky = outcome === 'flaky' || (result.status === 'passed' && test.results.length > 1);
     const status: ResultRecord['status'] = flaky ? 'flaky' : result.status;
@@ -91,15 +127,39 @@ export default class JsonResultsReporter implements Reporter {
     const bugFromTitle = BUG_RE.exec(test.title)?.[1];
     const bugId = bugFromErr ?? bugFromTitle ?? (bugAnn ? BUG_RE.exec(bugAnn)?.[1] ?? bugAnn : null);
 
+    // U.11: chép ảnh vào results/<runId>/shots/ vì Playwright xóa test-results/ ở lượt chạy sau (plan nhiều lượt)
+    const shotsDir = path.resolve('results', this.runId, 'shots');
     const screenshots = result.attachments
-      .filter((a) => a.contentType.startsWith('image/') && a.path)
-      .map((a) => path.relative(process.cwd(), a.path!).replace(/\\/g, '/'));
+      .filter((a) => a.contentType.startsWith('image/') && a.path && fs.existsSync(a.path))
+      .map((a, i) => {
+        try {
+          fs.mkdirSync(shotsDir, { recursive: true });
+          const dest = path.join(shotsDir, `${id.replace(/[^A-Za-z0-9_-]/g, '_')}${i ? '-' + (i + 1) : ''}${path.extname(a.path!) || '.png'}`);
+          fs.copyFileSync(a.path!, dest);
+          return path.relative(process.cwd(), dest).replace(/\\/g, '/');
+        } catch {
+          return path.relative(process.cwd(), a.path!).replace(/\\/g, '/');
+        }
+      });
+    const expectedFail = test.expectedStatus === 'failed';
+    if (result.status !== 'skipped' && (result.status !== 'passed' || expectedFail)) {
+      const steps = result.steps.filter((x) => x.category === 'test.step');
+      this.pending.set(test.id, {
+        stepTitles: steps.map((x) => x.title),
+        failedIndex: steps.findIndex((x) => x.error),
+        message: result.error?.message ?? (result.errors ?? []).map((e) => e.message ?? '').join('\n'),
+        expectedFail, status: result.status, isSetup, tcFile,
+      });
+    } else this.pending.delete(test.id);
 
     this.records.set(test.id, {
       id,
       title: test.title,
       file: relFile,
-      module: moduleName,
+      module: isSetup ? 'Đăng nhập' : moduleName,
+      ...(unit?.submodule ? { submodule: unit.submodule } : {}),
+      ...(process.env.RUN_SUITE ? { suite: process.env.RUN_SUITE } : {}),
+      ...(process.env.RUN_PLAN ? { plan: process.env.RUN_PLAN } : {}),
       ...(tcFile ? { tcFile } : {}),
       priority,
       tags,
@@ -114,15 +174,44 @@ export default class JsonResultsReporter implements Reporter {
     });
   }
 
+  /** U.11: giải thích từng testcase fail bằng câu thường; đọc testcase để có câu cho từng bước */
+  private async explainAll() {
+    const byFile = new Map<string, Awaited<ReturnType<typeof readTestCases>>>();
+    let registry: ReturnType<typeof buildRegistry> | undefined;
+    for (const [key, p] of this.pending) {
+      const rec = this.records.get(key);
+      if (!rec) continue;
+      let sentences: string[] | undefined;
+      if (p.tcFile) {
+        try {
+          if (!byFile.has(p.tcFile)) byFile.set(p.tcFile, await readTestCases(path.resolve(p.tcFile)));
+          const tc = byFile.get(p.tcFile)!.find((t) => t.id === rec.id);
+          if (tc) {
+            registry ??= buildRegistry();
+            sentences = prepare(tc, registry).steps.map((st) => describeStep(st));
+            rec.tc = { summary: tc.summary, precondition: tc.precondition, priority: tc.priority };
+          }
+        } catch { /* không đọc được thì dùng dòng gốc */ }
+      }
+      const st = p.status === 'flaky' ? 'passed' : (p.status as 'passed' | 'failed' | 'timedOut' | 'interrupted' | 'skipped');
+      rec.failure = explainFailure({ message: p.message, stepTitles: p.stepTitles, failedIndex: p.failedIndex, sentences, expectedFail: p.expectedFail, status: st, isSetup: p.isSetup });
+    }
+  }
+
   async onEnd(_result: FullResult) {
     if (this.records.size === 0) return;
+    await this.explainAll();
     const tests = [...this.records.values()];
+    const setupFail = tests.find((t) => t.module === 'Đăng nhập' && t.status === 'failed');
     const report: RunResultsReport = {
       runId: this.runId,
       build: process.env.APP_BUILD ?? 'unknown',
       environment: (process.env.TEST_ENV ?? 'test').toLowerCase(),
-      environmentStatus: 'OK',
+      environmentStatus: setupFail ? 'ENVIRONMENT_ERROR' : 'OK',
+      ...(setupFail ? { environmentError: setupFail.failure?.actual ?? 'Không đăng nhập được' } : {}),
       generatedAt: new Date().toISOString(),
+      ...(process.env.RUN_SUITE ? { suite: process.env.RUN_SUITE } : {}),
+      ...(process.env.RUN_PLAN ? { plan: process.env.RUN_PLAN } : {}),
       summary: {
         total: tests.length,
         passed: tests.filter((t) => t.status === 'passed').length,

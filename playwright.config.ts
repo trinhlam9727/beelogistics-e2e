@@ -68,6 +68,8 @@ export default defineConfig({
     ['./runner/report/xlsx-reporter.ts'],
     ['./runner/report/bug-draft-reporter.ts'],
     ['./runner/report/json-reporter.ts'],
+    /* U.11: tiến độ cho QA Workbench, chỉ khi Workbench chạy */
+    ...(process.env.WB_PROGRESS === '1' ? ([['./runner/report/progress-reporter.ts']] as const) : []),
   ],
   /* Mỗi test chạy tối đa; UAT chậm hơn nên cho thêm thời gian */
   timeout: env.name === 'uat' ? 120_000 : 90_000,

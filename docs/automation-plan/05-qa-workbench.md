@@ -203,3 +203,79 @@ Tab **Test case** viết lại cho người nghiệp vụ. Code: `workbench/tc-m
 - **G-12**: chọn mẫu trên một màn thì Workbench chuyển sang chức năng (sheet) khớp màn (vd Partner Create → CreateUpdate) và điền Function là tên màn; không có sheet khớp thì nhắc kiểm tra ô Chức năng.
 - **G-13**: Role của testcase mới điền sẵn vai mặc định của module (ops → Operation, sales → Sales, pricing → Pricing, test1 → Finance/Billing, manager → Manager).
 - **G-14**: lưu vào sheet có cột trống thừa sau 17 cột (vd "Cột 1" do Excel thêm) thì bỏ cột thừa; chân trang tab đổi thành câu nghiệp vụ (lưu trên máy, bấm Đồng bộ để Lead duyệt); lưu lỗi chỉ báo "Chưa lưu được. Xem các lỗi bên dưới", lỗi từng bước chỉ hiện một lần. Test TC-WB-U08.
+
+## Đợt 4 – Suite, plan và kết quả theo module (12/12)
+
+Làm theo file 07, mục 7.4–7.6 và các việc U.9–U.11.
+
+### U.9 Suite theo module
+
+- Form suite mới: chọn **Module › Submodule** (hoặc cả module), lọc theo **Priority / Case / Role** bằng ô tick lấy từ giá trị có trong file Excel, rồi chọn một trong hai cách:
+  - **Mọi testcase khớp bộ lọc**: testcase thêm sau cũng tự vào suite.
+  - **Chỉ những testcase tôi tick**: danh sách có ô tìm, nút "Tick hết đang hiện" và "Bỏ tick hết".
+- Ô Role ghi nhiều vai ("Operation, Manager") được tách ra; testcase khớp khi có một vai được chọn.
+- Không phải nhập ô kỹ thuật nào. Mã suite tự sinh dạng `SUITE-<MODULE>[-<SUB>]-NN`. Suite lưu trong `qa/suites.json` với trường `scope` (`workbench/store.ts`).
+- Số testcase sẽ chạy hiện ngay trên form, chia theo submodule. Testcase không chạy được gom theo lý do: chưa bật chạy tự động, đổi trạng thái (chỉ chạy ở Nâng cao), có bước lưu/đổi dữ liệu (Người mới không chạy), đang cách ly.
+- Con số được tính bằng chính hàm chọn mã mà lượt chạy dùng (`selectScope` → `selectTcIds`). Hàm này nay loại thêm mã đang cách ly trong `config/quarantine.json`, giống `playwright.config.ts`. Nút "Hỏi bộ chạy" gọi `playwright --list` cho từng file và báo khớp hoặc khác số trên form.
+- **Suite mặc định**: mỗi module và mỗi submodule có sẵn suite "Tất cả testcase tự động", tổng cộng 37 suite, mã `ALL-<MODULE>[-<SUB>]`. Các suite này sinh từ `config/modules.json`, không lưu file. Chỉ xem và chạy được; nút "Tạo suite riêng từ đây" chép phạm vi sang suite mới. Module chưa có testcase tự động được ẩn, tick "Hiện cả module chưa có testcase tự động" để xem.
+- **Bộ kỹ thuật** (E2E, smoke, ma trận trạng thái) nằm trong mục gập riêng. Các ô kỹ thuật cũ nằm ở mục "Nâng cao" đóng sẵn của form, dùng khi chọn "Không theo module".
+- **Suite nhiều file**: runner đọc một file Excel mỗi lượt, nên Workbench tách thành từng lượt (`results/<id>/pN/`) rồi gộp lại thành một kết quả `results/<id>/results.json` (`workbench/results.ts`, `mergeRun`). Người dùng chỉ thấy một lần chạy.
+- Ở chế độ Người mới, suite theo module hiện là "Chỉ đọc": lượt chạy tự bỏ testcase có bước lưu/đổi dữ liệu và ghi rõ đã bỏ bao nhiêu testcase.
+
+### U.10 Plan theo module
+
+- Form plan chia suite thành hai nhóm: **theo module** (kèm số testcase) và **Bộ kỹ thuật** (gập). Bên cạnh là bảng **Tổng testcase theo module** cập nhật khi tick. Nếu cùng một testcase có ở hai suite thì báo trước là sẽ chạy hai lần.
+- Trạng thái tự chuyển: **Running** khi bắt đầu chạy, **Done** khi chạy xong.
+  - Lượt bị dừng, lỗi, hoặc môi trường lỗi thì giữ trạng thái Lead đặt.
+  - Lead chọn tay sau lần chạy thì giá trị Lead chọn thắng.
+  - Trạng thái ghi ở `.runner/plan-runs.json` trên máy chạy, không ghi vào `qa/plans.json`, để mỗi lần chạy không sinh thay đổi phải đồng bộ.
+  - Danh sách plan có cột "Lần chạy gần nhất" và nhãn "tự động".
+- Mở một plan sẽ thấy **Bảng tổng lần chạy gần nhất**: mỗi module › submodule có bao nhiêu đạt, fail, bỏ qua, chập chờn; kèm bảng theo suite và liên kết xem chi tiết.
+
+### U.11 Kết quả dễ đọc
+
+- **Tiến độ**: thanh tiến độ và câu "Đang chạy testcase 5/23 (TC-…)", số đạt/fail/bỏ qua, danh sách testcase vừa xong.
+  - Số liệu lấy từ `runner/report/progress-reporter.ts`, chỉ bật khi Workbench đặt `WB_PROGRESS=1`.
+  - Lượt chưa chạy dùng số dự kiến. Khi đăng nhập hỏng, màn báo "Không chạy được N".
+  - Log Playwright thô nằm trong mục gập "Log chi tiết".
+- **Lỗi bằng câu thường** (`runner/report/explain.ts`): mỗi testcase fail có bước lỗi (số bước và câu tiếng Việt của bước), màn đang mở, mong đợi, thực tế và việc nên làm.
+- **Gợi ý nguyên nhân** gồm:
+  - Nghi lỗi ứng dụng.
+  - Lỗi kịch bản: nhãn đã đổi (có gợi ý tên gần giống), bước viết sai, trùng tên phần tử.
+  - Lỗi môi trường: không kết nối, 5xx, tài khoản chưa cấu hình, không đăng nhập được, quá giờ ở bước Mở, máy chưa cài trình duyệt.
+  - Thiếu dữ liệu test.
+  - Lỗi đã biết.
+  - Lỗi đã biết nay đạt.
+- **Ảnh** chụp lúc fail được chép vào `results/<runId>/shots/` (Playwright xóa `test-results/` ở lượt sau) và hiện ngay dưới testcase. Bấm vào ảnh để xem cỡ thật. Route `/api/qa/file` chỉ phục vụ ảnh trong `results/`.
+- **Tạo bug nháp**: điền sẵn tiêu đề, mã testcase, module, mức độ gợi ý theo ưu tiên, môi trường/build/thời điểm, tiền điều kiện, các bước tái hiện, mong đợi, thực tế, đường dẫn ảnh. Có nút "Chép bug nháp". Workbench không tự gửi bug.
+- **Kết quả theo module trước**: bảng module › submodule (bấm để lọc), rồi tới danh sách testcase kèm cột "Nguyên nhân gợi ý" và bộ lọc theo nguyên nhân. Lỗi môi trường hiện thành dải đỏ phía trên kèm cách xử lý.
+- `results.json` ghi thêm `submodule`, `suite`, `plan`, `failure`, `tc` cho từng testcase, cùng `kind`, `target`, `suite`, `plan`, `parts`, `groups`, `notRun` cho cả lần chạy. Bước đăng nhập ghi là `ĐĂNG-NHẬP` / module "Đăng nhập" và không tính vào tổng testcase.
+
+### Kiểm thử Đợt 4
+
+- `npm run test:unit`: 46/46 (36 Workbench + 10 oracle).
+- Test mới:
+  - TC-WB-U09: suite mặc định.
+  - TC-WB-U10: suite theo module không cần ô kỹ thuật, mã tự sinh, kiểm lỗi, lọc Role nhiều vai.
+  - TC-WB-U11: số trên form bằng số `playwright --list` cho ALL-PARTNER và ALL-RATE (2 file); tick tay; mã không còn.
+  - TC-WB-P02: tổng theo module, bộ kỹ thuật tách riêng.
+  - TC-WB-P03: plan 3 module, bảng tổng khớp 3 file kết quả, trạng thái tự chuyển, Lead sửa tay thắng, lượt dừng không đổi trạng thái.
+  - TC-WB-R01: 7 nhóm kiểu fail, câu lỗi đúng bước, màn, nguyên nhân.
+  - TC-WB-R02: chạy thật 7 testcase mẫu qua json-reporter trong `workbench/fixtures/report/`; kiểm câu lỗi, ảnh trong `results/`, sự kiện tiến độ; tự bỏ qua khi máy không có Chromium.
+  - TC-WB-R03: tiến độ.
+  - TC-WB-UI02: mọi id script dùng đều có trên trang.
+- Chạy thử trên Chromium (bản sao repo, không vào TEST):
+  - Tạo suite Partner P1 bằng tick, 9 testcase; bộ chạy xác nhận 9.
+  - Suite mặc định Rate & Cost: 4 testcase ở 2 file; bộ chạy xác nhận 4.
+  - Plan 3 module: bảng tổng 47 testcase, chạy được và gộp 5 lượt thành một kết quả; đăng nhập hỏng hiện "Lỗi môi trường … Không kết nối được tới môi trường test" và "41 testcase không chạy vì không đăng nhập được".
+  - Trang kết quả hiện ảnh, câu lỗi, bug nháp; không có lỗi JavaScript.
+
+## Đợt 5 – Tài liệu nhập môn (U.13, 12/12)
+
+- `docs/automation-plan/08-huong-dan-nhap-mon.md`: một trang gồm 4 bước có hình (Kiểm tra máy, viết testcase, tạo suite và chạy, đọc kết quả), bảng nguyên nhân gợi ý, bảng thuật ngữ, bài tập 3 testcase trên Partner Search kèm đáp án, bảng lỗi hay gặp. Hình chụp từ Workbench thật, lưu ở `docs/automation-plan/hinh-nhap-mon/`.
+- Trợ giúp ngay trên form: mỗi loại trong 24 loại bước có một ví dụ (trường `example` trong `workbench/sentences.ts`), hiện dưới bước đang soạn.
+- TC-WB-D01 kiểm tra:
+  - Loại bước nào cũng có ví dụ.
+  - 3 đáp án (`workbench/fixtures/onboarding/dap-an-bai-tap.json`) qua bộ kiểm bước không lỗi và đều chỉ đọc.
+  - Tài liệu có đủ 4 hình và ghi đúng đáp án.
+- Còn lại: nghiệm thu "người chưa dùng đọc xong làm được bài tập trong 60 phút" phải do người thật làm, ở U.14 (pilot từ 21/12, cần tên người tham gia).

@@ -1,7 +1,9 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './store';
+import { allSuites, loadPlans, playwrightArgs, suiteEnv, type Suite } from './store';
+import { selectScope } from './suite-module';
+import { mergeRun, setPlanRun } from './results';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
@@ -17,11 +19,27 @@ import { selectTcIds, suiteImpactDeep } from './impact';
 const ROOT = process.cwd();
 const RESULTS = path.join(ROOT, 'results');
 const HISTORY = path.join(ROOT, '.runner', 'workbench-runs.json');
+const PROGRESS = '@@wb ';
 const MAX_LOG = 4000;
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 const RUN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 
-export interface RunPart { suiteId: string; runId: string; exitCode: number | null; status: 'waiting' | 'running' | 'passed' | 'failed' | 'stopped' | 'error' }
+export interface RunPart {
+  suiteId: string;
+  /** Tên hiển thị: suite, hoặc suite · module › submodule khi tách theo file */
+  label: string;
+  runId: string;
+  exitCode: number | null;
+  status: 'waiting' | 'running' | 'passed' | 'failed' | 'stopped' | 'error';
+  /** U.11: số testcase dự kiến (tính trước từ Excel; null với bộ kỹ thuật) và tiến độ thật từ progress-reporter */
+  planned: number | null;
+  total: number | null;
+  done: number;
+  passed: number;
+  failed: number;
+  skipped: number;
+  current?: string;
+}
 export interface RunState {
   id: string;
   kind: 'suite' | 'plan';
@@ -32,6 +50,8 @@ export interface RunState {
   endedAt?: string;
   status: 'running' | 'passed' | 'failed' | 'stopped' | 'error';
   parts: RunPart[];
+  /** U.11: testcase vừa xong (mới nhất cuối), để hiện ngay khi đang chạy */
+  recent: { id: string; status: string; part: number }[];
   log: string[];
   logOffset: number;
 }
@@ -59,7 +79,7 @@ function pushLog(line: string) {
 function saveHistory(st: RunState) {
   let list: unknown[] = [];
   try { list = JSON.parse(fs.readFileSync(HISTORY, 'utf8')); } catch { /* chưa có */ }
-  const { log: _l, logOffset: _o, ...rest } = st;
+  const { log: _l, logOffset: _o, recent: _r, ...rest } = st;
   list = [rest, ...(Array.isArray(list) ? list : [])].slice(0, 100);
   fs.mkdirSync(path.dirname(HISTORY), { recursive: true });
   fs.writeFileSync(HISTORY, JSON.stringify(list, null, 2), 'utf8');
@@ -67,6 +87,25 @@ function saveHistory(st: RunState) {
 
 export function runHistory(): unknown[] {
   try { const l = JSON.parse(fs.readFileSync(HISTORY, 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; }
+}
+
+/** U.11: sự kiện tiến độ từ runner/report/progress-reporter.ts */
+function onProgress(part: RunPart, json: string) {
+  let ev: { e: string; total?: number; id?: string; status?: string; setup?: boolean };
+  try { ev = JSON.parse(json); } catch { return; }
+  if (ev.e === 'begin') part.total = ev.total ?? null;
+  else if (ev.e === 'start') part.current = ev.id;
+  else if (ev.e === 'end' && !ev.setup) {
+    part.done++;
+    if (ev.status === 'passed' || ev.status === 'expected-fail') part.passed++;
+    else if (ev.status === 'skipped') part.skipped++;
+    else part.failed++;
+    if (part.current === ev.id) part.current = undefined;
+    current?.recent.push({ id: ev.id ?? '', status: ev.status ?? '', part: current.parts.indexOf(part) });
+    if (current && current.recent.length > 200) current.recent.splice(0, current.recent.length - 200);
+  } else if (ev.e === 'end' && ev.setup && ev.status !== 'passed' && ev.status !== 'skipped') {
+    pushLog('Không đăng nhập được vào môi trường test: các testcase của lượt này sẽ bị bỏ qua');
+  }
 }
 
 function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promise<number | null> {
@@ -80,7 +119,7 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
   const args = ['test', ...playwrightArgs(s)];
   // Chặn lớp thứ hai cho người mới: loại mọi test gắn @ghi-du-lieu (tests/tc.spec.ts)
   if (getMode() === 'nguoi-moi') args.push('--grep-invert', '@ghi-du-lieu');
-  const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid) };
+  const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, RUN_SUITE: s.id, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid), WB_PROGRESS: '1' };
   pushLog(`$ npx playwright ${args.slice(1).map((a) => (/\s|[()|?*]/.test(a) ? JSON.stringify(a) : a)).join(' ')}`);
   if (suiteEnv(s).TC_FILE) pushLog(`  TC_FILE=${suiteEnv(s).TC_FILE}`);
   return new Promise((resolve) => {
@@ -90,13 +129,16 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
       buf += d.toString('utf8');
       const lines = buf.split(/\r?\n/);
       buf = lines.pop() ?? '';
-      for (const l of lines) pushLog(l);
+      for (const l of lines) {
+        if (l.startsWith(PROGRESS)) onProgress(part, l.slice(PROGRESS.length));
+        else pushLog(l);
+      }
     };
     child.stdout?.on('data', onData);
     child.stderr?.on('data', onData);
     child.on('error', (e) => { pushLog('Không chạy được Playwright: ' + e.message); });
     child.on('close', (code) => {
-      if (buf) pushLog(buf);
+      if (buf && !buf.startsWith(PROGRESS)) pushLog(buf);
       child = null;
       resolve(code);
     });
@@ -108,11 +150,28 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
  * Suite chỉ ghi mã TC (không chọn file Excel): tìm file chứa từng mã rồi tách thành từng lượt, mỗi lượt một file (K2).
  * Suite khác giữ nguyên.
  */
-async function expandSuites(list: Suite[]): Promise<{ list: Suite[]; notes: string[]; error?: string }> {
-  const out: Suite[] = [];
+export interface Expanded { suite: Suite; label: string; planned: number | null }
+
+async function expandSuites(list: Suite[], novice: boolean): Promise<{ list: Expanded[]; notes: string[]; error?: string }> {
+  const out: Expanded[] = [];
   const notes: string[] = [];
   for (const s of list) {
-    if (!tcOnlySuite(s)) { out.push(s); continue; }
+    // U.9: suite theo module → mỗi file Excel (submodule) một lượt; kết quả gộp lại sau
+    if (s.scope) {
+      const sel = await selectScope(s, novice);
+      if (sel.missing.length) notes.push(`${s.id}: không còn testcase ${sel.missing.join(', ')} trong file Excel`);
+      for (const x of sel.excluded) notes.push(`${s.id}: bỏ ${x.id} – ${x.reason}`);
+      let parts = 0;
+      for (const p of sel.parts) {
+        if (!p.run.length) continue;
+        out.push({ suite: { ...s, scope: undefined, filter: { files: ['tests/tc.spec.ts'], tcIds: p.run, tcFile: p.file } }, label: `${s.id} · ${p.unitLabel}`, planned: p.run.length });
+        notes.push(`${s.id}: ${p.run.length} testcase trong ${p.unitLabel} (${p.file})`);
+        parts++;
+      }
+      if (!parts) return { list: [], notes, error: `${s.id}: không có testcase nào chạy được${sel.cases ? ' (xem lý do bên dưới)' : ' – module này chưa có testcase khớp bộ lọc'}` };
+      continue;
+    }
+    if (!tcOnlySuite(s)) { out.push({ suite: s, label: s.id, planned: null }); continue; }
     const r = await locateTcIds(s.filter.tcIds ?? []);
     if (r.missing.length) notes.push(`${s.id}: không tìm thấy ${r.missing.join(', ')} trong file Excel nào ở specs/`);
     if (r.duplicates.length) notes.push(`${s.id}: mã có ở nhiều file, dùng file trong specs/modules/: ${r.duplicates.join('; ')}`);
@@ -120,10 +179,10 @@ async function expandSuites(list: Suite[]): Promise<{ list: Suite[]; notes: stri
     let parts = 0;
     for (const [file, ids] of r.byFile) {
       // G-07: mã chưa tự động hoặc đổi trạng thái (ở chromium) không chạy; file không còn mã nào thì bỏ hẳn lượt đó
-      const sel = await selectTcIds(file, ids, s, false);
+      const sel = await selectTcIds(file, ids, s, novice);
       for (const x of sel.excluded) notes.push(`${s.id}: bỏ ${x.id} – ${x.reason}`);
       if (!sel.run.length) { notes.push(`${s.id}: không có testcase nào chạy được trong ${file}, bỏ lượt file này`); continue; }
-      out.push({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: sel.run, tcFile: file } });
+      out.push({ suite: { ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: sel.run, tcFile: file } }, label: `${s.id} · ${path.basename(file)}`, planned: sel.run.length });
       notes.push(`${s.id}: ${sel.run.length} TC trong ${file}`);
       parts++;
     }
@@ -134,7 +193,7 @@ async function expandSuites(list: Suite[]): Promise<{ list: Suite[]; notes: stri
 
 export async function startRun(kind: 'suite' | 'plan', target: string): Promise<{ ok: boolean; error?: string; run?: RunState }> {
   if (current?.status === 'running') return { ok: false, error: `Đang chạy ${current.target}, đợi xong hoặc bấm Dừng` };
-  const suites = loadSuites();
+  const suites = allSuites();
   let list: Suite[] = [];
   let environment = (process.env.TEST_ENV ?? 'test').toLowerCase();
   let build: string | undefined;
@@ -151,10 +210,12 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
     environment = p.environment;
     build = p.build;
   }
-  const ex = await expandSuites(list);
+  const novice = getMode() === 'nguoi-moi';
+  const ex = await expandSuites(list, novice);
   if (ex.error) return { ok: false, error: ex.error + (ex.notes.length ? '. ' + ex.notes.join('; ') : '') };
-  list = ex.list;
-  if (getMode() === 'nguoi-moi') {
+  const expanded = ex.list;
+  list = expanded.map((x) => x.suite);
+  if (novice) {
     const checked = await Promise.all(list.map(async (x) => ({ s: x, i: await suiteImpactDeep(x) })));
     const blocked = checked.filter((x) => !x.i.readOnly);
     if (blocked.length) {
@@ -173,7 +234,9 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
     id, kind, target, environment, build,
     startedAt: new Date().toISOString(),
     status: 'running',
-    parts: list.map((s, i) => ({ suiteId: s.filter.tcFile && tcOnlySuite(s) ? `${s.id} · ${path.basename(s.filter.tcFile)}` : s.id, runId: list.length === 1 ? id : `${id}-${s.id.toLowerCase()}-${i + 1}`, exitCode: null, status: 'waiting' })),
+    // Một lượt thì ghi thẳng results/<id>/; nhiều lượt thì results/<id>/pN/ rồi gộp vào results/<id>/results.json
+    parts: expanded.map((x, i) => ({ suiteId: x.suite.id, label: x.label, runId: expanded.length === 1 ? id : `${id}/p${i + 1}`, exitCode: null, status: 'waiting', planned: x.planned, total: null, done: 0, passed: 0, failed: 0, skipped: 0 })),
+    recent: [],
     log: [],
     logOffset: 0,
   };
@@ -181,6 +244,8 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
   const st = current;
   const base: Record<string, string> = { TEST_ENV: environment };
   if (build) base.APP_BUILD = build;
+  if (kind === 'plan') base.RUN_PLAN = target;
+  if (kind === 'plan') setPlanRun(target, { status: 'Running', runId: id, at: st.startedAt });
   pushLog(`Bắt đầu ${kind} ${target} trên môi trường ${environment}${build ? ', build ' + build : ''} (${list.length} suite)`);
   for (const n of ex.notes) pushLog('· ' + n);
   if (process.env.ALLOW_IRREVERSIBLE === '1') pushLog('Chú ý: máy đang đặt ALLOW_IRREVERSIBLE=1, các bước không đảo ngược sẽ chạy thật');
@@ -190,22 +255,38 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
       if (stopRequested) { part.status = 'stopped'; continue; }
       part.status = 'running';
       pushLog('');
-      pushLog(`=== Suite ${part.suiteId} (${i + 1}/${list.length}) → results/${part.runId}/results.json`);
+      pushLog(`=== ${part.label} (${i + 1}/${list.length}) → results/${part.runId}/results.json`);
       const code = await runSuite(list[i], part, base);
       part.exitCode = code;
       part.status = stopRequested ? 'stopped' : code === 0 ? 'passed' : code === null ? 'error' : 'failed';
-      pushLog(`=== Suite ${part.suiteId}: ${part.status}${code !== null ? ' (mã thoát ' + code + ')' : ''}`);
+      pushLog(`=== ${part.label}: ${part.status}${code !== null ? ' (mã thoát ' + code + ')' : ''}`);
     }
     st.endedAt = new Date().toISOString();
     st.status = stopRequested ? 'stopped' : st.parts.some((p) => p.status === 'error') ? 'error' : st.parts.every((p) => p.status === 'passed') ? 'passed' : 'failed';
     pushLog(`Kết thúc: ${st.status}`);
-    saveHistory(st);
+    finish(st);
   })().catch((e) => {
     pushLog('Lỗi: ' + String(e));
     st.status = 'error';
     st.endedAt = new Date().toISOString();
+    finish(st);
   }).finally(releaseRunLock);
   return { ok: true, run: st };
+}
+
+/** Gộp kết quả các lượt, cập nhật trạng thái plan, lưu lịch sử */
+function finish(st: RunState) {
+  let envError = false;
+  try {
+    envError = mergeRun({ runId: st.id, kind: st.kind, target: st.target, environment: st.environment, build: st.build, startedAt: st.startedAt, plan: st.kind === 'plan' ? st.target : undefined },
+      st.parts.map((p) => ({ label: p.label, suiteId: p.suiteId, runId: p.runId, status: p.status, exitCode: p.exitCode, planned: p.total ?? p.planned })),  st.log.slice(-40)).environmentStatus === 'ENVIRONMENT_ERROR';
+  } catch (e) { pushLog('Không gộp được kết quả: ' + String(e)); }
+  if (st.kind === 'plan') {
+    // Môi trường lỗi (không đăng nhập được) thì plan chưa chạy xong thật: giữ trạng thái Lead đặt
+    const done = (st.status === 'passed' || st.status === 'failed') && !envError;
+    setPlanRun(st.target, { status: done ? 'Done' : st.status === 'stopped' ? 'Stopped' : 'Error', runId: st.id, at: st.startedAt, endedAt: st.endedAt });
+  }
+  saveHistory(st);
 }
 
 export function stopRun(): { ok: boolean; error?: string } {
@@ -226,10 +307,31 @@ export function runStatus(from = 0) {
   if (!current) return { run: null };
   const { log, ...rest } = current;
   const start = Math.max(0, from - current.logOffset);
-  return { run: rest, log: log.slice(start), next: current.logOffset + log.length };
+  return { run: rest, progress: progressOf(current), log: log.slice(start), next: current.logOffset + log.length };
 }
 
-interface ResultSummary { runId: string; generatedAt: string; environment: string; build: string; environmentStatus?: string; summary: Record<string, number> }
+/**
+ * U.11: "đang chạy testcase 5/23". Tổng = số thật Playwright báo cho lượt đã bắt đầu, số dự kiến cho lượt chưa chạy.
+ * Bộ kỹ thuật chưa chạy thì chưa biết số (unknown = true).
+ */
+export function progressOf(st: Pick<RunState, 'parts'>) {
+  let done = 0, total = 0, passed = 0, failed = 0, skipped = 0, unknown = false, notRun = 0;
+  let currentTc: string | undefined;
+  for (const p of st.parts) {
+    done += p.done; passed += p.passed; failed += p.failed; skipped += p.skipped;
+    const t = p.total ?? p.planned;
+    if (t == null) { if (p.status === 'waiting' || p.status === 'running') unknown = true; else total += p.done; }
+    else {
+      total += t;
+      // Lượt đã xong mà còn testcase chưa chạy (đăng nhập hỏng, dừng giữa chừng)
+      if (p.status !== 'waiting' && p.status !== 'running') notRun += Math.max(0, t - p.done);
+    }
+    if (p.status === 'running' && p.current) currentTc = p.current;
+  }
+  return { done, total: Math.max(total, done), passed, failed, skipped, notRun, unknown, current: currentTc };
+}
+
+interface ResultSummary { runId: string; generatedAt: string; environment: string; build: string; environmentStatus?: string; summary: Record<string, number>; kind?: string; target?: string }
 
 /** Danh sách các lần chạy có results/<runId>/results.json, mới nhất trước */
 export function listResults(): ResultSummary[] {
@@ -241,7 +343,9 @@ export function listResults(): ResultSummary[] {
     if (!fs.existsSync(f)) continue;
     try {
       const r = JSON.parse(fs.readFileSync(f, 'utf8'));
-      out.push({ runId: r.runId ?? d.name, generatedAt: r.generatedAt ?? '', environment: r.environment ?? '', build: r.build ?? '', environmentStatus: r.environmentStatus, summary: r.summary ?? {} });
+      // U.11: hiện "Suite …"/"Plan …" thay cho mã lần chạy
+      const kind = r.kind ?? (r.plan ? 'plan' : r.suite ? 'suite' : undefined);
+      out.push({ runId: r.runId ?? d.name, generatedAt: r.generatedAt ?? '', environment: r.environment ?? '', build: r.build ?? '', environmentStatus: r.environmentStatus, summary: r.summary ?? {}, kind, target: r.target ?? r.plan ?? r.suite });
     } catch { /* bỏ file hỏng */ }
   }
   return out.sort((a, b) => b.generatedAt.localeCompare(a.generatedAt));

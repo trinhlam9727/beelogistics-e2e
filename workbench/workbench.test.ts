@@ -449,3 +449,224 @@ test('TC-WB-U08 lưu vào sheet có cột thừa trống "Cột 1" thì bỏ c�
   assert.equal(ov.units.find((u) => u.key === 'PARTNER')!.roleLabel, 'Operation');
   assert.equal(ov.units.find((u) => u.key === 'SALES.QUO')!.roleLabel, 'Sales');
 }));
+
+// ---------- Đợt 4: U.9 suite theo module, U.10 plan theo module, U.11 kết quả dễ đọc ----------
+import { allSuites, defaultSuites, DEFAULT_PREFIX, nextSuiteId } from './store';
+import { countSuite, matchesScope, planCount, scopeCaseList, selectScope, splitRoles, type ScopeCase } from './suite-module';
+import { effectiveStatus, groupByModule, mergeRun, planSummary, setPlanRun, summarize } from './results';
+import { progressOf, type RunPart } from './run';
+import { previewSuite } from './api';
+import { explainFailure, CAUSE_LABEL } from '../runner/report/explain';
+import type { ResultRecord } from '../runner/report/json-reporter';
+
+test('TC-WB-U09 mỗi module và submodule có suite mặc định "Tất cả testcase tự động", không lưu trong qa/suites.json', () => {
+  const d = defaultSuites();
+  // 12 module + 30 đơn vị, trùng nhau ở 7 module không có submodule: 5 module có submodule × (1 + số submodule) + 7
+  const units = moduleUnits();
+  const withSub = new Set(units.filter((u) => u.subId).map((u) => u.moduleId)).size;
+  assert.equal(d.length, units.length + withSub);
+  assert.ok(d.every((s) => s.builtin && s.id.startsWith(DEFAULT_PREFIX) && s.scope));
+  assert.ok(d.some((s) => s.id === 'ALL-SALES' && s.scope!.unit === 'SALES'));
+  assert.ok(d.some((s) => s.id === 'ALL-SALES-QUO' && s.name === 'Tất cả testcase tự động – Sales › Quotation'));
+  assert.equal(allSuites().filter((s) => s.builtin).length, d.length);
+});
+
+test('TC-WB-U10 suite theo module: không cần ô kỹ thuật, mã tự sinh, lọc Priority/Case/Role, kiểm lỗi', () => {
+  const s = normalizeSuite({ name: 'Partner P1', scope: { unit: 'partner', priority: ['p1'], role: 'Operation' } });
+  assert.match(s.id, /^SUITE-PARTNER-\d{2}$/);
+  assert.deepEqual(s.scope, { unit: 'PARTNER', priority: ['P1'], role: ['Operation'] });
+  assert.deepEqual(validateSuite(s, [], true), [], 'không nhập ô kỹ thuật nào vẫn hợp lệ');
+  assert.equal(nextSuiteId('SALES.QUO', [{ id: 'SUITE-SALES-QUO-01', name: 'x', filter: {} }]), 'SUITE-SALES-QUO-02');
+  const msgs = (x: object) => validateSuite(normalizeSuite(x), [], true).map((f) => f.message).join('\n');
+  assert.match(msgs({ id: 'ALL-X-1', name: 'x', scope: { unit: 'PARTNER' } }), /dành cho suite mặc định/);
+  assert.match(msgs({ name: 'x', scope: { unit: 'KHONGCO' } }), /Không có module\/submodule "KHONGCO"/);
+  assert.match(msgs({ name: 'x', scope: { unit: 'PARTNER' }, filter: { tags: ['@smoke'] } }), /không dùng thêm ô kỹ thuật/);
+  const c: ScopeCase = { id: 'TC-1', summary: '', priority: 'P1', case: 'Positive', role: 'Operation, Manager', auto: 'Yes', sheet: 'TC-A', file: 'f', unit: 'PARTNER', unitLabel: 'Partner' };
+  assert.deepEqual(splitRoles(c.role), ['Operation', 'Manager']);
+  assert.equal(matchesScope(c, { role: ['manager'] }), true, 'ô Role nhiều vai: khớp một vai là đủ');
+  assert.equal(matchesScope(c, { priority: ['P2', 'P1'], case: ['Positive'] }), true);
+  assert.equal(matchesScope(c, { priority: ['P1'], case: ['Negative'] }), false, 'giữa các bộ lọc là VÀ');
+});
+
+test('TC-WB-U11 số testcase trên form = số bộ chạy (playwright --list) sẽ chạy; module nhiều submodule tách theo file', async () => {
+  const keep = { ...process.env };
+  Object.assign(process.env, { BASE_URL: 'http://127.0.0.1:9', OPS_USER: 'x', OPS_PASS: 'x', TEST_ENV: 'test' });
+  try {
+    const novice = getMode() === 'nguoi-moi';
+    for (const id of ['ALL-PARTNER', 'ALL-RATE']) {
+      const s = allSuites().find((x) => x.id === id)!;
+      const c = await countSuite(s, novice);
+      const p = await previewSuite(s) as { tests: unknown[]; planned?: number; error?: string };
+      assert.ok(c.total! > 0, id + ' có testcase');
+      assert.equal(p.tests.length, c.total, `${id}: form ${c.total}, bộ chạy ${p.tests.length} ${p.error ?? ''}`);
+      assert.equal(p.planned, c.total);
+    }
+    const rate = await selectScope(allSuites().find((x) => x.id === 'ALL-RATE')!, novice);
+    assert.ok(rate.parts.length >= 2, 'Rate & Cost có 2 file (Tariff, Rate & Cost) nên tách 2 lượt');
+    // Tick tay: chỉ chạy mã đã tick; mã tick không còn trong file thì báo
+    const part = await countSuite(normalizeSuite({ name: 't', scope: { unit: 'PARTNER', tcIds: ['TC-PRS-BV-010', 'TC-KHONG-CO-999'] } }), novice);
+    assert.equal(part.total, 1);
+    assert.deepEqual(part.missing, ['TC-KHONG-CO-999']);
+    // Danh sách để tick: mỗi testcase có trạng thái Sẽ chạy hoặc lý do
+    const list = await scopeCaseList(normalizeSuite({ name: 't', scope: { unit: 'PARTNER', priority: ['P1'] } }), novice);
+    assert.ok(list.every((x) => x.run || x.reason));
+    assert.ok(list.filter((x) => !x.match).every((x) => x.priority !== 'P1'));
+  } finally { process.env = keep; }
+});
+
+test('TC-WB-P02 plan theo module: tổng testcase theo module, bộ kỹ thuật tách riêng', async () => {
+  const r = await planCount(['ALL-PARTNER', 'ALL-RATE', 'SUITE-SMOKE-E2E'], true);
+  assert.deepEqual(r.technical, ['SUITE-SMOKE-E2E']);
+  assert.equal(r.total, r.byModule.reduce((a, x) => a + x.count, 0));
+  assert.ok(r.byModule.some((x) => x.label === 'Partner') && r.byModule.some((x) => x.label === 'Rate & Cost › Tariff'));
+});
+
+const rec = (id: string, module: string, submodule: string, status: ResultRecord['status'], suite: string): ResultRecord =>
+  ({ id, title: id + ' t', file: 'tests/tc.spec.ts', module, submodule, suite, priority: 'P2', tags: [], status, durationMs: 1000, retries: 0, flaky: false, quarantined: false, bugId: null, error: null, screenshots: [] });
+
+test('TC-WB-P03 plan 3 module chạy xong: một bảng tổng khớp 3 file kết quả; trạng thái tự chuyển, Lead sửa tay vẫn thắng', () => inTmp((dir) => {
+  fs.mkdirSync(path.join(dir, 'qa'));
+  fs.writeFileSync(path.join(dir, 'qa', 'plans.json'), JSON.stringify({ plans: [{ id: 'PLAN-3M', name: '3 module', environment: 'test', suites: ['ALL-PARTNER', 'ALL-RATE-TRF', 'ALL-DOC-WS'], status: 'Ready', updatedAt: '2026-12-01T00:00:00Z' }] }));
+  const id = 'wb-plan-3m';
+  const parts = [
+    { runId: `${id}/p1`, tests: [rec('TC-A1', 'Partner', '', 'passed', 'ALL-PARTNER'), rec('TC-A2', 'Partner', '', 'failed', 'ALL-PARTNER'), rec('TC-A3', 'Partner', '', 'skipped', 'ALL-PARTNER')] },
+    { runId: `${id}/p2`, tests: [rec('TC-B1', 'Rate & Cost', 'Tariff', 'passed', 'ALL-RATE-TRF'), rec('TC-B2', 'Rate & Cost', 'Tariff', 'passed', 'ALL-RATE-TRF')] },
+    { runId: `${id}/p3`, tests: [rec('TC-C1', 'Document', 'Workspace', 'failed', 'ALL-DOC-WS'), rec('login', 'Đăng nhập', '', 'passed', 'ALL-DOC-WS')] },
+  ];
+  for (const p of parts) {
+    fs.mkdirSync(path.join(dir, 'results', p.runId), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'results', p.runId, 'results.json'), JSON.stringify({ runId: p.runId, build: 'b', environment: 'test', environmentStatus: 'OK', generatedAt: '', summary: summarize(p.tests, 1), tests: p.tests }));
+  }
+  const start = new Date(Date.now() - 5000).toISOString();
+  setPlanRun('PLAN-3M', { status: 'Running', runId: id, at: start });
+  const plan = { id: 'PLAN-3M', name: '', environment: 'test', suites: [], status: 'Ready' as const, updatedAt: '2026-12-01T00:00:00Z' };
+  assert.deepEqual(effectiveStatus(plan), { status: 'Running', auto: true }, 'đang chạy thì Running');
+  const m = mergeRun({ runId: id, kind: 'plan', target: 'PLAN-3M', environment: 'test', startedAt: start, plan: 'PLAN-3M' },
+    parts.map((p, i) => ({ label: 'p' + i, suiteId: 'S', runId: p.runId, status: 'failed', exitCode: 1, planned: p.tests.filter((t) => t.module !== 'Đăng nhập').length })));
+  assert.equal(m.summary.total, 6, 'đăng nhập không tính là testcase');
+  assert.deepEqual([m.summary.passed, m.summary.failed, m.summary.skipped], [3, 2, 1]);
+  setPlanRun('PLAN-3M', { status: 'Done', runId: id, at: start, endedAt: new Date().toISOString() });
+  const sum = planSummary('PLAN-3M');
+  assert.equal(sum.status.status, 'Done');
+  const g = (sum as { groups: { module: string; submodule: string; total: number; passed: number; failed: number; skipped: number }[] }).groups;
+  // Mỗi dòng của bảng tổng = đúng file kết quả của module đó
+  for (const p of parts) {
+    const own = p.tests.filter((t) => t.module !== 'Đăng nhập');
+    const row = g.find((x) => x.module === own[0].module)!;
+    assert.deepEqual([row.total, row.passed, row.failed, row.skipped], [own.length, own.filter((t) => t.status === 'passed').length, own.filter((t) => t.status === 'failed').length, own.filter((t) => t.status === 'skipped').length]);
+  }
+  assert.equal(g.length, 3);
+  assert.ok(fs.existsSync(path.join(dir, 'results', id, 'results.json')), 'một lần chạy gộp ở results/<id>/');
+  // Lead sửa tay sau lần chạy: trạng thái Lead chọn thắng
+  assert.deepEqual(effectiveStatus({ ...plan, status: 'Cancelled', updatedAt: new Date(Date.now() + 1000).toISOString() }), { status: 'Cancelled', auto: false });
+  // Lượt dừng giữa chừng không đổi trạng thái Lead đặt
+  setPlanRun('PLAN-3M', { status: 'Stopped', runId: id, at: new Date().toISOString() });
+  assert.deepEqual(effectiveStatus(plan), { status: 'Ready', auto: false });
+  assert.deepEqual(groupByModule([rec('X', 'Đăng nhập', '', 'failed', '')]), []);
+}));
+
+test('TC-WB-R01 lỗi bằng câu thường: bước, màn, mong đợi, thực tế, gợi ý nguyên nhân cho các kiểu fail mẫu', () => {
+  const steps = ['Mở | màn hình | Partner Search', 'Nhập | input text | Partner Name | ABC', 'Bấm | button | Tìm kiếm', 'Kiểm tra | bảng | trống'];
+  const ex = (message: string, failedIndex: number, extra: object = {}) => explainFailure({ message, stepTitles: steps, failedIndex, status: 'failed', ...extra });
+  // 1. Nhãn đã đổi (có gợi ý tên gần giống) → lỗi kịch bản
+  let f = ex("RunnerError: [Nghi bug] Không thấy button 'Tìm kiếm' trên màn hình. Có phải: Search?", 2);
+  assert.equal(f.cause, 'kich-ban'); assert.equal(f.stepNo, 3); assert.equal(f.screen, 'Partner Search');
+  assert.equal(f.actual, 'Không thấy button "Tìm kiếm" trên màn Partner Search'); assert.match(f.hint, /Search/);
+  // 2. Phần tử mất, không có gợi ý → nghi lỗi ứng dụng
+  f = ex("RunnerError: [Nghi bug] Không thấy button 'Tìm kiếm' trên màn hình", 2);
+  assert.equal(f.cause, 'ung-dung'); assert.equal(f.expected, 'Có button "Tìm kiếm" trên màn Partner Search');
+  // 3. Giá trị khác (kiểm tra có thử lại) → nghi lỗi ứng dụng, thực tế là mô tả sai lệch
+  f = ex('Error: Bảng không trống\n\nexpect(received).toBe(expected)\n\nExpected: ""\nReceived: "Có 3 dòng dữ liệu"\n\nCall log:\n  - x', 3, { sentences: ['Mở màn Partner Search', 'Nhập ABC vào Partner Name', 'Bấm nút Tìm kiếm', 'Bảng không có dòng dữ liệu'] });
+  assert.equal(f.cause, 'ung-dung'); assert.equal(f.stepText, 'Bảng không có dòng dữ liệu'); assert.equal(f.actual, 'Có 3 dòng dữ liệu'); assert.equal(f.expected, 'Bảng không có dòng dữ liệu');
+  assert.deepEqual(f.repro.length, 4, 'bước tái hiện tới bước lỗi');
+  // 4. Bước viết sai → lỗi kịch bản
+  f = ex('RunnerError: [Cần sửa TC] chưa có keyword cho Kiểm tra | bảng', 3);
+  assert.equal(f.cause, 'kich-ban'); assert.equal(f.causeLabel, CAUSE_LABEL['kich-ban']);
+  // 5. Môi trường: không kết nối, 503, tài khoản chưa cấu hình, đăng nhập hỏng
+  assert.equal(ex('page.goto: net::ERR_CONNECTION_REFUSED at http://x', 0).cause, 'moi-truong');
+  assert.equal(ex('Error: 503 Service Unavailable', 1).actual, 'Máy chủ TEST trả lỗi (5xx)');
+  assert.match(ex('Your account has not been configured', 1).actual, /tài khoản chưa được cấu hình/);
+  f = explainFailure({ message: 'Timeout waiting for Username', stepTitles: [], failedIndex: -1, status: 'failed', isSetup: true });
+  assert.equal(f.cause, 'moi-truong'); assert.equal(f.stepNo, null);
+  // 6. Quá giờ: ở bước Mở là môi trường, bước khác là nghi ứng dụng
+  assert.equal(ex('Test timeout of 90000ms exceeded.', 0).cause, 'moi-truong');
+  f = ex('Test timeout of 90000ms exceeded.', 2);
+  assert.equal(f.cause, 'ung-dung'); assert.equal(f.actual, 'Màn không phản hồi sau 90 giây');
+  // 7. Bug-known
+  assert.equal(ex('x', 2, { expectedFail: true }).cause, 'bug-da-biet');
+  assert.equal(explainFailure({ message: '', stepTitles: steps, failedIndex: -1, status: 'passed', expectedFail: true }).cause, 'bug-da-sua');
+  // Trùng tên phần tử → kịch bản (ghi rõ vùng)
+  assert.equal(ex("[Nghi bug] Có 2 button tên 'Search' trên màn hình: cần ghi rõ vùng", 2).cause, 'kich-ban');
+});
+
+test('TC-WB-R02 chạy thật các kiểu fail mẫu qua bộ ghi kết quả: câu lỗi đúng bước và màn, ảnh chép vào results/, tiến độ đủ', { timeout: 120_000 }, (t) => {
+  const exe = process.env.WB_TEST_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
+  let ok = !!exe;
+  if (!exe) { try { ok = fs.existsSync(require('playwright').chromium.executablePath()); } catch { ok = false; } }
+  if (!ok) { t.skip('máy không có Chromium cho Playwright'); return; }
+  const runId = 'wb-test-r02-' + process.pid;
+  const cli = require.resolve('@playwright/test/cli');
+  let out = '';
+  try {
+    out = execFileSync(process.execPath, [cli, 'test', '-c', 'workbench/fixtures/report/playwright.config.ts'], { encoding: 'utf8', env: { ...process.env, RUN_ID: runId, ...(exe ? { WB_TEST_CHROMIUM: exe } : {}), FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) { out = String((e as { stdout?: string }).stdout ?? ''); }
+  const dir = path.join(process.cwd(), 'results', runId);
+  try {
+    const r = JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8')) as { tests: ResultRecord[] };
+    const by = (id: string) => r.tests.find((x) => x.id === id)!;
+    const want: [string, string, number | null][] = [['TC-SAMPLE-001', 'kich-ban', 2], ['TC-SAMPLE-002', 'ung-dung', 2], ['TC-SAMPLE-003', 'kich-ban', 2], ['TC-SAMPLE-004', 'moi-truong', 1], ['TC-SAMPLE-005', 'ung-dung', 2], ['TC-SAMPLE-006', 'bug-da-sua', null]];
+    for (const [id, cause, stepNo] of want) {
+      const f = by(id).failure!;
+      assert.equal(f.cause, cause, id); assert.equal(f.stepNo, stepNo, id);
+      if (stepNo === 2) assert.equal(f.screen, 'Partner Search', id);
+    }
+    assert.equal(by('TC-SAMPLE-002').failure!.actual, 'Màn hiện: Partner A');
+    assert.equal(by('TC-SAMPLE-007').failure, undefined);
+    for (const id of ['TC-SAMPLE-001', 'TC-SAMPLE-002', 'TC-SAMPLE-005']) {
+      const shot = by(id).screenshots[0];
+      assert.ok(shot && shot.startsWith(`results/${runId}/shots/`) && fs.existsSync(path.join(process.cwd(), shot)), id + ' có ảnh trong results/');
+    }
+    const ev = out.split('\n').filter((l) => l.startsWith('@@wb ')).map((l) => JSON.parse(l.slice(5)));
+    assert.equal(ev.find((e) => e.e === 'begin').total, 7);
+    assert.equal(ev.filter((e) => e.e === 'end').length, 7);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('TC-WB-R03 tiến độ "đang chạy testcase 5/23": số dự kiến cho lượt chưa chạy, số thật cho lượt đã chạy', () => {
+  const part = (o: Partial<RunPart>): RunPart => ({ suiteId: 'S', label: 'S', runId: 'r', exitCode: null, status: 'waiting', planned: null, total: null, done: 0, passed: 0, failed: 0, skipped: 0, ...o });
+  let p = progressOf({ parts: [part({ status: 'passed', planned: 10, total: 10, done: 10, passed: 9, failed: 1 }), part({ status: 'running', planned: 13, total: 13, done: 4, passed: 4, current: 'TC-X-005' }), part({ planned: 5 })] });
+  assert.deepEqual([p.done, p.total, p.passed, p.failed, p.current, p.unknown], [14, 28, 13, 1, 'TC-X-005', false]);
+  p = progressOf({ parts: [part({ status: 'failed', planned: 41, total: 41, done: 0 }), part({ planned: null })] });
+  assert.equal(p.notRun, 41, 'đăng nhập hỏng: 41 testcase không chạy được');
+  assert.equal(p.unknown, true, 'bộ kỹ thuật chưa chạy thì chưa biết tổng');
+});
+
+test('TC-WB-UI02 mọi id mà script Đợt 4 dùng đều có trên trang', () => {
+  const js = fs.readFileSync(path.join(__dirname, 'ui-run.js'), 'utf8');
+  const used = [...new Set([...js.matchAll(/\$\('([a-z0-9-]+)'\)/g)].map((m) => m[1]))];
+  const ids = new Set([...WORKBENCH_HTML.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  assert.deepEqual(used.filter((x) => !ids.has(x)), []);
+  assert.match(WORKBENCH_HTML, /<script src="\/workbench\/run\.js"><\/script>/);
+});
+
+// ---------- Đợt 5: U.13 tài liệu nhập môn ----------
+import { SENTENCES } from './sentences';
+
+test('TC-WB-D01 mỗi loại bước có ví dụ trên form; đáp án bài tập nhập môn qua bộ kiểm bước không lỗi; tài liệu có đủ hình', () => {
+  assert.deepEqual(SENTENCES.filter((d) => !d.example).map((d) => d.id), []);
+  const ans = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'onboarding', 'dap-an-bai-tap.json'), 'utf8'));
+  assert.equal(ans.exercises.length, 3);
+  for (const ex of ans.exercises) {
+    const r = linesToSentences(ex.lines) as { sentences: Sentence[] };
+    assert.ok(r.sentences.every((s) => s.kind !== 'tay'), ex.id + ': mọi dòng thành câu có sẵn');
+    const c = checkSentences(r.sentences, 'Yes', ans.unit) as { ok: boolean; issues: { level: string; message: string }[]; lines: string[] };
+    assert.equal(c.ok, true, ex.id + ': ' + JSON.stringify(c.issues));
+    assert.deepEqual(c.issues.filter((x) => x.level !== 'info'), [], ex.id + ' không cảnh báo (chỉ đọc, chạy được ở Người mới)');
+    assert.deepEqual(writeReasons(expandAndValidate(c.lines, loadCatalog(), loadFlows()).steps), [], ex.id + ' chỉ đọc');
+  }
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'automation-plan', '08-huong-dan-nhap-mon.md'), 'utf8');
+  const imgs = [...doc.matchAll(/\]\((hinh-nhap-mon\/[^)]+)\)/g)].map((m) => m[1]);
+  assert.equal(imgs.length, 4);
+  for (const i of imgs) assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'automation-plan', i)), i);
+  for (const ex of ans.exercises) for (const l of ex.lines) assert.ok(doc.includes(l.replace(/ \| \| /g, ' | | ')) || doc.includes(l), 'đáp án trong tài liệu khớp file: ' + l);
+});

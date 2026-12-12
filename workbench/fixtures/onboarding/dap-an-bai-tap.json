@@ -1,0 +1,41 @@
+{
+  "note": "Đáp án bài tập nhập môn (docs/automation-plan/08-huong-dan-nhap-mon.md). TC-WB-D01 kiểm mỗi đáp án qua bộ kiểm bước của Workbench.",
+  "unit": "PARTNER",
+  "exercises": [
+    {
+      "id": "BT1",
+      "summary": "Mở màn Partner Search thấy đủ bộ lọc và nút chính",
+      "case": "Positive",
+      "priority": "P2",
+      "lines": [
+        "Mở | màn hình | Partner Search",
+        "Kiểm tra | bộ lọc | | Partner Code; Partner Name; Tax Code; Status; Company Type",
+        "Kiểm tra | nút | | Search; Create a new Partner"
+      ]
+    },
+    {
+      "id": "BT2",
+      "summary": "Lọc Partner theo Status Inactive chỉ ra Partner Inactive",
+      "case": "Positive",
+      "priority": "P2",
+      "lines": [
+        "Mở | màn hình | Partner Search",
+        "Chọn | dropdown | Status | Inactive",
+        "Bấm | nút | Search",
+        "Kiểm tra | bảng | Result | chỉ có dòng Status là Inactive"
+      ]
+    },
+    {
+      "id": "BT3",
+      "summary": "Tìm Partner Name không tồn tại thì bảng không có dòng nào",
+      "case": "Negative",
+      "priority": "P3",
+      "lines": [
+        "Mở | màn hình | Partner Search",
+        "Nhập | input text | Partner Name | ZZZ-KHONG-CO-123",
+        "Bấm | nút | Search",
+        "Kiểm tra | bảng | Result | trống"
+      ]
+    }
+  ]
+}
