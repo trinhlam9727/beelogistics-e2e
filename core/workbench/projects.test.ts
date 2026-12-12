@@ -27,7 +27,7 @@ async function inProjects(fn: (root: string, alpha: string) => Promise<void>) {
     if (prev.dir === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev.dir;
     if (prev.env === undefined) delete process.env.TEST_ENV; else process.env.TEST_ENV = prev.env;
     for (const k of ['ALPHA_ONLY', 'BETA_USER', 'BETA_PASS']) delete process.env[k];
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
   }
 }
 
@@ -127,5 +127,5 @@ test('TC-WB-S5-05 project lẻ (không nằm trong thư mục projects/): không
     assert.match((await switchProject('x')).error!, /không nằm trong thư mục projects/);
     assert.match(createProject({ name: 'x1', title: 'X', baseUrl: 'https://x.test' }).error!, /không nằm trong thư mục projects/);
     assert.equal(rememberedProject(), null);
-  } finally { if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev; fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev; fs.rmSync(dir, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 }); }
 });

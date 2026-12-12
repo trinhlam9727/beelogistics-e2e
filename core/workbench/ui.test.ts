@@ -400,7 +400,7 @@ test('TC-WB-UI-22 (S.5, tiêu chí d) trang 1.1: Lead tạo project mới trên 
   await page.click('#t-env'); await page.locator('#e-fields').waitFor();
   assert.match(await page.locator('#e-fields').innerText(), /Người dùng/);
   // Mở Workbench lần sau (khởi động lại máy chủ ở thư mục project cũ, không chỉ định project) → vào project chọn gần nhất
-  const { spawn } = await import('node:child_process');
+  const { spawn, spawnSync } = await import('node:child_process');
   const tsx = require.resolve('tsx/cli', { paths: [__dirname] });
   const port = 31000 + Math.floor(Math.random() * 2000);
   const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port) }; delete env.QA_PROJECT_DIR; delete env.TEST_ENV; delete env.NODE_TEST_CONTEXT;
@@ -412,7 +412,10 @@ test('TC-WB-UI-22 (S.5, tiêu chí d) trang 1.1: Lead tạo project mới trên 
       ctx = await fetch(`http://127.0.0.1:${port}/api/qa/context`).then((r) => r.json()).catch(() => ({}));
     }
     assert.equal(ctx.project?.title, 'Kế toán thử', 'mở lại Workbench vào project chọn gần nhất');
-  } finally { srv.kill(); }
+  } finally {
+    // Windows: tsx chạy server.ts trong tiến trình con; kill() chỉ dừng tiến trình cha → dừng cả cây (như tests-journey/world.ts)
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(srv.pid), '/T', '/F'], { windowsHide: true }); else srv.kill();
+  }
   // Quay lại project cũ: chế độ Nâng cao và PIN của project cũ còn nguyên
   await page.click('#t-project');
   await page.locator('#pj-body tr', { hasText: 'FMS (Oxen One)' }).getByRole('button', { name: 'Mở project này' }).click();
