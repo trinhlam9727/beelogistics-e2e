@@ -67,31 +67,34 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 - **Ra (đề xuất Go)**: 100% E2E P1 đã chạy, Pass ≥ 95%; không còn Blocker/Critical; Major ≤ 5 có cách làm vòng được PO chấp nhận; module P1 chạy ≥ 90%, mỗi màn P2 có kết quả smoke; số Job/AR/AP 4 sample khớp DN hoặc có mã bug được Lead chấp nhận; smoke hai luồng xanh ít nhất một lần trên build cuối.
 - **Tạm dừng**: TEST sập hoặc 503 quá 30 phút; smoke FCL không tạo được Shipment; build đổi giữa lượt chạy.
 
-## Ma trận phủ hiện tại (13:30 05/12)
+## Ma trận phủ (cập nhật 12:40 08/12)
+
+Tổng hợp từ tracker và kết quả các vai A1–A10 đến 12:40 08/12. Mảng nào chưa có kết quả mới thì giữ nguyên như bản 05/12.
 
 | # | Mảng | Phủ | Vai | Kết quả |
 | --- | --- | --- | --- | --- |
-| 1 | E2E FCL | Đã test đạt | A1 | Smoke 05/12 12:31 đạt; theo dõi BUG-14 Parties |
-| 2 | E2E LCL | Đã test có lỗi | A1 | BUG-SMOKE-15 phân bổ By CBM theo KG |
-| 3 | E2E Air xuất C00001266 | Đã test có lỗi | A5 | AP khớp; AR lệch BUG-AIR-01 |
-| 4 | E2E Air nhập C00001240 | Chưa test | A4, A5 | |
-| 5 | Chi phí 4 sample DN | Đã test có lỗi | A4 | 7 lỗi cũ, NEW-COST-01..09 |
-| 6 | Chuyển trạng thái (28) | Đã test có lỗi | A3 | 13/28 lỗi, BUG-STS-01..08 |
-| 7 | Split/Merge Booking confirm | Đã test có lỗi | A5 | BUG-SPL-01, Merge thiếu ETD/ETA, Cancel BC lỗi Freight Service |
-| 8 | Split/Merge Consol Batch | Chưa test | A5 | |
-| 9 | Cancel/Reject Order ↔ BC | Đang test | A5 | |
-| 10 | Jira retest | Đang test | A2 | 12 đạt; đề xuất reopen 4; 9 chờ quyền ghi |
-| 11 | Inquiry, Quotation (module) | Đã test có lỗi | A6 | Khám phá 02/12: 7 lỗi, 29 nghi lỗi |
-| 12 | Order, BC (module) | Chưa test | A6 | 30 case |
-| 13 | Carrier Booking | Chưa test | A6 | 6 case |
-| 14 | Shipment, Freight Job, Service Job (module) | Chưa test | A6 | 22 case |
-| 15 | Consol, Schedule, Batch (module) | Đang test | A1, A3 | 23 case TC_CSL chưa chạy riêng |
-| 16 | AR/AP invoice, Debit note, Receipt | Chưa test | A4 | Trong release 08/12 (Trinh chốt 05/12) |
-| 17 | Partner | Đã test có lỗi | A6 | 02/12: 6 lỗi; QC-18 |
-| 18 | Approval Management | Chưa test | A6 | |
-| 19 | Phân quyền theo vai | Đã test có lỗi | A6 | Thiếu mật khẩu operator02 |
-| 20 | Màn P2 | Đã test có lỗi | A6 | Smoke 05/12 17:25: 11 màn mở được; 3 lỗi nhẹ, 1 nghi lỗi |
-| 21 | Màn P3 | Ngoài phạm vi | – | Để sau release |
+| 1 | E2E FCL | Đã test có lỗi | A1 | Smoke 05/12 đạt. Lượt GĐ0 08/12 11:16 đỏ ở bước Costing (BUG-QUO-05 Cao, Q-2612-0079) |
+| 2 | E2E LCL | Đã test có lỗi | A1 | BUG-SMOKE-15 phân bổ By CBM; 08/12 cũng đỏ ở Costing (BUG-QUO-05) |
+| 3 | E2E Air xuất C00001266 | Đã test có lỗi | A5 | Chạy hết chuỗi đến AR/AP. AP khớp; AR lệch (BUG-AIR-01 gộp vào NEW-COST-01); BUG-AIR-02 rule RISK_REVIEW |
+| 4 | E2E Air nhập C00001240 | Chưa test | A4, A5 | Chưa có lượt chạy |
+| 5 | Chi phí 4 sample DN | Đã test có lỗi | A4 | NEW-COST-01..09, BUG-FIN-01/02; BUG-SMOKE-03/08 đã fix (retest 08/12) |
+| 6 | Chuyển trạng thái | Đã test có lỗi | A3 | Automation 12 test: 2 đạt, 8 đỏ đúng BUG-STS-01..07, 2 skip |
+| 7 | Split/Merge Booking confirm | Đã test có lỗi | A5 | 23/23 case: 17 đạt, 6 lỗi; BUG-SPL-01, BUG-SPL-02 (Major) |
+| 8 | Consol Batch Split/Merge, Cancel | Đã test có lỗi | A5, A8 | Batch không có Cancel (BUG-CSL-01, gộp BUG-A8-11) |
+| 9 | Cancel/Reject Order ↔ BC | Đã test đạt | A5 | Hủy dây chuyền sau Split/Merge đúng luật Trinh chốt 05/12 |
+| 10 | Jira retest | Đang test | A2 | COR-282 đạt, COR-285 đạt một phần; còn COR-256, 262, 263, 264; 9 bug chờ quyền ghi |
+| 11 | Inquiry, Quotation | Đã test có lỗi | A9, Quotation | A9 18/18 case P1 (14 đạt). Mix currency 08/12 đạt. Còn BUG-QUO-05 Cao (lưới Costing mất dữ liệu), BUG-QUO-07 |
+| 12 | Order, Booking confirm | Đã test có lỗi | A7 | 36 case: 18 đạt, 5 lỗi, 5 Blocked (thiếu Operator thứ hai, tài khoản Customer portal), 8 dẫn A5 |
+| 13 | Carrier Booking | Đã test có lỗi | A7 | BUG-A7-04..06 |
+| 14 | Shipment, Freight Job, Service Job | Đã test có lỗi | A8 | 45 TC đều có kết quả; 15 lỗi; SHP_004/005 lỗi (BUG-A8-14/15) |
+| 15 | Consol, Schedule, Batch | Đã test có lỗi | A8 | CSL_019/020/021 Blocked (BUG-A8-16 Cao: không có Arrival notice, in B/L, AWB); CSL_001–003 chờ BA |
+| 16 | AR/AP, Invoice, Receipt, VAT | Đã test có lỗi | A4 | Receipt 65 TC: 49 đạt, 12 lỗi, 3 chưa chạy. VAT 16 TC: 9 đạt, 3 lỗi. Invoice đạt; SOA không cập nhật số (BUG-FIN-10) |
+| 17 | Partner | Đã test có lỗi | A9 | Tạo khách, kiểm trùng đã chạy; lỗi 02/12 còn |
+| 18 | Approval Management | Đã test có lỗi | A9 | BUG-APR-01, BUG-APR-06 Cao (phí phát sinh không có task duyệt); TC_APR_025 chờ sale01 |
+| 19 | Document Management | Đang test | A10 | 43 case P1; đã chạy 8 đạt; BUG-DOC-01..09 (06, 07 Cao); chờ file thật và user thứ hai |
+| 20 | Phân quyền theo vai | Ngoài phạm vi | A6 | Để sau release: TEST không có tài khoản theo vai, Trinh 08/12 14:18 "admin là đủ". Chạy bằng admin; case âm theo vai không test được |
+| 21 | Màn P2 và Dashboard | Đã test có lỗi | A6 | 11 màn mở được, 4 lỗi nhẹ. Dashboard 08/12: 3/5 thẻ đếm cả bản ghi đã đóng hoặc hủy (BUG-DSH-01..03) |
+| 22 | Màn P3 | Ngoài phạm vi | – | Để sau release; Tariff đã test thêm 07/12 (BUG-TRF-01..03) |
 
 ## Lịch
 
@@ -121,7 +124,7 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 
 | Màn | Kết quả | Ghi chú |
 | --- | --- | --- |
-| Dashboard | Pass | Thẻ: Inquiry 59, Quotation 155, Shipment 92, Booking 123, Revenue 5,94T VND; chưa đối chiếu với màn đích |
+| Dashboard | Lỗi (08/12) | Thẻ 05/12: Inquiry 59, Quotation 155, Shipment 92, Booking 123, Revenue 5,94T VND. Đối chiếu 08/12 ở mục dưới |
 | Cost Search | Pass | Customs 1, Freight 3, Trucking 2, Warehousing 1 |
 | Manage Cost | Pass | |
 | Staff Search | Pass | 18 user |
@@ -133,7 +136,22 @@ Không làm đợt này: API, DB, hiệu năng, bảo mật chuyên sâu, đa tr
 | Cargo Acceptance Rule Config | Pass | 5 rule, có rule AUTO_A5 cho Air |
 | Transaction Log | Nghi lỗi | Chỉ 1 bản ghi dù hôm nay có nhiều thao tác |
 
-Còn lại: đối chiếu số thẻ Dashboard, phân quyền theo vai (cần tài khoản đúng quyền).
+
+## Đối chiếu số thẻ Dashboard (08/12 12:15, test1, chỉ đọc)
+
+Bộ lọc mặc định của Dashboard là 01–08/12. Số trên thẻ được so với tổng và trạng thái ở màn danh sách tương ứng.
+
+| Thẻ | Số trên thẻ | Màn đích | Kết luận |
+| --- | --- | --- | --- |
+| ACTIVE INQUIRY | 68 | Inquiry Search: Sea 64 + Air 4 = 68 (60 PRICING, 8 NEW) | Khớp |
+| ACTIVE QUOTATION | 169 | Quotation: NEW 18, PRICING 41, QUOTATION 1, NEGOTIATION 92, CLOSED 17; ô Open Quotations của chính màn này là 152 | Lệch: thẻ cộng cả 17 quotation đã đóng (BUG-DSH-01) |
+| ACTIVE SHIPMENTS | 95 | Shipment: CREATED 92, CLOSED 3 | Lệch: thẻ "Running" cộng cả 3 shipment CLOSED (BUG-DSH-02) |
+| ACTIONABLE BOOKING | 122 | Order: 122 (Confirmed 70, Ready 26, Draft 14, Cancelled 4, Submitted 4, Received 4). Booking confirm: 103 (Confirmed 72, Cancelled 17, Draft 14) | Lệch: thẻ "awaiting confirmation" bằng tổng mọi Order, kể cả Confirmed và Cancelled (BUG-DSH-03) |
+| TOTAL REVENUE | 5,95T VND | Revenue (AR): Total revenue 5.945.172.074.482 VND | Khớp với màn AR. Nghi lỗi trong chính màn AR: Total revenue gấp khoảng 18 lần Actual 321,6 tỷ (BUG-DSH-04) |
+
+Ghi nhận thêm trên màn Quotation: cột NEGOTIATION 92 nhưng ô Awaiting Customer chỉ 4; Open Pipeline 1.747.166.675.821.145 VND là số không hợp lý (có thể do quotation cũ lưu tổng sai, xem BUG-SMOKE-03). Chi tiết lỗi: `docs/bugs/2026-12-08-A6-dashboard.md`.
+
+Phân quyền theo vai để sau release (Trinh 08/12 14:18: không cấp tài khoản theo vai, admin là đủ). A6 không còn việc mở.
 
 ## Phụ lục: 118 mục menu thực tế (test1, 13:40 05/12)
 
