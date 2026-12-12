@@ -75,6 +75,11 @@ Mức đánh giá: **Đạt** (đủ tiêu chí, có bằng chứng) · **Đạt
 | G-25 | Cao | U.15 | Cấu hình bị trộn (PIN, tài khoản trong Kiểm tra máy; nhãn trong Test case). Trinh: "không trộn" | Trang Kiểm tra máy cao 1835px | U.15.4 | Mở 12/12 23:35 |
 | G-26 | Trung bình | U.15 | Người mới vẫn thấy chữ kỹ thuật (lint, HEAD, specs/, BASE_URL, NNN) | Văn bản các tab | U.15.5 | Mở 12/12 23:35 |
 | G-27 | Trung bình | U.15 | 7 tab ngang, không theo thứ tự công việc, không có việc nên làm tiếp | Ảnh 11a, 11b | Menu nhóm theo công việc (mục 3 plan) | Mở 12/12 23:35 |
+| G-28 | Cao | U.4 | Đồng bộ lên bỏ sót config/harvest.json: màn thêm ở Màn & nhãn mất khi chuyển máy | sync.ts DATA_PATHS; máy Trinh có harvest.json thay đổi | Thêm vào DATA_PATHS + test mọi file Workbench ghi | PR 46 cbb764d: giám sát kiểm unit 53+10, check-core 0.5.1, CI xanh → chờ merge |
+| G-29 | Cao | S.6 | Pull bố cục mới mà chưa migrate/npm ci: .env/.auth/.runner có thể còn ở gốc, @qa/core chưa liên kết | Thread support 23:50 | Migrate lúc mở Workbench có sao lưu; Kiểm tra máy báo file kiểu cũ; mo-workbench kiểm @qa/core | Giao thread bộ cài (PR A) |
+| G-30 | Cao | S.6 | cai-dat.bat: npm ci lỗi EPERM (Workbench còn mở) vẫn chạy tiếp; npx hỏi cài playwright bản khác | Máy Trinh 23:52 | Dừng khi lỗi, npx --no-install, phát hiện Workbench đang chạy | Giao thread bộ cài (PR A) |
+| G-31 | Cao | U.15.3 | Thu nhãn không tự đăng nhập khi chưa có phiên; Kiểm tra máy vẫn báo sẵn sàng | Máy Trinh 23:54 không có .auth | Tự đăng nhập 1 lần, nút đăng nhập lưu phiên, Kiểm tra máy nói rõ | Giao builder |
+| G-32 | Nghiêm trọng | S.3 | Đăng nhập kiểu mới hỏng: import động '@qa/core/pages/login' không resolve qua Playwright (không có exports) | Máy Trinh setup:auth fail; giám sát tái hiện bằng spec 1 dòng | Sửa import + test resolve qua Playwright trong CI | Giao builder, làm trước mọi việc. Tạm dùng FMS_LEGACY_LOGIN=1 |
 
 ## Tách lõi dùng chung (Trinh chọn "Tách đầy đủ ngay" 12/12 22:46)
 
@@ -106,3 +111,4 @@ Tiêu chí nghiệm thu giám sát:
 | 12/12 22:55 | Kiểm PR 40 (G-17, G-18, G-19, G-21): typecheck, unit 48/48, lint; chạy lại plan lỗi môi trường. Đọc kế hoạch tách lõi 09 | Đóng 4 lỗ hổng; U.10, U.11 lên Đạt. Thêm tiêu chí (e), (f) cho tách lõi |
 | 12/12 23:05 | Lập tab "Tách lõi" (38 việc S.0–S.7) theo yêu cầu Trinh 22:55. Kiểm PR 41 (S.1) | (b), (f) đạt ở S.1. Chưa đạt: S.1.3 (40 process.cwd() trong core), S.0.1 thiếu bảng phân loại |
 | 12/12 23:35 | Soát giao diện theo góp ý Trinh (bản lõi tách, chế độ Người mới, chụp từng tab). Ghi kết quả S.2/S.3: S.2 đạt (S.2.4 chờ đăng nhập thật trên TEST), S.3 đạt (S.3.2 một phần, chấp nhận). PR 44 (S.4) nhận, chưa kiểm | Mở G-22..G-27; lập plan giao diện U.15 tại giam-sat-plan-giao-dien.md, gửi builder |
+| 12/12 23:58 | Kiểm PR 44 (S.4): unit 49+10, check-core bắt chữ cấm cố ý, npm pack cài ngoài repo chạy `qa version`. Kiểm U.15 phần A trên main c69428f: Tổng quan mặc định, số liệu khớp (63 TC tự động, Partner 152/53, Tariff 8/6), Màn & nhãn xem nhãn ở Người mới, xóa màn báo TC bị ảnh hưởng + hỏi PIN. Kiểm PR 46 (G-28) | S.4 đạt (S.4.3 phần chạy TC demo ngoài repo để S.6). U.15.1 đạt, U.15.2 đạt, U.15.3 chưa nghiệm thu (cần thu nhãn thật, vướng G-31). Mở G-28..G-32; S.3 hạ xuống Chưa đạt do G-32 |
