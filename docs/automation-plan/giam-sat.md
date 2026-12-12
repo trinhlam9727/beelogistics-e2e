@@ -1,0 +1,63 @@
+# Giám sát hoàn thành bộ automation (U.1–U.14)
+
+Người giám sát: Claude, thread "Giám sát hoàn thành bộ automation" (độc lập với thread dựng "Lên plan dựng automation test FMS").
+Lập 12/12/2026 theo yêu cầu của Trinh (12/12 21:26 giờ VN): "cho tôi thêm 1 agent có đủ khả năng để giám sát task này hoàn thành".
+
+Chuẩn đối chiếu: `07-dieu-chinh-workbench-nguoi-dung-nghiep-vu.md` (mục 9: tiêu chí xong từng việc; mục 7: mô tả chi tiết), `05-qa-workbench.md`, `PROGRESS.md`.
+Yêu cầu của Trinh 12/12: làm đủ từng việc, không bản rút gọn; mỗi việc có test tự động, tự đóng vai người mới bấm thử, tài liệu đầy đủ.
+
+## Cách giám sát
+
+Mỗi PR/đợt builder giao:
+1. Checkout nhánh, `npm ci`, chạy `typecheck`, `test:unit`, mọi lint trong CI.
+2. Mở Workbench (`PORT=… npx tsx server.ts`), đóng vai QA mới gọi đúng các thao tác trên giao diện/API.
+3. Đối chiếu từng U.x với **tiêu chí xong** và **mô tả mục 7** của file 07, ghi bằng chứng (lệnh, kết quả).
+4. Gửi lỗ hổng cụ thể cho thread dựng. Chỉ báo Trinh verdict theo đợt và việc cần Trinh quyết.
+5. Không merge PR, không đẩy main.
+
+Mức đánh giá: **Đạt** (đủ tiêu chí, có bằng chứng) · **Đạt một phần** (code có, thiếu tiêu chí/bằng chứng) · **Chưa đạt** · **Chưa giao**.
+
+## Trạng thái từng việc
+
+| Mã | Việc | Đánh giá | Bằng chứng | Lỗ hổng còn mở |
+| --- | --- | --- | --- | --- |
+| U.1 | Khai báo module (`config/modules.json`) | Chưa giao | Đợt 2 đang làm, chưa có PR | |
+| U.2 | Chuyển dữ liệu vào `specs/modules/` | Chưa giao | Builder báo 63 = 63 TC tự động trong thread (12/12 21:24), chưa có PR để kiểm | |
+| U.3 | Cài đặt một chạm + trang Kiểm tra máy | Đạt một phần | PR 26; Trinh chạy trang Kiểm tra máy trên Windows 12/12 xanh | G-03, G-04, G-06 |
+| U.4 | Đồng bộ an toàn | Đạt một phần | `workbench/sync.ts:98–104` không đẩy main; `.githooks/pre-push` chặn main | G-02, G-03 |
+| U.5 | Chế độ người mới | Đạt một phần | Gọi `POST /api/qa/run` SUITE-E2E-DYNAMIC ở chế độ người mới → bị từ chối kèm lý do (12/12) | G-01, G-05 |
+| U.6 | Form testcase theo module | Chưa giao | | |
+| U.7 | Bước bằng câu tiếng Việt | Chưa giao | | |
+| U.8 | Catalog theo module | Chưa giao | | |
+| U.9 | Suite theo module | Chưa giao | | |
+| U.10 | Plan theo module | Chưa giao | | |
+| U.11 | Kết quả dễ đọc | Chưa giao | | |
+| U.12 | Kiểm tra trên CI | Chưa giao | | |
+| U.13 | Tài liệu nhập môn | Chưa giao | | |
+| U.14 | Thí điểm (cần người thật, Q8 chưa có tên) | Chưa giao | | Chờ Trinh chọn người |
+
+## Kiểm tra nền (main `d10173f`, 12/12)
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `npm run typecheck` | Sạch |
+| `npm run test:unit` | 10/10 pass (chỉ có test của `oracle/`) |
+| `lint-scenarios`, `lint-rules`, `lint-qa`, `lint-permissions` | 0 lỗi |
+| Workbench `GET /api/qa/suites` | 5 suite; chỉ SUITE-SMOKE-MENU là chỉ đọc |
+
+## Lỗ hổng (gap)
+
+| Mã | Mức | Việc | Mô tả | Bằng chứng | Đề xuất | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- |
+| G-01 | Cao | U.5, U.6, U.7 | Suite dùng `tests/tc.spec.ts` luôn được tính là chỉ đọc, nhưng testcase keyword có thể bấm Save/Submit/Approve. Chỉ mã `-CS-\d+` được gắn `@state-change`. Khi người mới viết TC mã mới `TC-SALES-QUO-014` có bước "Bấm nút Save" trên màn Create, chế độ người mới vẫn cho chạy và tạo dữ liệu trên TEST | `workbench/mode.ts` READ_ONLY_SPECS; `tests/tc.spec.ts:23`; Partner TC-CU-FV-001..006 đã bấm Save (hiện là validate ô trống nên vô hại) | Phân loại theo nội dung bước, không theo mã: TC có bước Bấm vào nút ghi (Save, Submit, Approve, Confirm, Delete, Issue…) hoặc Gọi luồng → `@state-change`; `suiteImpact` tính theo danh sách TC thực chọn. Có unit test | Mở |
+| G-02 | Cao | U.4 | Main vẫn nhận push thẳng: commit `d10173f` "commit" (Trinh, 12/12 15:00 giờ VN) vào main không qua PR. Tiêu chí "thử lại tình huống đêm 08/12 thì bị chặn" chưa đạt trên máy mới | `git log origin/main` | Trinh bật branch protection (việc của Trinh, xem G-03 cho phần code) | Chờ Trinh |
+| G-03 | Trung bình | U.3, U.4 | Trang Kiểm tra máy không kiểm `core.hooksPath = .githooks`, nên máy mới chưa chạy `cai-dat.bat` (DESKTOP-JREP4QD) không biết mình thiếu chặn main | `workbench/health.ts` không có mục hook | Thêm dòng "Chặn đẩy main" xanh/đỏ, nút tự cài hook | Mở |
+| G-04 | Trung bình | U.3 | Mục 7.1 yêu cầu "Lead điền tài khoản một lần qua form trên trang Kiểm tra máy"; hiện chỉ hướng dẫn mở `.env` bằng Notepad | `workbench/health.ts:69–75`, `ui.ts:175` | Form nhập BASE_URL và tài khoản từng vai, ghi `config/.env.test` (không lên git, không hiện lại mật khẩu) | Mở |
+| G-05 | Trung bình | U.5 | Công tắc chế độ không có khóa: `POST /api/qa/mode` chuyển sang nâng cao chỉ một lần bấm, người mới tự tắt được. File 07 mục 7.8 ghi "Lead tắt" | `workbench/api.ts` route mode | Mã PIN của Lead (lưu băm trong `.runner/`), hoặc xác nhận gõ lại; ghi nhật ký ai đổi lúc nào. Suite/plan sửa ở chế độ người mới cũng không được biến suite kỹ thuật thành của mình | Mở |
+| G-06 | Trung bình | Tất cả U | Chưa có test tự động nào cho `workbench/` (mode, sync, store, tc-store, health); CI không chạy gì của Workbench. Trái yêu cầu "mỗi việc có test tự động" | `test:unit` chỉ chạy `oracle/calc.test.ts` | Thêm `workbench/*.test.ts` (node:test) vào `test:unit`, chạy trên CI; gồm ca từ chối người mới, chặn main, đường dẫn ngoài `specs/` | Mở |
+
+## Nhật ký giám sát
+
+| Thời điểm (giờ VN) | Việc | Kết quả |
+| --- | --- | --- |
+| 12/12 21:30 | Kiểm nền main `d10173f`: typecheck, unit, 4 lint, mở Workbench, thử U.5 | Nền xanh; U.3–U.5 đạt một phần; mở G-01..G-06, gửi thread dựng |
