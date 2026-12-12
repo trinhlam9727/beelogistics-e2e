@@ -1,0 +1,38 @@
+{
+  "plans": [
+    {
+      "id": "PLAN-GD0-REL-0812",
+      "name": "GĐ0: giữ cổng release 08/12",
+      "build": "release-0812",
+      "environment": "test",
+      "suites": [
+        "SUITE-SMOKE-E2E"
+      ],
+      "schedule": "Chạy tay sáng 08/12",
+      "owner": "Trinh",
+      "status": "Ready",
+      "startDate": "2026-12-08",
+      "endDate": "2026-12-08",
+      "exitCriteria": "Mọi bước đỏ đã đối chiếu với log bug; không có lỗi mới mức Cao chưa ghi nhận",
+      "notes": "Việc 0.1–0.3 trong docs/automation-plan/02-chi-tiet-giai-doan.md"
+    },
+    {
+      "id": "PLAN-NGHIEMTHU-GD1-GD2",
+      "name": "Nghiệm thu GĐ1–GĐ2 trên TEST",
+      "build": "release-0812",
+      "environment": "test",
+      "suites": [
+        "SUITE-SMOKE-MENU",
+        "SUITE-E2E-DYNAMIC",
+        "SUITE-STATE-RULES"
+      ],
+      "schedule": "Chạy 3 lần trước 19/12",
+      "owner": "Trinh",
+      "status": "Draft",
+      "startDate": "2026-12-08",
+      "endDate": "2026-12-19",
+      "exitCriteria": "Chạy xanh 3 lần liên tiếp; mọi fail còn lại đều gắn BugID",
+      "notes": "Việc 1.8 và 2.6; lần đầu chạy menu với MENU_BASELINE=1"
+    }
+  ]
+}

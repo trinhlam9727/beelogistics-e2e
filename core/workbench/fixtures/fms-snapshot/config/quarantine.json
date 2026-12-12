@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "rule": "Flaky >= 2 lần trong 5 đêm gần nhất sẽ đưa vào danh sách cách ly (quarantined) để không làm đỏ bộ hồi quy chính; xử lý dứt điểm trong tuần.",
+  "maxFlakyInWindow": 2,
+  "windowRuns": 5,
+  "quarantined": []
+}

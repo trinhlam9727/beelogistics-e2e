@@ -1,4 +1,4 @@
-import './fixtures/use-test-project';
+import { LIVE_PROJECT, SNAPSHOT_PROJECT } from './fixtures/use-test-project';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
@@ -139,9 +139,9 @@ test('TC-WB-I02 suite chỉ đọc tính theo testcase thực chọn, không the
 });
 
 // ---------- Thư mục tạm cho test mode / health / sync ----------
-/** Repo gốc và project FMS (test lõi tạm dùng dữ liệu FMS; S.2 chuyển sang project mẫu) */
+/** Repo gốc; PROJ = bản chụp dữ liệu FMS đóng băng (G-39), không phải projects/fms thật */
 const REPO = path.resolve(__dirname, '..', '..');
-const PROJ = path.join(REPO, 'projects', 'fms');
+const PROJ = SNAPSHOT_PROJECT;
 
 function inTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   const prev = process.cwd();
@@ -779,6 +779,8 @@ const baseCfg = (): ProjectConfig => ({
 
 test('TC-CORE-S04 project.json hợp lệ không báo lỗi; cấu hình FMS thật cũng hợp lệ', () => {
   assert.deepEqual(validateProject(baseCfg()), []);
+  // Tính chất trên dữ liệu thật (G-39: chỉ kiểm hợp lệ, không kiểm con số)
+  assert.deepEqual(validateProject(loadProject(LIVE_PROJECT)), []);
   assert.deepEqual(validateProject(loadProject(PROJ)), []);
 });
 
@@ -1121,7 +1123,9 @@ test('TC-WB-U15-03 thu nhãn: tiến độ từng màn, màn lỗi có câu dễ
   assert.match(explainHarvestError('net::ERR_NAME_NOT_RESOLVED'), /Không vào được môi trường test/);
   assert.match(explainHarvestError('Timeout 30000ms exceeded waiting for locator'), /kiểm tra lại đường dẫn/);
   assert.match(explainHarvestError("browserType.launch: Executable doesn't exist"), /trình duyệt/);
-  // Lượt thu giả: màn 1 xong, màn 2 lỗi; dòng "Đang lấy nhãn: X ... " và số phần tử đến ở hai lần ghi khác nhau
+  // Lượt thu giả: màn 1 xong, màn 2 lỗi; dòng "Đang lấy nhãn: X ... " và số phần tử đến ở hai lần ghi khác nhau.
+  // G-39: test tự dựng danh sách màn có đường dẫn (không phụ thuộc màn nào đã có đường dẫn trong dữ liệu chụp)
+  fs.writeFileSync(path.join(dir, 'config', 'harvest.json'), JSON.stringify({ screens: [] }));
   assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Search', '/sale-management/inquiry', 'search').ok, true);
   assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Create', '/sale-management/inquiry/create', 'form').ok, true);
   const fake = () => {
@@ -1419,3 +1423,90 @@ test('TC-WB-G37 sau Đồng bộ lên: báo "bản gửi duyệt lúc …"; Lấ
   assert.match(down.where!, /Máy đang ở bản chính/);
   assert.ok(fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'), 'thay đổi đã nằm trong main');
 }));
+
+// ---------- G-42 + G-41 + G-40: đăng nhập theo đúng đường người dùng bấm ----------
+test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến trình con login-role.ts, project.json có path tương đối "/login": đăng nhập được, lưu phiên; sai mật khẩu thì dòng vai đỏ và câu báo không bị ghi đè (G-41); vai có phiên vẫn có nút Đăng nhập lại (G-40)', { timeout: 180_000 }, async (t) => {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
+  const http = await import('node:http');
+  // Trang giả lập: /login (Email, Password, Sign in) → /home nếu đúng mật khẩu, sai thì ở lại /login và báo lỗi
+  const app = http.createServer((q, s) => {
+    s.setHeader('content-type', 'text/html; charset=utf-8');
+    const u = new URL(q.url ?? '/', 'http://x');
+    if (u.pathname === '/login') return s.end('<label>Email <input id="u"></label><label>Password <input id="p" type="password"></label><button onclick="if(p.value===\'dung-mk\')location.href=\'/home\';else document.body.insertAdjacentHTML(\'beforeend\',\'<b>Sai mật khẩu</b>\')">Sign in</button>');
+    if (u.pathname === '/home') return s.end('<h1>Welcome</h1>');
+    s.statusCode = 404; s.end('');
+  });
+  await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${(app.address() as { port: number }).port}`;
+  const prev = { QA_PROJECT_DIR: process.env.QA_PROJECT_DIR, WB_TEST_CHROMIUM: process.env.WB_TEST_CHROMIUM, TEST_ENV: process.env.TEST_ENV, BASE_URL: process.env.BASE_URL, cwd: process.cwd() };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-g42-'));
+  let wb: import('node:http').Server | undefined;
+  try {
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify({ ...baseCfg(), environments: { test: { baseUrl: base } }, login: { path: '/login', username: { label: 'Email' }, password: { label: 'Password' }, submit: { role: 'button', name: 'Sign in' }, successUrl: '/home', successVisible: { role: 'heading', name: 'Welcome' } } }));
+    fs.mkdirSync(path.join(dir, 'config'));
+    fs.writeFileSync(path.join(dir, 'config', '.env.test'), 'APP_USER=lan@test.local\nAPP_PASS=sai-mk\n');
+    process.env.QA_PROJECT_DIR = dir; process.env.TEST_ENV = 'test'; delete process.env.BASE_URL; process.chdir(dir);
+    if (exe) process.env.WB_TEST_CHROMIUM = exe;
+    const { handleWorkbench } = await import('./api');
+    wb = http.createServer(async (q, s) => { if (!(await handleWorkbench(q, s, new URL(q.url ?? '/', 'http://127.0.0.1')))) { s.statusCode = 404; s.end(); } });
+    await new Promise<void>((r) => wb!.listen(0, '127.0.0.1', r));
+    const wbUrl = `http://127.0.0.1:${(wb.address() as { port: number }).port}`;
+    const H = { 'x-workbench': '1' };
+    const waitLogin = async () => {
+      for (let i = 0; i < 200; i++) {
+        const j = await (await fetch(wbUrl + '/api/qa/health/login')).json() as { login: { status: string; error?: string } | null };
+        if (j.login && j.login.status !== 'running') return j.login;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      throw new Error('đăng nhập không xong');
+    };
+    // 1) Sai mật khẩu, bấm trên giao diện Kiểm tra máy: dòng vai đỏ, câu báo nằm ở ô riêng, Kiểm tra máy chạy lại không xóa câu báo
+    const { chromium } = await import('@playwright/test');
+    const b = await chromium.launch(exe ? { executablePath: exe } : {});
+    try {
+      const page = await b.newPage();
+      await page.goto(wbUrl + '/workbench#health');
+      await page.click('#t-health');
+      const btn = page.locator('#h-body tr', { hasText: 'Người dùng' }).getByRole('button', { name: 'Đăng nhập và lưu phiên' });
+      await btn.click();
+      await page.locator('#h-loginmsg .msg.err').waitFor({ timeout: 60_000 });
+      await page.waitForFunction(() => /mục đỏ|sẵn sàng|chưa có phiên/.test(document.getElementById('h-msg')!.textContent ?? ''), null, { timeout: 30_000 });
+      assert.match((await page.locator('#h-loginmsg').textContent()) ?? '', /Người dùng: .*(Đăng nhập không thành công|sai tên đăng nhập\/mật khẩu)/, 'câu báo vẫn còn sau khi Kiểm tra máy chạy lại (G-41)');
+      const row = page.locator('#h-body tr', { hasText: 'Người dùng' });
+      assert.match((await row.textContent()) ?? '', /🔴/, 'dòng vai đỏ');
+      assert.match((await row.textContent()) ?? '', /không thành công/);
+    } finally { await b.close(); }
+    assert.ok(!fs.existsSync(path.join(dir, '.auth', 'test-user.json')), 'sai mật khẩu thì không lưu phiên');
+    // 2) Sửa mật khẩu, bấm qua API (đúng route nút gọi): đăng nhập được, có phiên, dòng vai hết đỏ và vẫn có nút Đăng nhập lại (G-40)
+    fs.writeFileSync(path.join(dir, 'config', '.env.test'), 'APP_USER=lan@test.local\nAPP_PASS=dung-mk\n');
+    const start = await (await fetch(wbUrl + '/api/qa/health/login-user', { method: 'POST', headers: H })).json() as { ok: boolean };
+    assert.equal(start.ok, true);
+    const done = await waitLogin();
+    assert.equal(done.status, 'done', done.error ?? '');
+    assert.ok(fs.existsSync(path.join(dir, '.auth', 'test-user.json')), 'đã lưu phiên');
+    const items = (await checkMachine('test')).items;
+    const role = items.find((x) => x.id === 'role-user')!;
+    assert.equal(role.status, 'ok');
+    assert.deepEqual(role.action, { id: 'login-user', label: 'Đăng nhập lại' }, 'phiên còn hạn vẫn có nút Đăng nhập lại');
+  } finally {
+    wb?.close(); app.close();
+    process.chdir(prev.cwd);
+    for (const k of ['QA_PROJECT_DIR', 'WB_TEST_CHROMIUM', 'TEST_ENV', 'BASE_URL'] as const) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('TC-WB-G42b ConfiguredLogin ghép địa chỉ trang đăng nhập với baseUrl; path tuyệt đối giữ nguyên; trang không có baseURL báo câu thường thay cho "invalid URL"', async (t) => {
+  const { ConfiguredLogin } = await import('../pages/login');
+  await inTmp(async (dir) => {
+    fs.writeFileSync(path.join(dir, 'project.json'), JSON.stringify(baseCfg()));
+    const fake = { goto: async (u: string) => { if (!/^https?:/.test(u)) throw new Error('page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL'); } } as never;
+    assert.equal(new ConfiguredLogin(fake, 'https://app.test').loginUrl(), 'https://app.test/login');
+    assert.equal(new ConfiguredLogin(fake, 'https://app.test/').loginUrl(), 'https://app.test/login');
+    assert.equal(new ConfiguredLogin(fake).loginUrl(), '/login');
+    await assert.rejects(new ConfiguredLogin(fake).goto(), /Chưa có địa chỉ môi trường để mở trang đăng nhập "\/login"/);
+    await new ConfiguredLogin(fake, 'https://app.test').goto();
+  });
+  void t;
+});

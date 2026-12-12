@@ -204,16 +204,16 @@ Bằng chứng (máy cloud, 13/12):
 - TC-BAT-07, G-35: `.gitattributes` mã LF, `.bat/.cmd/.ps1` CRLF, xlsx/ảnh nhị phân; không còn file chữ nào lưu CRLF trong repo (16 file cũ đã chuẩn hóa); `cai-dat.bat` đặt `core.fileMode false` để Windows không coi đổi quyền chạy (core/bin/qa.js) là sửa file.
 - Toàn bộ: typecheck, check-core, unit lõi 62 + FMS 10 + script 19, test:imports (fms 3 đạt; demo 2 đạt, 1 bỏ qua có lý do), lint-scenarios/rules/qa/permissions/modules, dashboard, `playwright --list` FMS 170 test / 32 file như trước.
 
-Bảng kiểm tiêu chí lớn (a)–(f) sau PR B:
+Bảng kiểm tiêu chí lớn (a)–(f), cập nhật 13/12 sau khi PR 51 merge (@qa/core 0.6.1). "Đạt" chỉ ghi khi giám sát đã tự kiểm lại; còn chờ gì thì ghi rõ.
 
-| Tiêu chí | Nội dung | Trạng thái | Bằng chứng |
-|---|---|---|---|
-| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | Đạt phần chạy (cloud) | TC-DEMO-02/03, Workbench demo 2/2; phần "chuyển sang demo trên Workbench" chờ S.5 (S.6.3–S.6.4) |
-| (b) | FMS chạy như cũ, 63 TC tự động | Đạt (cloud) | `--list` 170 / 32 như trước, unit FMS 10, lint như cũ; chạy thật trên TEST ở S.7.5 |
-| (c) | Lõi không có chữ riêng FMS | Đạt | `check-core` OK |
-| (d) | Đổi project không cài lại | Chưa làm | S.5 (builder) |
-| (e) | Lõi dùng được ngoài repo | Đạt (cloud) | TC-PACK-01/02: gói JS cài vào thư mục trống, chạy 1 TC qua Playwright |
-| (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud kiểm được | như PR A + TC-BAT-07; còn chạy .bat thật trên Windows (S.7.5) |
+| Tiêu chí | Nội dung | Trạng thái | Bằng chứng | Còn chờ |
+|---|---|---|---|---|
+| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | **Đạt** (giám sát kiểm 13/12) | Giám sát tự tạo `projects/demo3` chỉ bằng chép cấu hình (cổng 4339, biến DEMO3_*), `qa test` 3 passed, `git status core` không đổi. TC-DEMO-02/03 chạy thật trên CI (không bỏ qua) | Chọn project demo ngay trên Workbench (S.6.3–S.6.4) sau S.5 |
+| (b) | FMS chạy như cũ, 63 TC tự động | Đạt phần cloud, chưa nghiệm thu | `playwright --list` 170 test / 32 file như trước tách; unit FMS 10/10; lint-scenarios/rules/qa/permissions/modules như cũ | Chạy thật trên TEST bằng máy Trinh (SUITE-SMOKE-MENU, đăng nhập kiểu mới) ở S.7.5, chỉ khi Trinh yêu cầu |
+| (c) | Lõi không có chữ riêng FMS | Đạt (tự động trên CI) | `check-core` chạy mỗi PR: 39 từ cấm, không import ngược, có version/CHANGELOG | Giám sát chưa ghi nghiệm thu riêng |
+| (d) | Đổi project không cài lại | Chưa làm | Lõi đọc lại `projectRoot()` mỗi lần gọi (S.1.3) | S.5 (builder): chọn project trên Workbench; sau đó S.6.3–S.6.4 |
+| (e) | Lõi dùng được ngoài repo | **Đạt** (giám sát kiểm 13/12) | `npm run core:pack` ra gói chỉ .js + .d.ts; TC-PACK-02 cài vào thư mục trống ngoài repo, chạy TC-CUSTOMER-001 qua Playwright 2 passed, chạy thật trên CI | Không |
+| (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud, chưa nghiệm thu | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..07, run-nightly chạy thật bằng PowerShell trên cloud | Chạy `cai-dat.bat`, `mo-workbench.bat`, `chuyen-may-tach-loi.bat` thật trên máy Windows của Trinh (S.7.5), chỉ khi Trinh yêu cầu |
 
 ## 9. Bảng phân loại file (S.0.1, S.0.2)
 
