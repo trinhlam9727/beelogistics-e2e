@@ -2,6 +2,13 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.0 – 13/12/2026
+- G-31: thu nhãn tự đăng nhập vai cần dùng khi máy chưa có phiên, hoặc khi mở ứng dụng bị đưa về trang đăng nhập (phiên hết hạn); đăng nhập một lần theo project.json rồi lưu phiên. Sai tài khoản/mật khẩu thì dừng, báo câu thường, không thử lại (tránh khóa tài khoản).
+- G-31: `tools/login-role.ts` và `workbench/session.ts`: nút "Đăng nhập và lưu phiên" ở dòng tài khoản của Kiểm tra máy; Kiểm tra máy nói rõ vai nào chưa có phiên và thu nhãn cần đăng nhập trước.
+- G-33: thu nhãn chọn tất cả hoặc một số màn (`POST units/:key/harvest` nhận `screens`); chỉ màn đã chọn bị ghi lại nhãn; màn không thuộc module hoặc chưa có đường dẫn bị từ chối bằng lời thường.
+- G-36: dải "Có bản mới của Workbench" khi lõi trên đĩa khác bản đang chạy (`GET /api/qa/version`); tab Đồng bộ không còn báo "Không kiểm tra được GitHub" khi chỉ xem nhanh sau thao tác.
+- Lệnh con (thu nhãn, đăng nhập) tìm `tsx` cả trong project và trong lõi.
+
 ## 0.5.1 – 12/12/2026
 - G-28: `workbench/sync.ts` "Đồng bộ lên" gồm cả `config/harvest.json` (màn đã thêm ở trang Màn & nhãn); thêm `isDataPath()`. Test TC-WB-G28 kiểm mọi file Workbench ghi đều nằm trong DATA_PATHS.
 

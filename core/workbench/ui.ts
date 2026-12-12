@@ -84,6 +84,7 @@ export const workbenchHtml = () => `<!doctype html>
   <a href="/">← Test case (Excel)</a>
 </header>
 <main>
+  <div id="ver-banner" class="msg warn hide" style="margin:0 0 12px"></div>
 
   <section id="v-home">
     <div class="card">
@@ -106,8 +107,8 @@ export const workbenchHtml = () => `<!doctype html>
         <div style="flex:1"><label>Module</label><select id="l-mod"></select></div>
         <div style="flex:1" id="l-subbox"><label>Submodule</label><select id="l-sub"></select></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
-      <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn các màn của module</button><button class="s" id="l-add">+ Thêm màn</button></div>
+      <table style="margin-top:10px"><thead><tr><th class="adv-only" style="width:28px"><input type="checkbox" id="l-all" title="Chọn tất cả" style="width:auto" /></th><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
+      <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn 0 màn đã chọn</button><button class="s" id="l-add">+ Thêm màn</button></div>
       <p class="muted novice-only">Thêm, sửa, xoá màn và thu nhãn do Lead QA làm ở chế độ Nâng cao. Người mới xem được danh sách màn và nhãn.</p>
       <div id="l-prog"></div>
       <div id="l-msg"></div>
@@ -562,15 +563,30 @@ async function runHealth() {
     tb.appendChild(tr);
   }
   const bad = (r.items || []).filter((x) => x.status === 'fail').length;
-  msg('h-msg', bad ? 'err' : 'ok', bad ? bad + ' mục đỏ cần sửa trước khi chạy test.' : 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
+  const noSession = (r.items || []).filter((x) => /^role-/.test(x.id) && x.action && /^login-/.test(x.action.id));
+  if (bad) msg('h-msg', 'err', bad + ' mục đỏ cần sửa trước khi chạy test.');
+  else if (noSession.length) msg('h-msg', 'warn', 'Máy chạy được test, nhưng ' + noSession.map((x) => x.label.replace(/^Tài khoản /, '')).join(', ') + ' chưa có phiên đăng nhập: thu nhãn màn hình cần đăng nhập trước, bấm "Đăng nhập và lưu phiên" ở dòng tương ứng.');
+  else msg('h-msg', 'ok', 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
 }
 $('h-run').onclick = runHealth;
 async function healthAction(id, btn) {
   if (id === 'set-pin') { $('pin-card').scrollIntoView({ behavior: 'smooth' }); $('pin-new').focus(); return; }
   btn.disabled = true;
   const r = await api('POST', '/api/qa/health/' + id);
-  msg('h-msg', r.ok ? 'ok' : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
+  msg('h-msg', r.ok ? (r.login ? 'warn' : 'ok') : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
+  if (r.ok && r.login) return pollLogin(btn);
   if (r.ok) setTimeout(runHealth, 600); else btn.disabled = false;
+}
+// G-31: chờ đăng nhập xong rồi báo bằng lời thường
+async function pollLogin(btn) {
+  for (let i = 0; i < 120; i++) {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    const s = (await api('GET', '/api/qa/health/login')).login;
+    if (!s || s.status === 'running') { msg('h-msg', 'warn', 'Đang đăng nhập vai ' + (s ? s.label : '') + '…'); continue; }
+    msg('h-msg', s.status === 'done' ? 'ok' : 'err', s.status === 'done' ? 'Đã đăng nhập vai ' + s.label + ' và lưu phiên.' : (s.error || 'Đăng nhập không thành công'));
+    btn.disabled = false;
+    return runHealth();
+  }
 }
 function loadPinCard() { $('pin-oldbox').classList.toggle('hide', !modeInfo.hasPin); $('pin-save').textContent = modeInfo.hasPin ? 'Đổi PIN' : 'Đặt PIN'; }
 $('pin-save').onclick = async () => {
@@ -607,12 +623,14 @@ async function loadSync(fetchMain) {
   if (!r.ok) { box.appendChild(el('div', r.error || 'Lỗi', 'msg err')); return; }
   const lines = [];
   lines.push('Nhánh đang dùng: ' + r.branch + (r.onMain ? ' (main)' : ''));
+  // G-36: chỉ báo "không kiểm tra được GitHub" khi đã thử lấy bản mới mà lỗi; lần xem nhanh (không hỏi GitHub) thì nói rõ là chưa kiểm
   if (r.behindMain > 0) lines.push('Máy đang chậm ' + r.behindMain + ' thay đổi so với main trên GitHub' + (r.dataChanges.length ? ': bấm Đồng bộ lên, hệ thống tự gộp bản mới.' : ': bấm Lấy bản mới nhất.'));
   else if (r.fetched) lines.push('Đã khớp bản mới nhất của main.');
-  else lines.push('Không kiểm tra được GitHub (mạng?).');
+  else if (fetchMain) lines.push('Không kiểm tra được GitHub (mạng hoặc đăng nhập Git). Bấm Kiểm tra lại sau ít phút.');
+  else lines.push('Chưa hỏi lại GitHub sau thao tác vừa rồi; bấm Kiểm tra lại để xem máy có chậm so với main không.');
   lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ: ' + r.dataChanges.join(', ') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
   if (r.otherChanges.length) lines.push('Có ' + r.otherChanges.length + ' file khác (code, cấu hình) bị sửa trên máy, sẽ KHÔNG được đồng bộ: ' + r.otherChanges.slice(0, 8).join(', '));
-  box.appendChild(el('div', lines.join('\\n'), 'msg ' + (r.behindMain > 0 || r.otherChanges.length ? 'warn' : 'ok')));
+  box.appendChild(el('div', lines.join('\\n'), 'msg ' + (r.behindMain > 0 || r.otherChanges.length || (fetchMain && !r.fetched) ? 'warn' : 'ok')));
   $('sync-dot').textContent = r.dataChanges.length ? '•' : '';
 }
 $('y-refresh').onclick = () => loadSync(true);
@@ -656,6 +674,14 @@ $('m-ok').onclick = async () => {
   $('m-card').classList.add('hide'); await loadMode(); loadAll();
 };
 loadMode();
+// G-36: Workbench đang chạy bản lõi cũ trong khi máy đã lấy bản mới (sau pull) → nhắc đóng và mở lại
+async function checkVersion() {
+  const v = await api('GET', '/api/qa/version');
+  const b = $('ver-banner');
+  if (v && v.stale) { b.textContent = 'Có bản mới của Workbench trên máy (' + v.onDisk + ', đang chạy ' + v.running + '). Hãy đóng cửa sổ Workbench (cửa sổ đen) và mở lại để dùng bản mới; nếu không, một số nút có thể làm theo cách cũ.'; b.classList.remove('hide'); }
+  else b.classList.add('hide');
+}
+checkVersion(); setInterval(checkVersion, 60000);
 </script>
 <script src="/workbench/run.js"></script>
 <script src="/workbench/tc.js"></script>
