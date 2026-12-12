@@ -2,6 +2,12 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.3 – 13/12/2026
+- G-42: đăng nhập từ Workbench (nút "Đăng nhập và lưu phiên"/"Đăng nhập lại" → `tools/login-role.ts`) hỏng với "Cannot navigate to invalid URL" vì trang không có baseURL mà `login.path` là đường tương đối. Sửa hai lớp: `login-role.ts` mở trang có `baseURL` của môi trường; `ConfiguredLogin(page, baseUrl)` tự ghép `login.path` với địa chỉ môi trường (`loginUrl()`), trang không có địa chỉ thì báo câu thường. `loginRole()` truyền địa chỉ môi trường.
+- G-41: kết quả đăng nhập hiện ở ô riêng dưới bảng Kiểm tra máy, không còn bị "Đang kiểm tra…" ghi đè; đăng nhập hỏng thì dòng vai đỏ, kèm câu lỗi dễ hiểu và giờ thử.
+- G-40: vai đã có phiên luôn có nút "Đăng nhập lại", kể cả phiên còn hạn.
+- Test TC-WB-G42 đi đúng đường người dùng: trang Workbench → API → tiến trình con login-role.ts → trang giả lập có `login.path` "/login" (sai mật khẩu rồi đúng mật khẩu). Chạy trên mã cũ thì đỏ đúng câu lỗi trên máy Lead QA. TC-WB-G42b cho `loginUrl()`.
+
 ## 0.6.1 – 13/12/2026
 PR B (S.6.1–S.6.2, G-34, G-35): lõi chạy được project chỉ có cấu hình và cài được như gói JS ngoài repo.
 - `project.ts`: mục tùy chọn `localApp { dir, port }` (web tĩnh chạy trên máy của project) + kiểm hợp lệ bằng câu thường. Lý do: project demo cần web để test mà không phụ thuộc mạng hay hệ thống thật.

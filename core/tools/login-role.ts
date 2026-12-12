@@ -14,7 +14,9 @@ async function main() {
   const exe = process.env.WB_TEST_CHROMIUM || undefined;
   const browser = await chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) });
   try {
-    const page = await browser.newPage();
+    // G-42: trang có baseURL của môi trường (giống Playwright test), để mọi goto đường tương đối đều đúng
+    const { env } = await import('../env');
+    const page = await browser.newPage({ baseURL: env.baseUrl });
     console.log(`Đang đăng nhập vai ${role}…`);
     await loginRole(page, role);
     console.log(`OK ${role}`);
