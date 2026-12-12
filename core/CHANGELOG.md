@@ -2,6 +2,10 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.5.3 – 13/12/2026
+- G-32: `package.json` có `exports` (`"./*": "./*.ts"`): `import('@qa/core/...')` chạy được cả khi Playwright nạp mã (trước đây báo "Cannot find module", đăng nhập kiểu mới của project hỏng trên máy thật). (Gói pack cài ngoài repo còn cần bản JS dựng sẵn: G-34, thread bộ cài.)
+- `tests-pw/`: kiểm import qua Playwright cho từng project (`npm run -w core test:imports`): mọi đường `@qa/core/*` project dùng nạp được bằng import động; mọi file của project có dùng lõi nạp được bằng import tĩnh với tsconfig của project. CI chạy bước này.
+
 ## 0.5.2 – 13/12/2026
 - `tools/migrate-layout.ts`: thêm `--dry-run` (chỉ in việc sẽ làm), `--backup <thư mục>` và `--backup-auto` (sao lưu đúng các mục sẽ chuyển ra thư mục `-sao-luu-<giờ>` cạnh repo; không có gì chuyển thì không tạo). Hàm mới `legacyLocalItems()`, `legacyLeftovers()`.
 - `workbench/health.ts`: Kiểm tra máy có dòng "File kiểu cũ ở gốc repo" (sẽ tự chuyển khi mở lại Workbench) và "File kiểu cũ bị trùng" (có cả ở gốc và trong project) kèm cách xử lý bằng lời thường (G-29).

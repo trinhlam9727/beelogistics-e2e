@@ -29,6 +29,16 @@ jobs:
       run: npm run check-core
     - name: Unit tests (Oracle)
       run: npm run test:unit
+    - name: Kiểm import @qa/core qua Playwright (G-32)
+      run: npm run -s -w core test:imports
+    - name: Đăng nhập FMS kiểu mới qua Playwright trên trang giả lập (G-32)
+      working-directory: projects/fms
+      run: |
+        node tools/mock-login.js 4599 &
+        sleep 1
+        BASE_URL=http://127.0.0.1:4599 OPS_USER=ci OPS_PASS=ci npx playwright test --project=setup --reporter=line --trace off
+        test -s .auth/test-ops.json
+        rm -rf .auth
     - name: Lint scenarios
       run: npm run lint-scenarios
     - name: Lint rules
