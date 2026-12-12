@@ -37,6 +37,18 @@ Giám sát tự mở Workbench (bản có lõi tách, chế độ Người mới
 - **N5. Ở chế độ Người mới không hiện đường dẫn file, tên nhánh, tên biến hay chữ "lint".** Những thứ này chỉ hiện ở chế độ Nâng cao.
 - **N6. Dùng một bộ chip trạng thái thống nhất cho mọi trang:** 🟢 Sẵn sàng, 🟡 Cần xem, 🔴 Phải sửa, ⚪ Chưa làm.
 
+## 2b. Chuẩn hình thức: Design System (Trinh gửi 13/12 00:39, bắt buộc)
+
+Toàn bộ giao diện Workbench theo "Enterprise HTML Mockup – Design System" v2.0.0 (theme Light, primary `#df761d`), lưu ở `docs/automation-plan/12-design-system.md`. Plan này quyết định **màn có gì**, Design System quyết định **trông thế nào**.
+
+- Token-first: `core/workbench/styles.css` khối `:root` đủ màu, font, cỡ chữ, spacing 4px, radius, shadow; không hard-code màu ngoài file này.
+- Theme Light: khuôn M1 "menu trái tối màu" đổi thành menu nền surface; primary chỉ cho hành động chính và mục đang chọn.
+- Component theo §8: button, input, select, table (empty state, skeleton), modal thay confirm()/prompt() của trình duyệt, badge pill có chấm, tabs có phím mũi tên, toast, tooltip, history/audit trail §8.15 cho khung lịch sử M6, placeholder §8.16 thay nút chưa làm.
+- Hiển thị: ngày dd/MM/yyyy HH:mm, số căn phải, ô trống "—".
+- Accessibility §11: focus-visible, aria-label cho nút chỉ có icon, không báo trạng thái chỉ bằng màu.
+
+Tiêu chí giám sát: test quét không có mã màu ngoài styles.css; mọi control có focus-visible; modal đóng bằng Esc; ảnh chụp 1440/1280/992/768; đối chiếu checklist §13 từng dòng.
+
 ## 3. Bố cục mới (theo mẫu tham chiếu Trinh gửi 12/12 23:33)
 
 Mẫu: trang billing-accounting-umber.vercel.app (Logistics FWD, AR & Financial Billing). Giám sát đã mở và chụp. Workbench lấy lại 8 khuôn sau. Chỉ lấy khuôn, không chép nội dung.
