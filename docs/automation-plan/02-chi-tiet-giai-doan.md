@@ -42,7 +42,7 @@ Bộ testcase của mỗi giai đoạn (số lượng là ước lượng, chố
 | 1 | 09/12 | Bộ tính kỳ vọng | Test đơn vị | `TC-ORC-xxx` | W/M, By CBM, tỷ giá Selling, VAT | ~15 |
 | 1 | tự sinh | Mở màn hình | Sinh từ menu | `SMK-SCR-xxx` | Menu TEST | 117, không viết tay |
 | 2 | 14/12 | Sample Air | Dòng Scenarios | `SCN-AIR-001`, `002` | C00001240, C00001266 | 2 dòng |
-| 2 | 14–16/12 | Trạng thái Task/Event, Job, Shipment, Consol | Dòng ma trận | `TC-STS-xxx` | `ma-tran-chuyen-trang-thai.md`, BUG-STS | ~25 |
+| 2 | 14–16/12 | Trạng thái Task/Event, Job, Shipment, Consol | Dòng ma trận | `TC-STS-xxx` | `docs/qa-release-0812/ma-tran-chuyen-trang-thai.md`, BUG-STS | ~25 |
 | 2 | 16/12 | Cascade Order/BC, Split/Merge | Dòng ma trận | `TC-CSC-xxx` | Quy tắc 23/11, 04/12, 05/12 | ~12 |
 | 2 | 16/12 | Inquiry–Quotation | Dòng ma trận | `TC-IQ-xxx` | Mapping 07/12, BA-01..10 | ~15 |
 | 3 | 21/12 | Invoice, SOA | Dòng Scenarios (cột Billing) + TC Excel | `TC-BIL-xxx` | Màn thật, log bug FIN | ~10 |
@@ -91,7 +91,7 @@ Cuối giai đoạn có 4 sample chạy đủ chuỗi và mọi quy tắc trạn
 | --- | --- | --- | --- | --- | --- |
 | 2.1 | 14/12 | Hành động LCL (Carrier Booking, Consol Schedule, Consol Batch, Consol, phí Consol, Allocation AP) + luồng LCL; chạy C00001224 | `actions/lcl/*.ts`, `flows/e2e.json` | Phân bổ khớp bộ tính kỳ vọng (BUG-SMOKE-15 chạy `test.fail`) | 1 |
 | 2.2 | 15/12 | Hành động Air (Cargo Acceptance trước Accept) + luồng Air; thêm 2 dòng C00001240 (Air import), C00001266 (HAN → dùng USIND thay USCMH); kiểm tiền điều kiện cảng, partner | `actions/air/*.ts`, `scenarios/e2e.xlsx` | 2 sample Air chạy đến AR/AP; thiếu dữ liệu thì báo "thiếu tiền điều kiện", không Fail | 1 |
-| 2.3 | 16/12 | Ma trận trạng thái dạng bảng + spec sinh 3 loại test: chuyển hợp lệ, chuyển bị cấm (nút ẩn/khóa hoặc báo lỗi), cascade sang chứng từ liên quan. Nạp từ `ma-tran-chuyen-trang-thai.md` (Task/Event, Job, Shipment, Consol) | `rules/state-machine.xlsx`, `tests/rules/state.spec.ts` | Mỗi dòng `Auto = Yes` thành một test; BUG-STS-01/02/04/07/08 chạy `test.fail` | 1 |
+| 2.3 | 16/12 | Ma trận trạng thái dạng bảng + spec sinh 3 loại test: chuyển hợp lệ, chuyển bị cấm (nút ẩn/khóa hoặc báo lỗi), cascade sang chứng từ liên quan. Nạp từ `docs/qa-release-0812/ma-tran-chuyen-trang-thai.md` (Task/Event, Job, Shipment, Consol) | `rules/state-machine.xlsx`, `tests/rules/state.spec.ts` | Mỗi dòng `Auto = Yes` thành một test; BUG-STS-01/02/04/07/08 chạy `test.fail` | 1 |
 | 2.4 | 17/12 | Thêm dòng cascade Order/BC và Split/Merge theo quy tắc 23/11, 04/12, 05/12 (bảng mẫu dưới) | `rules/state-machine.xlsx`, `actions/booking/split-merge.ts` | Mỗi test tự tạo Order riêng, không dùng chung dữ liệu | 1 |
 | 2.5 | 18/12 | Inquiry–Quotation theo mapping 07/12: tạo Quotation → Inquiry PRICING; Shipment đầu tiên → cả hai WON; Cancel/Lost/Delete theo trạng thái nguồn | `rules/state-machine.xlsx` | BUG-IQ-01..05 chạy `test.fail`; dòng BA-01..10 để `Auto = No` | 0,75 |
 | 2.6 | 19/12 | Ổn định và nghiệm thu: chạy toàn bộ 3 lần, gắn BugID cho mọi fail | Log bug, `results.json` | Fail chỉ còn do bug đã biết | 0,75 |
