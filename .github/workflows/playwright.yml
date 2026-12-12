@@ -51,3 +51,32 @@ jobs:
       run: npm run lint-modules
     - name: Build Dashboard
       run: npm run dashboard:build
+  windows:
+    # Q-GATE (13/12): máy của QA là Windows; mọi PR phải xanh cả trên Windows (G-28/G-32/G-37/G-39/G-41/G-42 lọt vì chỉ chạy Ubuntu)
+    timeout-minutes: 30
+    runs-on: windows-latest
+    steps:
+    - name: Git giữ xuống dòng như máy QA (autocrlf=true, mặc định Git for Windows)
+      run: git config --global core.autocrlf true
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Chromium cho Playwright
+      run: npx playwright install chromium
+    - name: Typecheck
+      run: npm run typecheck
+    - name: Unit tests (lõi, FMS, script, demo, đóng gói)
+      run: npm run test:unit
+    - name: Kiểm import @qa/core qua Playwright (G-32)
+      run: npm run -s -w core test:imports
+    - name: Không file nào bị coi là "đã sửa" sau khi chạy (G-35)
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"
