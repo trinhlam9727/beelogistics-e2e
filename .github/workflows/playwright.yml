@@ -51,7 +51,7 @@ jobs:
       run: npm run lint-modules
     - name: Build Dashboard
       run: npm run dashboard:build
-    - name: Q-GATE hành trình người dùng (Workbench thật, git thật, trang giả lập; demo J1–J13, FMS F1–F5)
+    - name: Q-GATE hành trình người dùng (Workbench thật, git thật, trang giả lập; demo J1–J14, FMS F1–F5)
       run: npm run test:journey -- --trace off
   windows:
     # Q-GATE (13/12): máy của QA là Windows; mọi PR phải xanh cả trên Windows (G-28/G-32/G-37/G-39/G-41/G-42 lọt vì chỉ chạy Ubuntu)
@@ -91,7 +91,7 @@ jobs:
       run: |
         npm run lint-modules
         npm run lint-qa
-    - name: Q-GATE hành trình người dùng trên Windows (demo J1–J13, FMS F1–F5)
+    - name: Q-GATE hành trình người dùng trên Windows (demo J1–J14, FMS F1–F5)
       run: npm run test:journey -- --trace off
     - name: Không file nào bị coi là "đã sửa" sau khi chạy (G-35)
       shell: bash
