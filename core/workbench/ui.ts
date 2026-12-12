@@ -631,9 +631,15 @@ async function fillTcFiles() {
   const r = await api('GET', '/api/qa/tc/files');
   for (const f of r.files || []) { const o = el('option'); o.value = f.file; dl.appendChild(o); }
 }
+// Lỗi Q-GATE: bấm "Kiểm tra lại" khi lượt trước chưa xong thì cả hai lượt cùng thêm dòng, bảng ra 2 lần. Chỉ lượt mới nhất được vẽ bảng.
+let HEALTH_SEQ = 0;
 async function runHealth() {
-  const tb = $('h-body'); tb.innerHTML = ''; msg('h-msg', 'warn', 'Đang kiểm tra…');
+  const seq = ++HEALTH_SEQ;
+  msg('h-msg', 'warn', 'Đang kiểm tra…'); $('h-run').disabled = true;
   const r = await api('GET', '/api/qa/health');
+  if (seq !== HEALTH_SEQ) return;
+  $('h-run').disabled = false;
+  const tb = $('h-body'); tb.innerHTML = '';
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {
     const tr = el('tr');
@@ -687,6 +693,8 @@ async function loadEnvForm() {
   for (const f of r.fields || []) {
     const lab = el('label', f.label + (f.secret ? (f.has ? ' (đã có, để trống nếu không đổi)' : ' (chưa có)') : ''));
     const inp = el('input'); inp.dataset.key = f.key; inp.autocomplete = 'off';
+    // a11y + Q-GATE: nhãn gắn với ô (bấm nhãn vào ô, trình đọc màn hình đọc đúng tên)
+    inp.id = 'e-f-' + f.key; lab.htmlFor = inp.id;
     if (f.secret) inp.type = 'password';
     else if (f.key === 'BASE_URL') inp.value = f.value || '';
     else inp.placeholder = f.has ? 'đã có, để trống nếu không đổi' : 'chưa có';

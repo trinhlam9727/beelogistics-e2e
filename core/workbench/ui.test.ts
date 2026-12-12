@@ -358,6 +358,40 @@ test('TC-WB-UI-21 (DS 11) mọi trang: tiêu đề cột có scope=col; nút ch�
   await page.close();
 }));
 
+test('TC-WB-UI-23 (lỗi Q-GATE) mở lại trang Kiểm tra máy khi lượt kiểm tra trước chưa xong: bảng chỉ vẽ một lần, không lặp dòng', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  // Máy chậm: mỗi lần hỏi tình trạng máy mất 0,8 giây
+  await page.route('**/api/qa/health', async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); });
+  await page.click('#t-health'); await page.click('#t-home'); await page.click('#t-health');
+  await page.waitForFunction(() => !/Đang kiểm tra/.test(document.getElementById('h-msg')!.textContent ?? '') && document.querySelectorAll('#h-body tr').length > 0, null, { timeout: 30_000 });
+  await page.waitForTimeout(1200);
+  const labels = await page.$$eval('#h-body tr', (rows) => rows.map((r) => (r.children[1] as HTMLElement).innerText));
+  assert.ok(labels.length > 3);
+  assert.equal(new Set(labels).size, labels.length, 'mỗi mục một dòng: ' + labels.join(' | '));
+  await page.close();
+}));
+
+test('TC-WB-UI-24 (lỗi Q-GATE) bấm "+ Testcase mới" rồi gõ Tóm tắt ngay khi form hiện: chữ không bị xóa dù máy chủ trả mã chậm', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  await page.route('**/next-id', async (route) => { await new Promise((r) => setTimeout(r, 900)); await route.continue(); });
+  await page.click('#t-tc');
+  await page.waitForFunction(() => (document.getElementById('u-fn') as HTMLSelectElement).value !== '', null, { timeout: 30_000 });
+  await page.click('#u-new-top');
+  await page.locator('#t-Summary').waitFor({ state: 'visible' });
+  await page.fill('#t-Summary', 'Tìm khách theo mã');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.inputValue('#t-Summary'), 'Tìm khách theo mã');
+  assert.match(await page.inputValue('#t-id'), /tự sinh khi lưu/, 'mã tự sinh đã điền trước khi form hiện');
+  // Dòng bước có mốc ổn định cho test hành trình
+  assert.equal(await page.locator('[data-testid="tc-step-1"]').count(), 1);
+  assert.equal(await page.locator('[data-testid="tc-step-kind-1"]').getAttribute('aria-label'), 'Loại bước 1');
+  // Ô tài khoản trang 1.4 gắn với nhãn
+  await page.click('#t-env'); await page.locator('#e-fields input').first().waitFor();
+  const unlabeled = await page.$$eval('#e-fields input', (xs) => xs.filter((x) => !document.querySelector(`label[for="${x.id}"]`)).length);
+  assert.equal(unlabeled, 0, 'mọi ô tài khoản có nhãn for/id');
+  await page.close();
+}));
+
 test('TC-WB-UI-16 ảnh màn hình 1440, 1280, 992, 768, Người mới và Nâng cao (chỉ chạy khi đặt WB_SHOTS)', async (t) => {
   const out = process.env.WB_SHOTS;
   if (!out) { t.skip('không đặt WB_SHOTS'); return; }
