@@ -174,6 +174,47 @@ Bảng kiểm tiêu chí lớn (a)–(f) sau PR A:
 | (e) | Lõi dùng được ngoài repo | Đạt ở S.4 | S.4.3; PR A không đổi cách đóng gói (thêm loại trừ file test mới) |
 | (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud kiểm được | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..06, run-nightly chạy thật bằng PowerShell; còn chạy .bat thật trên Windows (S.7.5) |
 
+## 8c. Project demo chỉ bằng cấu hình và gói JS (PR B, 13/12)
+
+Phạm vi: S.6.1–S.6.2 (project demo, web mẫu trên máy, chạy 1 TC không sửa lõi), G-34 (gói lõi bản JS cài ngoài repo), G-35 (xuống dòng cố định). S.6.3–S.6.4 (đổi project trên Workbench) chờ S.5 của builder. Chi tiết project demo: `projects/demo/README.md`.
+
+Project demo (`projects/demo/`) chỉ có file cấu hình, web mẫu và Excel, không có dòng mã test nào:
+- `project.json`: môi trường test `http://127.0.0.1:4310`, vai `user` (DEMO_USER/DEMO_PASS), cách đăng nhập theo nhãn ô, `localApp { dir: "app", port: 4310 }`.
+- `app/`: web tĩnh (đăng nhập, danh sách khách hàng có ô tìm, ô chọn City, bảng; form tạo khách), dữ liệu trong trình duyệt.
+- `config/modules.json`, `config/harvest.json`, `config/labels.json` (thu nhãn bằng `harvest-labels` của lõi), `specs/modules/Customer.xlsx` (2 TC viết bằng Workbench).
+
+Lõi đổi gì và vì sao (ghi đủ trong `core/CHANGELOG.md`, bản 0.6.1):
+
+| Thay đổi | Vì sao |
+|---|---|
+| `project.json` có `localApp`; `tools/local-app.ts`; Playwright `webServer` và Workbench tự bật web | Project có web chạy trên máy (demo, đào tạo) không cần mạng hay hệ thống thật |
+| `playwright/default.config.ts`, `config-path.ts`; Workbench và `qa test` tự thêm `--config` | Project không có mã thì cũng không có `playwright.config.ts` |
+| Thiếu `flows.json`, `overrides.json`, `labels.json` thì coi là rỗng | Project mới chưa có các file này, trước đây báo ENOENT |
+| `adapters/select.ts` chọn được `<select>` HTML thật | Lớp Select dùng chung chỉ biết dropdown kiểu thư viện; sửa ở lớp chung nên mọi project hưởng |
+| `paths.coreFile()`, `specFilterArgs()`, `testMatch` nhận `.js`, build `scripts/dong-goi-loi.js` | G-34: gói cài ngoài repo chỉ có .js + .d.ts |
+| `tests-pw/imports.spec.ts` bỏ qua có lý do khi project không có file .ts | Project chỉ cấu hình không import lõi, không có gì để kiểm |
+
+Không sửa `core/workbench/ui*.ts`, `ui-*.js` (builder giữ U.15 phần B + S.5).
+
+Bằng chứng (máy cloud, 13/12):
+- TC-DEMO-02: `qa test` trong projects/demo tự bật web, đăng nhập theo project.json, 3 passed (đăng nhập + TC-CUSTOMER-001 + 002).
+- Workbench mở trong projects/demo: Tổng quan CUSTOMER 2 TC, Kiểm tra máy xanh, chạy suite ALL-CUSTOMER 2/2 đạt.
+- TC-DEMO-03, tiêu chí (a): chép cấu hình sang project thứ ba `demo2` (đổi tên, cổng 4320, biến SHOP2_USER/SHOP2_PASS), 3 passed, kết quả ghi trong demo2, `git status core` không đổi.
+- TC-PACK-01/02, tiêu chí (e): `npm run core:pack` ra `dist/qa-core-<version>.tgz` chỉ có .js + .d.ts (76 + 76), `exports "./*"` → `.js` + `.d.ts`; cài gói vào thư mục trống ngoài repo cùng bản chép project demo, `qa test --grep TC-CUSTOMER-001` 2 passed bằng mã `.js` của gói. `qa lint-modules`, `qa lint-qa`, `qa workbench` cũng chạy được từ gói.
+- TC-BAT-07, G-35: `.gitattributes` mã LF, `.bat/.cmd/.ps1` CRLF, xlsx/ảnh nhị phân; không còn file chữ nào lưu CRLF trong repo (16 file cũ đã chuẩn hóa); `cai-dat.bat` đặt `core.fileMode false` để Windows không coi đổi quyền chạy (core/bin/qa.js) là sửa file.
+- Toàn bộ: typecheck, check-core, unit lõi 62 + FMS 10 + script 19, test:imports (fms 3 đạt; demo 2 đạt, 1 bỏ qua có lý do), lint-scenarios/rules/qa/permissions/modules, dashboard, `playwright --list` FMS 170 test / 32 file như trước.
+
+Bảng kiểm tiêu chí lớn (a)–(f), cập nhật 13/12 sau khi PR 51 merge (@qa/core 0.6.1). "Đạt" chỉ ghi khi giám sát đã tự kiểm lại; còn chờ gì thì ghi rõ.
+
+| Tiêu chí | Nội dung | Trạng thái | Bằng chứng | Còn chờ |
+|---|---|---|---|---|
+| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | **Đạt** (giám sát kiểm 13/12) | Giám sát tự tạo `projects/demo3` chỉ bằng chép cấu hình (cổng 4339, biến DEMO3_*), `qa test` 3 passed, `git status core` không đổi. TC-DEMO-02/03 chạy thật trên CI (không bỏ qua) | Chọn project demo ngay trên Workbench (S.6.3–S.6.4) sau S.5 |
+| (b) | FMS chạy như cũ, 63 TC tự động | Đạt phần cloud, chưa nghiệm thu | `playwright --list` 170 test / 32 file như trước tách; unit FMS 10/10; lint-scenarios/rules/qa/permissions/modules như cũ | Chạy thật trên TEST bằng máy Trinh (SUITE-SMOKE-MENU, đăng nhập kiểu mới) ở S.7.5, chỉ khi Trinh yêu cầu |
+| (c) | Lõi không có chữ riêng FMS | Đạt (tự động trên CI) | `check-core` chạy mỗi PR: 39 từ cấm, không import ngược, có version/CHANGELOG | Giám sát chưa ghi nghiệm thu riêng |
+| (d) | Đổi project không cài lại | Chưa làm | Lõi đọc lại `projectRoot()` mỗi lần gọi (S.1.3) | S.5 (builder): chọn project trên Workbench; sau đó S.6.3–S.6.4 |
+| (e) | Lõi dùng được ngoài repo | **Đạt** (giám sát kiểm 13/12) | `npm run core:pack` ra gói chỉ .js + .d.ts; TC-PACK-02 cài vào thư mục trống ngoài repo, chạy TC-CUSTOMER-001 qua Playwright 2 passed, chạy thật trên CI | Không |
+| (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud, chưa nghiệm thu | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..07, run-nightly chạy thật bằng PowerShell trên cloud | Chạy `cai-dat.bat`, `mo-workbench.bat`, `chuyen-may-tach-loi.bat` thật trên máy Windows của Trinh (S.7.5), chỉ khi Trinh yêu cầu |
+
 ## 9. Bảng phân loại file (S.0.1, S.0.2)
 
 Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.

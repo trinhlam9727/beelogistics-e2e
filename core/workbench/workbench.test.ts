@@ -1,4 +1,4 @@
-import './fixtures/use-test-project';
+import { LIVE_PROJECT, SNAPSHOT_PROJECT } from './fixtures/use-test-project';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
@@ -139,9 +139,9 @@ test('TC-WB-I02 suite chỉ đọc tính theo testcase thực chọn, không the
 });
 
 // ---------- Thư mục tạm cho test mode / health / sync ----------
-/** Repo gốc và project FMS (test lõi tạm dùng dữ liệu FMS; S.2 chuyển sang project mẫu) */
+/** Repo gốc; PROJ = bản chụp dữ liệu FMS đóng băng (G-39), không phải projects/fms thật */
 const REPO = path.resolve(__dirname, '..', '..');
-const PROJ = path.join(REPO, 'projects', 'fms');
+const PROJ = SNAPSHOT_PROJECT;
 
 function inTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   const prev = process.cwd();
@@ -779,6 +779,8 @@ const baseCfg = (): ProjectConfig => ({
 
 test('TC-CORE-S04 project.json hợp lệ không báo lỗi; cấu hình FMS thật cũng hợp lệ', () => {
   assert.deepEqual(validateProject(baseCfg()), []);
+  // Tính chất trên dữ liệu thật (G-39: chỉ kiểm hợp lệ, không kiểm con số)
+  assert.deepEqual(validateProject(loadProject(LIVE_PROJECT)), []);
   assert.deepEqual(validateProject(loadProject(PROJ)), []);
 });
 
@@ -1094,7 +1096,9 @@ test('TC-WB-U15-03 thu nhãn: tiến độ từng màn, màn lỗi có câu dễ
   assert.match(explainHarvestError('net::ERR_NAME_NOT_RESOLVED'), /Không vào được môi trường test/);
   assert.match(explainHarvestError('Timeout 30000ms exceeded waiting for locator'), /kiểm tra lại đường dẫn/);
   assert.match(explainHarvestError("browserType.launch: Executable doesn't exist"), /trình duyệt/);
-  // Lượt thu giả: màn 1 xong, màn 2 lỗi; dòng "Đang lấy nhãn: X ... " và số phần tử đến ở hai lần ghi khác nhau
+  // Lượt thu giả: màn 1 xong, màn 2 lỗi; dòng "Đang lấy nhãn: X ... " và số phần tử đến ở hai lần ghi khác nhau.
+  // G-39: test tự dựng danh sách màn có đường dẫn (không phụ thuộc màn nào đã có đường dẫn trong dữ liệu chụp)
+  fs.writeFileSync(path.join(dir, 'config', 'harvest.json'), JSON.stringify({ screens: [] }));
   assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Search', '/sale-management/inquiry', 'search').ok, true);
   assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Create', '/sale-management/inquiry/create', 'form').ok, true);
   const fake = () => {

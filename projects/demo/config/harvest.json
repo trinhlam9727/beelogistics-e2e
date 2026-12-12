@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "note": "Màn của web mẫu để công cụ thu nhãn đi qua (chỉ đọc).",
+  "screens": [
+    { "name": "Customer List", "url": "/customers", "kind": "search" },
+    { "name": "Customer Create", "url": "/customers/new", "kind": "form" }
+  ]
+}

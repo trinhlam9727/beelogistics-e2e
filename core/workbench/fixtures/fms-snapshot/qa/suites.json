@@ -1,0 +1,76 @@
+{
+  "suites": [
+    {
+      "id": "SUITE-DOC-01",
+      "name": "document",
+      "priority": "P1",
+      "filter": {
+        "files": [
+          "tests/tc.spec.ts"
+        ],
+        "tcIds": [
+          "TC-DOC-P2-01"
+        ]
+      },
+      "updatedAt": "2026-12-12T07:59:33.972Z"
+    },
+    {
+      "id": "SUITE-E2E-DYNAMIC",
+      "name": "E2E động theo scenarios/e2e.xlsx (FCL, LCL, Air)",
+      "module": "E2E",
+      "priority": "P1",
+      "owner": "Trinh",
+      "filter": {
+        "files": [
+          "tests/e2e.spec.ts"
+        ],
+        "project": "chromium"
+      }
+    },
+    {
+      "id": "SUITE-SMOKE-E2E",
+      "name": "Smoke E2E FCL + LCL (GĐ0, giữ cổng release)",
+      "module": "E2E",
+      "priority": "P1",
+      "description": "Hai luồng smoke theo sample C00001193 và C00001224",
+      "owner": "Trinh",
+      "filter": {
+        "files": [
+          "tests/smoke/e2e-fcl.spec.ts",
+          "tests/smoke/e2e-lcl.spec.ts"
+        ],
+        "project": "chromium"
+      }
+    },
+    {
+      "id": "SUITE-SMOKE-MENU",
+      "name": "Smoke tự dò menu (SMOKE-MENU-01)",
+      "module": "Menu",
+      "priority": "P1",
+      "description": "Mở từng màn trong menu, báo 403/500/Coming soon ngoài danh sách known-issue",
+      "owner": "Trinh",
+      "filter": {
+        "files": [
+          "tests/smoke/menu-all.spec.ts"
+        ],
+        "tags": [
+          "@menu"
+        ],
+        "project": "chromium"
+      }
+    },
+    {
+      "id": "SUITE-STATE-RULES",
+      "name": "Ma trận trạng thái và cascade (rules/state-machine.xlsx)",
+      "module": "Trạng thái",
+      "priority": "P1",
+      "owner": "Trinh",
+      "filter": {
+        "files": [
+          "tests/rules/state.spec.ts"
+        ],
+        "project": "chromium"
+      }
+    }
+  ]
+}

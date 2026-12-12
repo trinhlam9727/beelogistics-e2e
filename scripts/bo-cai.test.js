@@ -103,3 +103,19 @@ test('TC-BAT-06 kiem-may-ban: báo bận khi cổng Workbench đang mở hoặc 
     assert.deepEqual(await checkBusy(repo, port), [], 'khoá của tiến trình đã tắt thì bỏ qua');
   } finally { fs.rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('TC-BAT-07 G-35 xuống dòng cố định: mã lưu LF, .bat/.ps1 ra CRLF trên máy, không file chữ nào lưu CRLF trong repo; cai-dat.bat tắt core.fileMode', () => {
+  const { execFileSync } = require('node:child_process');
+  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' });
+  const eol = (f) => git('check-attr', 'eol', '--', f).trim().split(': ').pop();
+  assert.equal(eol('core/bin/qa.js'), 'lf');
+  assert.equal(eol('core/server.ts'), 'lf');
+  assert.equal(eol('.githooks/pre-push'), 'lf');
+  assert.equal(eol('cai-dat.bat'), 'crlf');
+  assert.equal(eol('scripts/run-nightly.ps1'), 'crlf');
+  assert.equal(git('check-attr', 'binary', '--', 'x.xlsx').trim().split(': ').pop(), 'set');
+  // File chữ đã commit mà còn CRLF trong repo thì Windows sẽ thấy "đã sửa" dù không ai sửa
+  const crlf = git('ls-files', '--eol').split('\n').filter((l) => l.startsWith('i/crlf')).map((l) => l.split('\t').pop());
+  assert.deepEqual(crlf, [], `file còn CRLF trong repo (chạy git add --renormalize .): ${crlf.join(', ')}`);
+  assert.match(read('cai-dat.bat'), /git config core\.fileMode false/);
+});

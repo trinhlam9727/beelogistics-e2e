@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import dotenv from 'dotenv';
-import { projectRoot } from '../paths';
+import { projectRoot, coreFile } from '../paths';
 import { loadProject } from '../project';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 /** Môi trường đang dùng (TEST_ENV, mặc định test) */
@@ -46,7 +46,7 @@ export const loginStatus = () => job;
 
 function defaultRunner(role: string) {
   const tsx = require.resolve('tsx/cli', { paths: [projectRoot(), __dirname] });
-  return spawn(process.execPath, [tsx, path.join(__dirname, '..', 'tools', 'login-role.ts'), '--role', role], { cwd: projectRoot(), env: { ...process.env, TEST_ENV: getEnvName() }, windowsHide: true });
+  return spawn(process.execPath, [tsx, coreFile('tools', 'login-role.ts'), '--role', role], { cwd: projectRoot(), env: { ...process.env, TEST_ENV: getEnvName() }, windowsHide: true });
 }
 
 /** Câu dễ hiểu cho lỗi đăng nhập (không chứa giá trị tài khoản) */
