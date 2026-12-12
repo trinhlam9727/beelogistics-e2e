@@ -1128,3 +1128,47 @@ test('TC-WB-U15-03 thu nhãn: tiến độ từng màn, màn lỗi có câu dễ
     assert.deepEqual(r.screens.map((s) => s.status), ['xong', 'loi']);
   } finally { process.chdir(dir); }
 }));
+
+// ---------- G-28: mọi file Workbench ghi đều được "Đồng bộ lên" ----------
+import { isDataPath, DATA_PATHS } from './sync';
+import { upsertSuite, upsertPlan } from './store';
+
+/** Mọi file trong thư mục (bỏ .runner, results, .auth), kèm mtime để biết file nào vừa bị ghi */
+function snapshot(dir: string): Map<string, number> {
+  const out = new Map<string, number>();
+  const walk = (d: string) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const abs = path.join(d, e.name);
+      const rel = path.relative(dir, abs).replace(/\\/g, '/');
+      if (/^(\.runner|results|\.auth|node_modules)(\/|$)/.test(rel)) continue;
+      if (e.isDirectory()) walk(abs); else out.set(rel, fs.statSync(abs).mtimeMs);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+test('TC-WB-G28 mọi file cấu hình/testcase mà Workbench ghi đều nằm trong DATA_PATHS (thêm màn, sửa màn, thêm chức năng, lưu testcase, suite, plan)', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  fs.mkdirSync(path.join(dir, 'qa'), { recursive: true });
+  const before = snapshot(dir);
+  await new Promise((r) => setTimeout(r, 20));
+  // Các thao tác ghi của Workbench mà người dùng làm hằng ngày
+  assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Search', '/sale-management/inquiry', 'search').ok, true, 'thêm màn (ghi harvest.json + modules.json)');
+  assert.equal((await saveScreen('SALES.INQ', { name: 'Inquiry Search', url: '/sale-management/inquiry/list', kind: 'search' })).ok, true, 'sửa đường dẫn màn');
+  await addFunction('SALES.INQ', 'Inquiry Search');
+  const saved = await saveModuleCase({ unit: 'SALES.INQ', sheet: 'TC-Inquiry Search', fields: { Summary: 'Mở màn', Priority: 'P2', Role: 'Sales' }, sentences: [{ kind: 'mo-man', component: 'màn hình', name: 'Partner Search', data: '' }], auto: 'No' });
+  assert.equal(saved.ok, true, JSON.stringify(saved));
+  assert.equal(upsertSuite({ id: 'SUITE-G28', name: 'G28', filter: { tcIds: [saved.id] } }, true).ok, true);
+  assert.equal(upsertPlan({ id: 'PLAN-G28', name: 'G28', suites: ['SUITE-G28'] }, true).ok, true);
+
+  const after = snapshot(dir);
+  const written = [...after.keys()].filter((f) => before.get(f) !== after.get(f));
+  assert.ok(written.includes('config/harvest.json'), 'thao tác thêm màn có ghi harvest.json (kiểm thật, không rỗng)');
+  assert.ok(written.includes('config/modules.json') && written.some((f) => f.startsWith('specs/modules/')) && written.some((f) => f.startsWith('qa/')), 'có cả module, testcase, suite/plan: ' + written.join(', '));
+  const missed = written.filter((f) => !isDataPath(f));
+  assert.deepEqual(missed, [], 'file Workbench ghi nhưng Đồng bộ lên sẽ bỏ sót: ' + missed.join(', '));
+  // File sinh ra/riêng máy không bao giờ lên GitHub
+  for (const f of ['config/.env.test', 'config/labels.harvested.json', '.runner/workbench-settings.json', '.auth/test-ops.json', 'results/x/results.json']) assert.equal(isDataPath(f), false, f);
+  assert.ok(DATA_PATHS.includes('config/harvest.json'));
+}));

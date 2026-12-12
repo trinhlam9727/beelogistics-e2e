@@ -11,8 +11,15 @@ import { projectRoot } from '../paths';
  */
 
 const root = () => projectRoot();
-/** Thư mục/file dữ liệu người dùng Workbench được phép đồng bộ */
-export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json'];
+/**
+ * Thư mục/file dữ liệu người dùng Workbench được phép đồng bộ.
+ * G-28: phải gồm MỌI file cấu hình mà Workbench ghi (thêm/sửa màn ghi config/harvest.json, thu nhãn ghi labels.json,
+ * module ghi modules.json); thiếu thì "Đồng bộ lên" bỏ sót và thay đổi mất khi chuyển máy. Test TC-WB-G28 giữ điều này.
+ * Không gồm file sinh ra (labels.harvested.json, results/) và file trên máy (.runner/, .auth/, config/.env.*).
+ */
+export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json', 'config/harvest.json'];
+/** File (đường dẫn tính từ thư mục project, dấu /) có thuộc dữ liệu được đồng bộ không */
+export const isDataPath = (f: string) => DATA_PATHS.some((p) => f === p || f.startsWith(p + '/'));
 const MAIN = 'main';
 
 function git(args: string[], timeout = 60_000, raw = false): Promise<{ ok: boolean; out: string }> {
@@ -75,7 +82,7 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
       if (e[0] === 'R' || e[0] === 'C') i++;
     }
   }
-  const isData = (f: string) => DATA_PATHS.some((p) => f === p || f.startsWith(p + '/'));
+  const isData = isDataPath;
   return {
     ok: true,
     branch: head.out,

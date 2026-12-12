@@ -169,7 +169,7 @@ Bảng kiểm tiêu chí lớn (a)–(f) sau PR A:
 |---|---|---|---|
 | (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | Chưa làm | PR B (S.6.1–S.6.2); S.6.3–S.6.4 chờ S.5 |
 | (b) | FMS chạy như cũ, 63 TC tự động | Đạt (cloud) | `playwright --list` 170 test / 32 file như trước; unit lõi 54 + FMS 10 + script 13; lint như cũ. Chạy thật trên TEST ở S.7.5 |
-| (c) | Lõi không có chữ riêng FMS | Đạt | `check-core` OK 0.5.1 (37 từ cấm) |
+| (c) | Lõi không có chữ riêng FMS | Đạt | `check-core` OK 0.5.2 (37 từ cấm) |
 | (d) | Đổi project không cài lại | Chưa làm | S.5 (builder) |
 | (e) | Lõi dùng được ngoài repo | Đạt ở S.4 | S.4.3; PR A không đổi cách đóng gói (thêm loại trừ file test mới) |
 | (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud kiểm được | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..06, run-nightly chạy thật bằng PowerShell; còn chạy .bat thật trên Windows (S.7.5) |

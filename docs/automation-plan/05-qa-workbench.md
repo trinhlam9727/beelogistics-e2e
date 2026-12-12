@@ -84,7 +84,7 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 
 - Tab **Đồng bộ** (`workbench/sync.ts`, `/api/qa/sync`):
   - Cho biết nhánh đang dùng, máy chậm bao nhiêu thay đổi so với main, file testcase/suite/plan nào chưa đồng bộ, file code/cấu hình nào bị sửa (không được đồng bộ).
-  - **Đồng bộ lên**: chỉ lấy file trong `specs/`, `qa/`, `scenarios/`, `rules/`, `flows/`, `config/modules.json`, `config/labels.json`. Đang ở main thì tạo nhánh `wb/<tên>-<thời điểm>`, commit đúng các file đó, gộp bản mới của main (trùng file thì dừng, không ép), đẩy lên nhánh riêng và đưa link tạo Pull Request. Không bao giờ đẩy main.
+  - **Đồng bộ lên**: chỉ lấy file trong `specs/`, `qa/`, `scenarios/`, `rules/`, `flows/`, `config/modules.json`, `config/labels.json`, `config/harvest.json` (G-28: danh sách màn cần thu nhãn; thiếu file này thì màn đã thêm mất khi chuyển máy). Đang ở main thì tạo nhánh `wb/<tên>-<thời điểm>`, commit đúng các file đó, gộp bản mới của main (trùng file thì dừng, không ép), đẩy lên nhánh riêng và đưa link tạo Pull Request. Không bao giờ đẩy main.
   - **Lấy bản mới nhất**: chỉ chạy khi máy không còn thay đổi chưa đồng bộ; về main và `git pull --ff-only`.
 - `.githooks/pre-push`: chặn `git push` lên main từ dòng lệnh. `cai-dat.bat` bật hook này (`git config core.hooksPath .githooks`) trên máy mới.
 
