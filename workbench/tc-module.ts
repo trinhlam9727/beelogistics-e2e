@@ -77,7 +77,7 @@ export async function unitsOverview() {
     }
     out.push({
       key: u.key, moduleId: u.moduleId, moduleName: u.moduleName, subId: u.subId ?? null, subName: u.subName ?? null,
-      label: u.label, role: u.role, file: u.file, exists: fs.existsSync(abs), tcPrefix: u.tcPrefix,
+      label: u.label, role: u.role, roleLabel: ROLE_LABEL[u.role] ?? '', file: u.file, exists: fs.existsSync(abs), tcPrefix: u.tcPrefix,
       sheets, cases: sheets.reduce((a, s) => a + s.cases, 0), auto: sheets.reduce((a, s) => a + s.auto, 0),
       readiness: unitReadiness(u, cat),
     });
@@ -144,6 +144,8 @@ export function unitCatalog(unitKey: string) {
 }
 
 /** Giá trị cho các cột chọn của form (giữ được giá trị cũ ngoài danh sách khi mở testcase cũ) */
+/** G-13: vai mặc định của module (modules.json) → giá trị cột Role */
+export const ROLE_LABEL: Record<string, string> = { ops: 'Operation', sales: 'Sales', pricing: 'Pricing', test1: 'Finance/Billing', manager: 'Manager' };
 export const ROLE_OPTIONS = ['Operation', 'Sales', 'Pricing', 'Finance/Billing', 'Manager', 'Admin', 'Người dùng không có quyền'];
 export const CASE_OPTIONS = ['Positive', 'Negative', 'Permission', 'Boundary', 'Workflow'];
 export const SEVERITY_OPTIONS = ['Critical', 'High', 'Medium', 'Low'];

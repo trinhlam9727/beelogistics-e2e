@@ -261,6 +261,10 @@ export async function saveCase(input: SaveInput) {
   const row: Cell[] = HEADERS.map((h) => (h === 'STT' ? null : values[h]?.trim() ? values[h].trim() : null));
 
   const bak = backup(abs);
+  // G-14: bỏ cột thừa sau 17 cột chuẩn khi cột đó không có dữ liệu (vd "Cột 1" do Excel tự thêm)
+  const extra = ws.data[0].slice(HEADERS.length).map((_, k) => HEADERS.length + k)
+    .filter((c) => ws.data.every((r, ri) => ri === 0 ? !txt(r[c]).trim() || /^Cột \d+$/.test(txt(r[c]).trim()) : !txt(r[c]).trim()));
+  if (extra.length === ws.data[0].length - HEADERS.length) for (const r of ws.data) r.length = Math.min(r.length, HEADERS.length);
   if (rowIdx > 0) ws.data[rowIdx] = row;
   else ws.data.push(row);
   renumber(ws);

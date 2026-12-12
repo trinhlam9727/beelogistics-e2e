@@ -17,9 +17,27 @@ const READ_BUTTONS = [
 /** Nút ghi rõ ràng (để lý do dễ đọc); nút không thuộc READ_BUTTONS cũng bị coi là ghi */
 const WRITE_HINT = /save|lưu|submit|gửi|activate|kích hoạt|clone|delete|xóa|confirm|xác nhận|approve|duyệt|reject|từ chối|issue|post|mark|send|import|upload|lock|unlock|transfer|assign|change status|update|cập nhật|calculate|validate|accept|refund|reverse|convert|split|merge|receive|attach|detach|cancel|hủy|close/i;
 
+/** Bước kiểm ô báo lỗi bắt buộc (form bị chặn lưu) */
+const REQUIRED_CHECK = new Set(['lỗi bắt buộc', 'có lỗi bắt buộc', 'số lỗi bắt buộc']);
+const FILL = new Set(['Nhập', 'Chọn', 'Tick', 'Bỏ tick']);
+
+/**
+ * G-11: bấm Save trên form vừa mở, chưa điền gì (không có Nhập/Chọn/Tick từ lần Mở gần nhất),
+ * và sau đó kiểm ô báo lỗi bắt buộc: form bị chặn lưu, không ghi dữ liệu. Coi là chỉ đọc.
+ */
+function emptyFormSave(steps: Step[], i: number): boolean {
+  if (!/^(save|lưu)$/i.test((steps[i].name ?? '').trim())) return false;
+  for (let k = i - 1; k >= 0; k--) {
+    if (steps[k].action === 'Mở') break;
+    if (FILL.has(steps[k].action)) return false;
+    if (k === 0) return false;
+  }
+  return steps.slice(i + 1).some((s) => s.action === 'Kiểm tra' && s.component === 'hiển thị' && REQUIRED_CHECK.has(s.name));
+}
+
 export function writeReasons(steps: Step[]): string[] {
   const out: string[] = [];
-  for (const s of steps) {
+  for (const [i, s] of steps.entries()) {
     if (s.action !== 'Bấm') continue;
     const comp = (s.component ?? '').toLowerCase();
     const name = (s.name ?? '').trim();
@@ -31,6 +49,7 @@ export function writeReasons(steps: Step[]): string[] {
     }
     if (comp === 'menu item') { out.push(`Bấm mục menu "${name}"`); continue; }
     if (READ_BUTTONS.some((r) => r.test(name))) continue;
+    if (emptyFormSave(steps, i)) continue;
     out.push(WRITE_HINT.test(name) ? `Bấm nút "${name}"` : `Bấm nút "${name}" (chưa phân loại, coi là có ghi)`);
   }
   return [...new Set(out)];

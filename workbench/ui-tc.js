@@ -118,6 +118,7 @@ async function openTc(c, preset) {
   for (const k of TC_FIELDS) { const i = $('t-' + k); if (i && i.tagName !== 'SELECT') i.value = f[k] || ''; }
   if (!c && !f.Function) $('t-Function').value = $('u-fn').value.replace(/^TC-/, '');
   fillSelects(f);
+  if (!c && !f.Role && curUnit.roleLabel) $('t-Role').value = curUnit.roleLabel; // G-13: vai mặc định của module
   const note = f.Note || ''; const m = /^\s*\[Auto:\s*(Yes|No)\s*(\|\s*Bug-known)?\s*\]\s*/i.exec(note);
   $('t-auto').checked = c ? c.auto === 'Yes' : !(preset && preset.manual);
   $('t-bug').checked = !!(c && c.bugKnown);
@@ -138,10 +139,17 @@ $('u-new').onclick = () => openTc(null);
 $('u-tpl').onchange = async () => {
   const id = $('u-tpl').value; $('u-tpl').value = '';
   if (!id) return;
-  const r = await api('POST', '/api/qa/tc/template', { id, screen: $('u-tplscreen').value });
+  const screen = $('u-tplscreen').value;
+  const r = await api('POST', '/api/qa/tc/template', { id, screen });
   if (r.ok === false) return msg('u-msg', 'err', r.error || 'Lỗi');
-  await openTc(null, { title: 'Testcase mới từ mẫu', fields: { Summary: r.summary, 'Coverage Category': r.coverage, Case: r.caseType, Priority: 'P2' }, sentences: r.sentences });
-  msg('t-msg', 'warn', 'Đã dựng các bước từ mẫu. Điền các ô còn trống (đỏ) rồi bấm Kiểm tra các bước.');
+  // G-12: chọn chức năng (sheet) khớp màn của mẫu, vd màn Partner Create → sheet CreateUpdate
+  const word = (screen.split(' ').pop() || '').toLowerCase();
+  const match = curUnit.sheets.find((s) => s.name.toLowerCase().includes(word));
+  let note = '';
+  if (match && match.name !== $('u-fn').value) { $('u-fn').value = match.name; renderUnitCases(); note = ' Đã chuyển sang chức năng ' + match.name.replace(/^TC-/, '') + ' cho khớp màn ' + screen + '.'; }
+  else if (!match) note = ' Chức năng đang chọn (' + $('u-fn').value.replace(/^TC-/, '') + ') có thể không khớp màn ' + screen + ': kiểm tra ô Chức năng trước khi lưu.';
+  await openTc(null, { title: 'Testcase mới từ mẫu', fields: { Summary: r.summary, 'Coverage Category': r.coverage, Case: r.caseType, Priority: 'P2', Function: screen }, sentences: r.sentences });
+  msg('t-msg', 'warn', 'Đã dựng các bước từ mẫu. Điền các ô còn trống (đỏ) rồi bấm Kiểm tra các bước.' + note);
 };
 $('t-close').onclick = () => { $('t-form').classList.add('hide'); curTc = null; renderUnitCases(); };
 $('t-clone').onclick = async () => {
@@ -401,7 +409,8 @@ $('t-save').onclick = async () => {
   const body = { unit: curUnit.key, sheet: $('u-fn').value, originalId: curTc ? curTc.id : undefined, fields: collectFields(), sentences: STEPS, auto: $('t-auto').checked ? 'Yes' : 'No', bugKnown: $('t-bug').checked, noteText: $('t-note').value };
   const r = await api('POST', '/api/qa/tc/save-module', body);
   renderCheckOut(r.check);
-  if (!r.ok) return msg('t-msg', 'err', (r.errors || [r.error || 'Lỗi']).map((x) => '• ' + x).join('\n'));
+  // G-14: lỗi bước đã hiện từng dòng bên dưới; ở đây chỉ báo tóm tắt và lỗi ngoài bước
+  if (!r.ok) { const other = (r.errors || [r.error || 'Lỗi']).filter((x) => !/^Bước \d+:/.test(x) && !(r.check && r.check.issues || []).some((i) => i.message === x)); return msg('t-msg', 'err', 'Chưa lưu được.' + (other.length ? '\n' + other.map((x) => '• ' + x).join('\n') : ' Xem các lỗi bên dưới.')); }
   await initModuleTc(true);
   const c = UCASES.find((x) => x.id === r.id); if (c) await openTc(c);
   msg('t-msg', 'ok', 'Đã lưu ' + r.id + ' vào ' + r.file + ' (sheet ' + $('u-fn').value + '). Bản sao lưu: ' + r.backup + '. Nhớ bấm Đồng bộ lên để Lead QA duyệt.');

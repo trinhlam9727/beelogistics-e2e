@@ -247,7 +247,7 @@ import { expandAndValidate, loadFlows } from '../runner/core/steps';
 import { readTestCases } from '../runner/excel/reader';
 import { fromLine, toLine, type Sentence } from './sentences';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, checkSentences, linesToSentences, nextTcId, promotePlanned, saveModuleCase, sheetNameFor, startHarvest, harvestStatus, TEMPLATES, unitReadiness, getUnit, unitsOverview } from './tc-module';
-import { deleteCase, listCases } from './tc-store';
+import { deleteCase, listCases, readAll } from './tc-store';
 import { WORKBENCH_HTML } from './ui';
 
 const MODULE_FILES = ['specs/modules/Partner.xlsx', 'specs/modules/Rate-Cost/Tariff.xlsx', 'specs/modules/Rate-Cost/Rate-Cost.xlsx', 'specs/modules/Document/Workspace.xlsx', 'specs/modules/Document/Pending-Approval.xlsx', 'specs/modules/System-Admin/Sales-Config.xlsx'];
@@ -416,3 +416,30 @@ test('TC-WB-UI01 giao diện không trùng id phần tử', () => {
   const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
   assert.deepEqual(dup, []);
 });
+
+test('TC-WB-I03 bấm Save trên form trống rồi kiểm lỗi bắt buộc là chỉ đọc (G-11); đã điền gì đó thì vẫn là có ghi', () => {
+  const chk = { action: 'Kiểm tra', component: 'hiển thị', name: 'lỗi bắt buộc', data: 'Partner Name', raw: '', line: 1 };
+  assert.deepEqual(writeReasons([step('Mở', 'Partner Create', 'màn hình'), step('Bấm', 'Save', 'nút'), chk]), []);
+  assert.deepEqual(writeReasons([step('Mở', 'Partner Create', 'màn hình'), step('Nhập', 'Partner Name', 'input text'), step('Bấm', 'Save', 'nút'), chk]), ['Bấm nút "Save"']);
+  assert.deepEqual(writeReasons([step('Mở', 'Partner Create', 'màn hình'), step('Bấm', 'Save', 'nút')]), ['Bấm nút "Save"'], 'không kiểm lỗi bắt buộc thì vẫn coi là ghi');
+  const b = buildTemplate('bat-buoc', 'Partner Create');
+  b.sentences[2].parts!.items = ['Partner Name'];
+  const r = checkSentences(b.sentences, 'Yes', 'PARTNER');
+  assert.ok(r.ok && !r.issues.some((x) => /Người mới sẽ không chạy/.test(x.message)), 'mẫu bỏ trống ô bắt buộc chạy được ở chế độ Người mới');
+});
+
+test('TC-WB-U08 lưu vào sheet có cột thừa trống "Cột 1" thì bỏ cột thừa, còn đúng 17 cột; vai mặc định của module (G-13, G-14)', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  const abs = path.join(dir, 'specs/modules/Partner.xlsx');
+  const sentences: Sentence[] = [{ kind: 'mo-man', component: 'màn hình', name: 'Partner Search', data: '' }, { kind: 'kt-nut', component: 'nút', name: '', data: '', parts: { items: ['Search'] } }];
+  const before = (await readAll(abs)).find((s) => s.sheet === 'TC-Search')!;
+  const hadExtra = before.data[0].length > 17;
+  const r = await saveModuleCase({ unit: 'PARTNER', sheet: 'TC-Search', fields: { Summary: 'x' }, sentences, auto: 'Yes' });
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  const ws = (await readAll(abs)).find((s) => s.sheet === 'TC-Search')!;
+  assert.equal(ws.data[0].length, 17, `trước có cột thừa: ${hadExtra}`);
+  assert.equal((await readTestCases(abs)).filter((t) => t.id.startsWith('TC-PRS-')).length > 0, true, 'testcase cũ vẫn đọc được');
+  const ov = await unitsOverview();
+  assert.equal(ov.units.find((u) => u.key === 'PARTNER')!.roleLabel, 'Operation');
+  assert.equal(ov.units.find((u) => u.key === 'SALES.QUO')!.roleLabel, 'Sales');
+}));

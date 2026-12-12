@@ -281,7 +281,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
-  <p class="muted">Suite và plan lưu ở <code>qa/suites.json</code>, <code>qa/plans.json</code>; testcase lưu thẳng vào file Excel trong <code>specs/</code> (sao lưu ở <code>.runner/backup/</code>). Nhớ commit sau khi sửa.</p>
+  <p class="muted">Testcase, suite và plan lưu ngay trên máy này (mỗi lần lưu testcase có bản sao lưu tự động). Khi xong việc, bấm tab Đồng bộ để gửi lên cho Lead QA duyệt.</p>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
