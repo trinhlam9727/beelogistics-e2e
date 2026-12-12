@@ -985,3 +985,146 @@ test('TC-CORE-S11 lõi thật sạch: check-core trên repo không có lỗi ch�
   assert.deepEqual(checkWords().map((f) => `${f.file}:${f.line} ${f.message}`), []);
   assert.deepEqual(checkImports().map((f) => `${f.file}:${f.line} ${f.message}`), []);
 });
+
+// ---- U.15 (plan giao diện của giám sát): Tổng quan, Màn & nhãn, tiến độ thu nhãn ----
+import { unitGaps, unitChip, unitRows, nextActions, type OverviewUnitIn } from './overview';
+import { unitScreens, screenLabels, screenImpact, saveScreen, deleteScreen } from './labels';
+import { explainHarvestError } from './harvest-explain';
+import { applyHarvestLine } from './tc-module';
+
+const ovUnit = (o: Partial<OverviewUnitIn> & { screens?: OverviewUnitIn['readiness']['screens'] }): OverviewUnitIn => ({
+  key: o.key ?? 'M.A', label: o.label ?? 'M › A', cases: o.cases ?? 0, auto: o.auto ?? 0, lastRun: o.lastRun ?? null,
+  readiness: { status: 'x', screens: o.screens ?? [] },
+});
+const sc = (name: string, elements: number, canHarvest = true) => ({ name, elements, inCatalog: elements > 0, canHarvest });
+
+test('TC-WB-U15-01 Tổng quan: việc còn thiếu, chip thống nhất, việc nên làm tiếp (chưa có nhãn, chưa có TC tự động, lần chạy Fail, máy thiếu trình duyệt)', () => {
+  const none = ovUnit({ key: 'S.L', label: 'Sales › Lead', screens: [sc('Lead Search', 0, false)] });
+  assert.deepEqual(unitGaps(none), ['1 màn chưa có đường dẫn', 'Chưa có testcase']);
+  assert.equal(unitChip(none), 'chua-lam');
+  const noAuto = ovUnit({ key: 'S.Q', label: 'Sales › Quotation', cases: 5, screens: [sc('Q Search', 10), sc('Q Detail', 0)] });
+  assert.deepEqual(unitGaps(noAuto), ['1 màn chưa thu nhãn', 'Chưa có testcase tự động']);
+  assert.equal(unitChip(noAuto), 'can-xem');
+  const failed = ovUnit({ key: 'P', label: 'Partner', cases: 10, auto: 8, screens: [sc('P Search', 50)], lastRun: { runId: 'r1', at: '2026-12-12T10:00:00Z', total: 8, passed: 6, failed: 2, skipped: 0 } });
+  assert.deepEqual(unitGaps(failed), ['Lần chạy gần nhất có 2 testcase lỗi']);
+  assert.equal(unitChip(failed), 'phai-sua');
+  const ready = ovUnit({ key: 'R', label: 'Rate', cases: 3, auto: 3, screens: [sc('R', 5)], lastRun: { runId: 'r2', at: '2026-12-12T11:00:00Z', total: 3, passed: 3, failed: 0, skipped: 0 } });
+  assert.deepEqual(unitGaps(ready), []);
+  assert.equal(unitChip(ready), 'san-sang');
+  const neverRun = ovUnit({ key: 'N', label: 'N', cases: 2, auto: 2, screens: [sc('N', 3)] });
+  assert.deepEqual(unitGaps(neverRun), ['Chưa chạy lần nào']);
+  // Lượt thu nhãn lỗi của đơn vị → Phải sửa
+  assert.equal(unitChip(noAuto, { unitKey: 'S.Q', status: 'done', screens: [{ name: 'Q Detail', status: 'loi' }] }), 'phai-sua');
+  assert.ok(unitGaps(noAuto, { unitKey: 'S.Q', status: 'done', screens: [{ name: 'Q Detail', status: 'loi' }] }).includes('1 màn thu nhãn lỗi'));
+  const rows = unitRows([none, noAuto, failed, ready]);
+  assert.deepEqual(rows.map((r) => r.chipLabel), ['⚪ Chưa làm', '🟡 Cần xem', '🔴 Phải sửa', '🟢 Sẵn sàng']);
+  assert.deepEqual(rows[1].screens + '/' + rows[1].screensReady, '2/1');
+  // Máy thiếu trình duyệt đứng đầu; sau đó đơn vị Phải sửa; tối đa 3 việc
+  const nx = nextActions(rows, { browserOk: false, envOk: true });
+  assert.equal(nx.length, 3);
+  assert.deepEqual(nx.map((x) => x.page), ['kiem-tra-may', 'chay', 'man-nhan']);
+  assert.match(nx[1].text, /^Partner: lần chạy gần nhất có 2 testcase lỗi$/);
+  assert.match(nx[2].text, /^Sales › Quotation: 1 màn chưa thu nhãn$/);
+  assert.equal(nextActions(rows, { browserOk: true, envOk: false })[0].page, 'moi-truong');
+  assert.deepEqual(nextActions([unitRows([ready])[0]], { browserOk: true, envOk: true }), []);
+});
+
+test('TC-WB-U15-02 Màn & nhãn: danh sách màn đủ cột, xem nhãn có số TC dùng và phần khác lần thu trước, thêm/sửa/xóa màn dự kiến, màn có TC dùng cần PIN', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  const p = await unitScreens('PARTNER');
+  const ps = p.screens.find((s) => s.name === 'Partner Search')!;
+  assert.equal(ps.status, 'da-thu'); assert.equal(ps.statusLabel, 'Đã thu');
+  assert.ok(ps.elements > 0 && ps.tcCount > 40, `Partner Search có nhãn và nhiều TC dùng (${ps.tcCount})`);
+  assert.ok(ps.url.startsWith('/') && ps.kindLabel);
+  // Màn dự kiến không phải lỗi (U.15.2 c)
+  const q0 = await unitScreens('SALES.QUO');
+  assert.ok(q0.screens.length && q0.screens.every((s) => s.status === 'thieu-duong-dan' || s.status === 'du-kien'));
+  assert.ok(q0.screens.every((s) => !/lỗi/i.test(s.statusLabel)));
+  // Thêm màn mới, sửa đường dẫn, đổi tên (màn chưa có nhãn), xóa: không cần PIN
+  assert.equal((await saveScreen('SALES.QUO', { name: 'Quotation List', url: 'sales', kind: 'search' })).ok, false);
+  assert.deepEqual(await saveScreen('SALES.QUO', { name: 'Quotation List', url: '/sales/quotation', kind: 'search' }), { ok: true, created: true });
+  assert.equal((await saveScreen('SALES.QUO', { name: 'Quotation List', url: '/sales/quotation/list', kind: 'search', originalName: 'Quotation List' })).ok, true);
+  assert.equal((await saveScreen('SALES.QUO', { name: 'Quotation Search 2', url: '/sales/quotation/list', kind: 'search', originalName: 'Quotation List' })).ok, true);
+  const q1 = (await unitScreens('SALES.QUO')).screens.find((s) => s.name === 'Quotation Search 2')!;
+  assert.deepEqual([q1.url, q1.status, q1.planned], ['/sales/quotation/list', 'du-kien', true]);
+  assert.equal((await screenImpact('Quotation Search 2')).needPin, false);
+  assert.equal((await deleteScreen('SALES.QUO', 'Quotation Search 2')).ok, true);
+  assert.ok(!(await unitScreens('SALES.QUO')).screens.some((s) => s.name === 'Quotation Search 2'));
+  assert.ok(!JSON.parse(fs.readFileSync(path.join(dir, 'config/harvest.json'), 'utf8')).screens.some((s: { name: string }) => s.name === 'Quotation Search 2'));
+  // Màn đã có nhãn và có testcase dùng: không đổi tên, đổi đường dẫn/xóa cần PIN Lead
+  assert.match((await saveScreen('PARTNER', { name: 'Partner List', url: ps.url, kind: ps.kind, originalName: 'Partner Search' })).error!, /không đổi tên/);
+  const imp = await screenImpact('Partner Search');
+  assert.ok(imp.needPin && imp.tcs.length === ps.tcCount);
+  const noPin = await deleteScreen('PARTNER', 'Partner Search');
+  assert.deepEqual([noPin.ok, (noPin as { needPin?: boolean }).needPin], [false, true]);
+  assert.match(noPin.error!, /đang được \d+ testcase dùng: cần mã PIN Lead QA/);
+  const urlNoPin = await saveScreen('PARTNER', { name: 'Partner Search', url: '/partner-x', kind: ps.kind, originalName: 'Partner Search' });
+  assert.equal((urlNoPin as { needPin?: boolean }).needPin, true);
+  // Nhãn của màn + so sánh lần thu (results/labels-diff.json): nhãn mất kèm testcase cần sửa
+  fs.mkdirSync(path.join(dir, 'results'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'results', 'labels-diff.json'), JSON.stringify({ at: '2026-12-12T15:00:00Z', screens: { 'Partner Search': { fresh: [{ name: 'Export', component: 'nút' }], missing: [{ name: 'Search', component: 'nút' }], matched: 10 } } }));
+  const lb = await screenLabels('Partner Search');
+  assert.ok(lb.ok);
+  if (lb.ok) {
+    assert.equal(lb.labels.length, ps.elements);
+    const search = lb.labels.find((l) => l.name === 'Search' && l.component === 'nút')!;
+    assert.ok(search.tcCount > 40);
+    assert.deepEqual(lb.diff!.fresh, [{ name: 'Export', component: 'nút' }]);
+    assert.equal(lb.diff!.missing[0].tcs.length, search.tcCount);
+  }
+  assert.equal((await screenLabels('Không Có Màn')).ok, false);
+  // Có PIN thì xóa được, nhãn bị bỏ có bản sao lưu
+  setLeadPin('2468', undefined, 'test');
+  const withPin = await deleteScreen('PARTNER', 'Partner Search', '2468');
+  assert.equal(withPin.ok, true, String(withPin.error ?? ''));
+  assert.ok((withPin as { removedLabels: number }).removedLabels > 0);
+  assert.ok(fs.existsSync(path.join(dir, '.runner', 'labels.json.bak')));
+  assert.ok(!JSON.parse(fs.readFileSync(path.join(dir, 'config/labels.json'), 'utf8')).screens['Partner Search']);
+}));
+
+test('TC-WB-U15-03 thu nhãn: tiến độ từng màn, màn lỗi có câu dễ hiểu, trạng thái giữ qua tải lại/khởi động lại', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  // Đọc dòng của bộ thu nhãn
+  const j0 = { screens: [{ name: 'A', status: 'cho' as const }, { name: 'B', status: 'cho' as const }] } as { screens: { name: string; status: string; elements?: number; error?: string }[] };
+  applyHarvestLine(j0 as never, 'Đang lấy nhãn: A ... '); assert.equal(j0.screens[0].status, 'dang');
+  applyHarvestLine(j0 as never, 'Đang lấy nhãn: A ... 12 phần tử'); assert.deepEqual([j0.screens[0].status, j0.screens[0].elements], ['xong', 12]);
+  applyHarvestLine(j0 as never, 'Đang lấy nhãn: B ... LỖI: page.goto: net::ERR_NAME_NOT_RESOLVED'); assert.equal(j0.screens[1].status, 'loi');
+  // Câu báo lỗi dễ hiểu
+  assert.match(explainHarvestError('Chưa có phiên đã lưu .auth/test-ops.json'), /đăng nhập lại ở trang Môi trường & tài khoản/);
+  assert.match(explainHarvestError('net::ERR_NAME_NOT_RESOLVED'), /Không vào được môi trường test/);
+  assert.match(explainHarvestError('Timeout 30000ms exceeded waiting for locator'), /kiểm tra lại đường dẫn/);
+  assert.match(explainHarvestError("browserType.launch: Executable doesn't exist"), /trình duyệt/);
+  // Lượt thu giả: màn 1 xong, màn 2 lỗi; dòng "Đang lấy nhãn: X ... " và số phần tử đến ở hai lần ghi khác nhau
+  assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Search', '/sale-management/inquiry', 'search').ok, true);
+  assert.equal(addHarvestScreen('SALES.INQ', 'Inquiry Create', '/sale-management/inquiry/create', 'form').ok, true);
+  const fake = () => {
+    const code = `const w=(s)=>process.stdout.write(s);w('Đang lấy nhãn: Inquiry Search ... ');setTimeout(()=>{w('7 phần tử\\n');w('Đang lấy nhãn: Inquiry Create ... ');setTimeout(()=>{w('LỖI: page.goto: Timeout 30000ms exceeded\\n');},150)},150);`;
+    return require('node:child_process').spawn(process.execPath, ['-e', code], { cwd: dir });
+  };
+  assert.equal(startHarvest('SALES.INQ', fake).ok, true);
+  let sawRunning = false;
+  for (let i = 0; i < 100 && harvestStatus()!.status === 'running'; i++) {
+    const s = harvestStatus()!; if (s.screens.some((x) => x.status === 'dang')) sawRunning = true;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  assert.ok(sawRunning, 'thấy màn đang thu khi lượt đang chạy');
+  const j = harvestStatus()!;
+  assert.equal(j.status, 'done');
+  assert.deepEqual(j.screens.map((s) => [s.name, s.status, s.elements ?? null]), [['Inquiry Search', 'xong', 7], ['Inquiry Create', 'loi', null]]);
+  assert.match(j.screens[1].error!, /kiểm tra lại đường dẫn/);
+  // Trạng thái lưu ra file (tải lại trang / mở lại Workbench vẫn thấy)
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, '.runner', 'harvest-job.json'), 'utf8'));
+  assert.equal(saved.status, 'done'); assert.equal(saved.screens[1].status, 'loi');
+  const inq = await unitScreens('SALES.INQ');
+  assert.equal(inq.screens.find((s) => s.name === 'Inquiry Create')!.status, 'loi');
+  assert.match(inq.screens.find((s) => s.name === 'Inquiry Create')!.error!, /đường dẫn/);
+  // Workbench tắt giữa lượt thu: file còn "running" ở project khác → báo dừng giữa chừng
+  const other = path.join(dir, 'other'); fs.mkdirSync(path.join(other, '.runner'), { recursive: true });
+  fs.writeFileSync(path.join(other, '.runner', 'harvest-job.json'), JSON.stringify({ project: other, unit: 'X', unitKey: 'X', status: 'running', startedAt: '2026-12-12T15:00:00Z', log: [], screens: [{ name: 'S1', status: 'xong', elements: 3 }, { name: 'S2', status: 'dang' }], skipped: [] }));
+  process.chdir(other);
+  try {
+    const r = harvestStatus()!;
+    assert.equal(r.status, 'failed'); assert.match(r.error!, /tắt hoặc khởi động lại/);
+    assert.deepEqual(r.screens.map((s) => s.status), ['xong', 'loi']);
+  } finally { process.chdir(dir); }
+}));

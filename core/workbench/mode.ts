@@ -129,3 +129,8 @@ export function noviceCanWrite(file: string): boolean {
   const f = String(file ?? '').replace(/\\/g, '/').replace(/^\.\//, '');
   return NOVICE_TC_DIRS.some((d) => f.startsWith(d)) && !f.includes('..');
 }
+
+/** U.15.2: kiểm PIN Lead cho thao tác nguy hiểm (xoá/sửa màn đang có testcase dùng). Máy chưa có PIN thì không cho */
+export function verifyLeadPin(pin: string | undefined): boolean {
+  return pinOk(readSettings(), String(pin ?? '').trim());
+}

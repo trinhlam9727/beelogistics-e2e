@@ -11,6 +11,8 @@ import { HEADERS, headOf, readAll, writeAll, nextIdIn, isEditableSheet, listCase
 import { FORM_STATES, SENTENCES, TABLE_CONDS, sentencesForProject, flowScreen, fromLine, screensByStep, toLine, type Sentence } from './sentences';
 import { projectRoot } from '../paths';
 import { defaultRole, excelRole, roleOptions } from '../project';
+import { lastRunsByUnit } from './results';
+import { explainHarvestError } from './harvest-explain';
 
 /**
  * Đợt 3 của file 07:
@@ -61,6 +63,7 @@ export function unitReadiness(u: ModuleUnit, cat: Catalog = loadCatalog()): Unit
 export async function unitsOverview() {
   const cat = loadCatalog();
   const cfg = loadModulesCfg();
+  const runs = lastRunsByUnit();
   const out = [];
   for (const u of moduleUnits(cfg)) {
     const abs = path.join(root(), u.file);
@@ -82,6 +85,7 @@ export async function unitsOverview() {
       label: u.label, role: u.role, roleLabel: ROLE_LABEL(u.role), file: u.file, exists: fs.existsSync(abs), tcPrefix: u.tcPrefix,
       sheets, cases: sheets.reduce((a, s) => a + s.cases, 0), auto: sheets.reduce((a, s) => a + s.auto, 0),
       readiness: unitReadiness(u, cat),
+      lastRun: runs[`${u.moduleName}›${u.subName ?? ''}`] ?? null,
     });
   }
   return { modules: cfg.modules.map((m) => ({ id: m.id, name: m.name, hasSub: Boolean(m.submodules?.length) })), units: out };
@@ -390,10 +394,38 @@ export function promotePlanned(): string[] {
   return moved;
 }
 
-interface HarvestJob { unit: string; status: 'running' | 'done' | 'failed'; startedAt: string; log: string[]; moved?: string[]; error?: string }
-let job: HarvestJob | null = null;
+export interface HarvestScreenProgress { name: string; status: 'cho' | 'dang' | 'xong' | 'loi'; elements?: number; error?: string }
+interface HarvestJob { project?: string; unit: string; unitKey?: string; status: 'running' | 'done' | 'failed'; startedAt: string; endedAt?: string; log: string[]; screens: HarvestScreenProgress[]; skipped: string[]; moved?: string[]; error?: string }
 
-export function harvestStatus() { return job; }
+/** Đọc một dòng của tools/harvest-labels.ts để biết tiến độ từng màn ("Đang lấy nhãn: X ... N phần tử" / "... LỖI: lý do") */
+export function applyHarvestLine(j: Pick<HarvestJob, 'screens'>, line: string) {
+  const m = /^Đang lấy nhãn: (.+?) \.\.\.\s*(?:(\d+) phần tử|LỖI: (.*))?\s*$/.exec(line.trim());
+  if (!m) return;
+  const sc = j.screens.find((x) => x.name === m[1]);
+  if (!sc) return;
+  if (m[2] !== undefined) { sc.status = 'xong'; sc.elements = Number(m[2]); }
+  else if (m[3] !== undefined) { sc.status = 'loi'; sc.error = m[3]; }
+  else sc.status = 'dang';
+}
+let job: HarvestJob | null = null;
+const jobFile = () => path.join(root(), '.runner', 'harvest-job.json');
+/** U.15.3: lưu lượt thu nhãn ra file để tải lại trang hoặc mở lại Workbench vẫn thấy trạng thái */
+function saveJob(j: HarvestJob) {
+  try { fs.mkdirSync(path.dirname(jobFile()), { recursive: true }); fs.writeFileSync(jobFile(), JSON.stringify(j), 'utf8'); } catch { /* không ghi được thì chỉ giữ trong bộ nhớ */ }
+}
+
+export function harvestStatus(): HarvestJob | null {
+  if (job && job.project === root()) return job;
+  try {
+    const j = JSON.parse(fs.readFileSync(jobFile(), 'utf8')) as HarvestJob;
+    // File ghi "đang chạy" mà bộ nhớ không có lượt nào: Workbench đã tắt giữa chừng
+    if (j.status === 'running' && (!job || job.startedAt !== j.startedAt)) {
+      j.status = 'failed'; j.error = 'Workbench đã tắt hoặc khởi động lại khi đang thu nhãn: bấm Thu lại nhãn.';
+      for (const sc of j.screens ?? []) if (sc.status === 'cho' || sc.status === 'dang') { sc.status = 'loi'; sc.error = 'Bị dừng giữa chừng'; }
+    }
+    return j;
+  } catch { return null; }
+}
 
 /** Chạy tools/harvest-labels.ts --merge cho các màn của đơn vị (chỉ đọc giao diện, không lưu dữ liệu trên TEST) */
 export function startHarvest(unitKey: string, runner: (args: string[]) => ReturnType<typeof spawn> = defaultRunner) {
@@ -405,27 +437,42 @@ export function startHarvest(unitKey: string, runner: (args: string[]) => Return
   if (!names.length) return { ok: false, error: `Chưa có màn nào của ${u.label} có đường dẫn để thu thập. Thêm màn (tên + đường dẫn) trước.` };
   const lock = acquireRunLock(`Workbench cập nhật nhãn ${u.label}`);
   if (!lock.ok) return { ok: false, error: lock.error };
-  const cur: HarvestJob = { unit: u.label, status: 'running', startedAt: new Date().toISOString(), log: [`Thu thập nhãn ${names.length} màn: ${names.join(', ')}`] };
+  const cur: HarvestJob = { project: root(), unit: u.label, unitKey: u.key, status: 'running', startedAt: new Date().toISOString(), log: [`Thu thập nhãn ${names.length} màn: ${names.join(', ')}`], screens: names.map((name) => ({ name, status: 'cho' as const })), skipped: noUrl };
   if (noUrl.length) cur.log.push(`Bỏ qua (chưa có đường dẫn): ${noUrl.join(', ')}`);
   job = cur;
+  saveJob(cur);
   // Vai của module chưa có phiên đăng nhập (TEST hiện chỉ có tài khoản admin/ops) thì dùng phiên ops
   const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
   const role = fs.existsSync(path.join(root(), '.auth', `${envName}-${u.role}.json`)) ? u.role : defaultRole();
-  if (role !== u.role) cur.log.push(`Chưa có phiên đăng nhập vai ${u.role}, dùng phiên ops`);
+  if (role !== u.role) cur.log.push(`Chưa có phiên đăng nhập vai ${u.role}, dùng phiên của vai ${role}`);
   const child = runner(['--merge', '--role', role, ...names.flatMap((n) => ['--screen', n])]);
-  const onData = (b: Buffer) => { for (const l of String(b).split(/\r?\n/)) if (l.trim()) cur.log.push(l.trimEnd()); };
+  // "Đang lấy nhãn: X ... " in trước, số phần tử in sau trên cùng dòng: ghép theo dòng để biết màn đang chạy
+  let partial = '';
+  const onData = (b: Buffer) => {
+    const parts = (partial + String(b)).split(/\r?\n/);
+    partial = parts.pop() ?? '';
+    for (const l of parts) if (l.trim()) { cur.log.push(l.trimEnd()); applyHarvestLine(cur, l); }
+    if (partial.trim()) applyHarvestLine(cur, partial);
+    saveJob(cur);
+  };
   child.stdout?.on('data', onData);
   child.stderr?.on('data', onData);
   child.on('close', (code) => {
     releaseRunLock();
+    if (partial.trim()) { cur.log.push(partial.trimEnd()); applyHarvestLine(cur, partial); }
+    cur.endedAt = new Date().toISOString();
+    for (const sc of cur.screens) if (sc.status === 'cho' || sc.status === 'dang') { sc.status = 'loi'; sc.error ??= 'Không chạy tới màn này (bộ thu thập dừng giữa chừng)'; }
     if (code === 0) {
       cur.moved = promotePlanned();
       if (cur.moved.length) cur.log.push(`Đã đưa vào module: ${cur.moved.join(', ')}`);
       cur.status = 'done';
     } else {
       cur.status = 'failed';
-      cur.error = 'Thu thập nhãn lỗi (xem nhật ký). Phiên đăng nhập hết hạn thì chạy lại cai-dat.bat hoặc npm run setup:auth.';
+      const last = cur.log.slice(-6).join(' ');
+      cur.error = explainHarvestError(last);
     }
+    for (const sc of cur.screens) if (sc.status === 'loi' && sc.error) sc.error = explainHarvestError(sc.error);
+    saveJob(cur);
   });
   return { ok: true, job: cur };
 }

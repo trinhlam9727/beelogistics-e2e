@@ -232,12 +232,20 @@ async function main() {
   await ctx.addInitScript('window.__name = function (f) { return f; };');
   const page = await ctx.newPage();
   const result: Record<string, ScreenOut> = {};
+  const failed: string[] = [];
   for (const sc of screens) {
     process.stdout.write(`Đang lấy nhãn: ${sc.name} ... `);
-    result[sc.name] = await harvestScreen(page, sc);
-    console.log(`${result[sc.name].elements.length} phần tử`);
+    // Một màn lỗi (đường dẫn sai, hết phiên, 403…) không làm hỏng các màn còn lại: ghi lý do rồi chạy tiếp
+    try {
+      result[sc.name] = await harvestScreen(page, sc);
+      console.log(`${result[sc.name].elements.length} phần tử`);
+    } catch (e) {
+      failed.push(sc.name);
+      console.log(`LỖI: ${String(e instanceof Error ? e.message : e).split('\n')[0].slice(0, 200)}`);
+    }
   }
   await browser.close();
+  if (failed.length === screens.length) throw new Error(`Không lấy được nhãn màn nào (${failed.join(', ')}). Kiểm tra phiên đăng nhập ở tab Kiểm tra máy và đường dẫn các màn.`);
 
   const harvested = { version: 1, language: 'en', source: `Sinh bởi tools/harvest-labels.ts ngày ${new Date().toISOString().slice(0, 10)} trên ${env.name.toUpperCase()}`, screens: result };
   fs.writeFileSync(inProject('config/labels.harvested.json'), JSON.stringify(harvested, null, 2) + '\n', 'utf8');

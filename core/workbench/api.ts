@@ -9,6 +9,10 @@ import { countSuite, planCount, scopeCaseList, scopeOptions, selectScope } from 
 import { effectiveStatus, planRuns, planSummary } from './results';
 import { workbenchHtml } from './ui';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, CASE_OPTIONS, checkSentences, harvestStatus, linesToSentences, nextTcId, PRIORITY_OPTIONS, ROLE_OPTIONS, saveModuleCase, SCREEN_KINDS, SEVERITY_OPTIONS, startHarvest, STATUS_OPTIONS, TEMPLATES, unitCatalog, unitsOverview } from './tc-module';
+import { deleteScreen, saveScreen, screenImpact, screenLabels, unitScreens } from './labels';
+import { browserInstalled, nextActions, unitRows, CHIP_LABEL } from './overview';
+import { loadProject, requiredEnvVars } from '../project';
+import dotenv from 'dotenv';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
 import { selectTcIds, suiteImpactDeep } from './impact';
@@ -152,9 +156,9 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(workbenchHtml());
     return true;
   }
-  if (p === '/workbench/tc.js' || p === '/workbench/run.js') {
+  if (p === '/workbench/tc.js' || p === '/workbench/run.js' || p === '/workbench/home.js') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(fs.readFileSync(path.join(__dirname, p.endsWith('tc.js') ? 'ui-tc.js' : 'ui-run.js'), 'utf8'));
+    res.end(fs.readFileSync(path.join(__dirname, p.endsWith('tc.js') ? 'ui-tc.js' : p.endsWith('home.js') ? 'ui-home.js' : 'ui-run.js'), 'utf8'));
     return true;
   }
   if (!p.startsWith('/api/qa/')) return false;
@@ -224,12 +228,32 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   }
 
   // Đợt 3 (U.6–U.8): testcase theo Module › Submodule, câu tiếng Việt, catalog theo module
-  if (kind === 'units' || kind === 'harvest') {
+  if (kind === 'units' || kind === 'harvest' || kind === 'overview') {
     try {
       if (kind === 'harvest' && method === 'GET') return send(res, 200, { job: harvestStatus() }), true;
       if (kind === 'units' && !id && method === 'GET') return send(res, 200, await unitsOverview()), true;
+      if (kind === 'overview' && method === 'GET') {
+        const ov = await unitsOverview();
+        const rows = unitRows(ov.units, harvestStatus());
+        // Biến lấy từ file config/.env.<môi trường> của project (Workbench không nạp file này vào tiến trình), cộng biến máy; BASE_URL có thể nằm ở project.json
+        const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
+        const envPath = path.join(projectRoot(), 'config', `.env.${envName}`);
+        const vars: Record<string, string | undefined> = { ...process.env, ...(fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath)) : {}) };
+        if (loadProject().environments?.[envName]?.baseUrl) vars.BASE_URL ??= loadProject().environments![envName].baseUrl;
+        const envOk = requiredEnvVars().every((k) => Boolean(vars[k]));
+        return send(res, 200, { modules: ov.modules, rows, units: ov.units.map((u) => ({ key: u.key, moduleId: u.moduleId, moduleName: u.moduleName, subName: u.subName })), next: nextActions(rows, { browserOk: browserInstalled(), envOk }), chips: CHIP_LABEL, harvest: harvestStatus() }), true;
+      }
       if (kind === 'units' && id) {
         if (method === 'GET' && action === 'catalog') return send(res, 200, unitCatalog(id)), true;
+        if (method === 'GET' && action === 'screens') return send(res, 200, await unitScreens(id)), true;
+        if (method === 'GET' && action === 'labels') return send(res, 200, await screenLabels(new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '')), true;
+        if (method === 'GET' && action === 'impact') return send(res, 200, await screenImpact(new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? '')), true;
+        if ((method === 'PUT' || method === 'DELETE') && action === 'screen') {
+          if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA hoặc người làm automation (chế độ Nâng cao) sửa danh sách màn' }), true;
+          const b = await readBody(req);
+          const r = method === 'PUT' ? await saveScreen(id, b ?? {}) : await deleteScreen(id, String(b?.name ?? ''), b?.pin ? String(b.pin) : undefined);
+          return send(res, r.ok ? 200 : (r as { needPin?: boolean }).needPin ? 409 : 400, r), true;
+        }
         if (method === 'GET' && action === 'next-id') return send(res, 200, { id: await nextTcId(id) }), true;
         if (method === 'GET' && action === 'affected') return send(res, 200, await affectedTcs(id)), true;
         if (method === 'POST' && action === 'function') { const b = await readBody(req); return send(res, 200, await addFunction(id, String(b?.name ?? ''))), true; }

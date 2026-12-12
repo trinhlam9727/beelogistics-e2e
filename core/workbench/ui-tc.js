@@ -19,16 +19,15 @@ async function initModuleTc(keep) {
   if (!UOPTS) {
     UOPTS = await api('GET', '/api/qa/tc/templates');
     const t = $('u-tpl'); for (const x of UOPTS.templates) { const o = el('option', x.label); o.value = x.id; t.appendChild(o); }
-    const k = $('u-sckind'); k.innerHTML = ''; for (const [v, lab] of Object.entries(UOPTS.screenKinds)) { const o = el('option', lab); o.value = v; k.appendChild(o); }
   }
   const r = await api('GET', '/api/qa/units');
   UNITS = r.units || []; MODS = r.modules || [];
-  const m = $('u-mod'); const cur = keep && curUnit ? curUnit.moduleId : (m.value || (MODS[0] && MODS[0].id));
+  const pend = PENDING_UNIT && UNITS.find((u) => u.key === PENDING_UNIT);
+  const m = $('u-mod'); const cur = pend ? pend.moduleId : keep && curUnit ? curUnit.moduleId : (m.value || (MODS[0] && MODS[0].id));
   m.innerHTML = '';
   for (const x of MODS) { const us = UNITS.filter((u) => u.moduleId === x.id); const n = us.reduce((a, u) => a + u.cases, 0); const o = el('option', x.name + (n ? ' (' + n + ' TC)' : '')); o.value = x.id; m.appendChild(o); }
   m.value = cur;
   $('c-legacy').classList.toggle('hide', (modeInfo.mode || 'nguoi-moi') !== 'nang-cao');
-  $('u-catalog').classList.toggle('hide', (modeInfo.mode || 'nguoi-moi') !== 'nang-cao');
   await onModule(keep);
 }
 
@@ -36,7 +35,8 @@ async function onModule(keep) {
   const us = UNITS.filter((u) => u.moduleId === $('u-mod').value);
   const hasSub = us.length > 1 || (us[0] && us[0].subId);
   $('u-subbox').classList.toggle('hide', !hasSub);
-  const s = $('u-sub'); const prev = keep && curUnit ? curUnit.key : s.value;
+  const s = $('u-sub'); const prev = PENDING_UNIT || (keep && curUnit ? curUnit.key : s.value);
+  PENDING_UNIT = null;
   s.innerHTML = '';
   for (const u of us) { const o = el('option', (u.subName || u.label) + (u.cases ? ' (' + u.cases + ' TC)' : '')); o.value = u.key; s.appendChild(o); }
   if (us.some((u) => u.key === prev)) s.value = prev;
@@ -60,14 +60,25 @@ async function onUnit(keep) {
 }
 
 function renderReady() {
+  // U.15.2 (N1): tab Test case chỉ hiện chip "Nhãn: 🟢 4/4 màn" và link sang trang Màn & nhãn; quản lý màn nằm ở trang đó
   const r = curUnit.readiness; const box = $('u-ready'); box.innerHTML = '';
+  const ready = r.screens.filter((x) => x.inCatalog && x.elements > 0).length;
   const [cls, ic] = READY[r.status] || ['warn', ''];
   const d = el('div', '', 'msg ' + cls);
-  d.appendChild(el('div', ic + ' ' + curUnit.label + ': ' + r.label + '. File ' + curUnit.file + (curUnit.exists ? '' : ' (chưa có, tạo khi thêm chức năng đầu tiên)') + '. Mã testcase mới: ' + curUnit.tcPrefix + '-NNN.'));
-  if (r.screens.length) d.appendChild(el('div', 'Màn: ' + r.screens.map((x) => x.name + (x.inCatalog ? ' (' + x.elements + ' nhãn)' : ' (chưa có nhãn' + (x.canHarvest ? '' : ', chưa có đường dẫn') + ')')).join(' · ')));
-  if (r.status !== 'san-sang') d.appendChild(el('div', r.status === 'chua-thu-thap' ? 'Chưa viết được bước chạy tự động cho module này: nhờ Lead QA/Automation cập nhật nhãn màn hình. Vẫn viết được testcase chạy tay (bước làm tay).' : 'Bước trên các màn thiếu nhãn chỉ viết được dạng làm tay cho đến khi cập nhật nhãn.'));
+  const line = el('div', '');
+  line.appendChild(el('span', 'Nhãn: ' + ic + ' ' + ready + '/' + r.screens.length + ' màn có nhãn. '));
+  const a = el('a', 'Xem màn & nhãn của ' + curUnit.label); a.href = '#'; a.onclick = (e) => { e.preventDefault(); openLabels(curUnit.key); };
+  line.appendChild(a);
+  d.appendChild(line);
+  const adv = el('div', 'File ' + curUnit.file + (curUnit.exists ? '' : ' (chưa có, tạo khi thêm chức năng đầu tiên)') + '. Mã testcase mới: ' + curUnit.tcPrefix + '-NNN.', 'adv-only muted');
+  d.appendChild(adv);
+  if (r.status !== 'san-sang') d.appendChild(el('div', r.status === 'chua-thu-thap' ? 'Chưa viết được bước chạy tự động cho module này cho đến khi có nhãn. Vẫn viết được testcase chạy tay.' : 'Bước trên các màn chưa có nhãn chỉ viết được dạng làm tay.'));
   box.appendChild(d);
 }
+
+/** Mở tab Test case ở đúng Module › Submodule (từ trang Tổng quan, Màn & nhãn) */
+let PENDING_UNIT = null;
+function openUnitTc(key) { PENDING_UNIT = key; tab('tc'); }
 
 function renderUnitCases() {
   const q = $('u-q').value.toLowerCase(), sheet = $('u-fn').value;
@@ -425,33 +436,4 @@ $('t-del').onclick = async () => {
   $('t-form').classList.add('hide'); curTc = null; await initModuleTc(true); msg('u-msg', 'ok', 'Đã xóa. Bản sao lưu: ' + r.backup);
 };
 
-// ---------- U.8: nhãn theo module ----------
-$('u-affected').onclick = async () => {
-  msg('u-catmsg', 'warn', 'Đang kiểm tra các testcase tự động của ' + curUnit.label + '…');
-  const r = await api('GET', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/affected');
-  if (r.ok === false) return msg('u-catmsg', 'err', r.error || 'Lỗi');
-  const lines = [r.checked + ' testcase tự động đã kiểm' + (r.harvest ? ' (so với lần thu thập nhãn ' + new Date(r.harvest).toLocaleString('vi-VN') + ')' : '') + '.'];
-  lines.push(r.affected.length ? r.affected.length + ' testcase cần sửa:' : 'Không testcase nào bị ảnh hưởng.');
-  for (const a of r.affected) lines.push('• ' + a.id + ' (' + a.sheet.replace(/^TC-/, '') + '): ' + a.problems.join(' / '));
-  msg('u-catmsg', r.affected.length ? 'warn' : 'ok', lines.join('\n'));
-};
-$('u-scadd').onclick = async () => {
-  const r = await api('POST', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/screen', { name: $('u-scname').value, url: $('u-scurl').value, kind: $('u-sckind').value });
-  if (!r.ok) return msg('u-catmsg', 'err', r.error || 'Lỗi');
-  msg('u-catmsg', 'ok', 'Đã thêm màn ' + $('u-scname').value + ' vào danh sách thu thập. Bấm Cập nhật nhãn màn hình.');
-  $('u-scname').value = ''; $('u-scurl').value = ''; await initModuleTc(true);
-};
-let harvestTimer = null;
-$('u-harvest').onclick = async () => {
-  const r = await api('POST', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/harvest');
-  if (!r.ok) return msg('u-catmsg', 'err', r.error || 'Lỗi');
-  pollHarvest();
-};
-async function pollHarvest() {
-  clearTimeout(harvestTimer);
-  const r = await api('GET', '/api/qa/harvest');
-  const j = r.job; if (!j) return;
-  msg('u-catmsg', j.status === 'failed' ? 'err' : j.status === 'done' ? 'ok' : 'warn', j.log.slice(-14).join('\n') + (j.status === 'running' ? '\nĐang chạy…' : j.status === 'done' ? '\nXong. Bấm "Xem testcase bị ảnh hưởng" để biết testcase nào cần sửa.' : '\n' + (j.error || '')));
-  if (j.status === 'running') harvestTimer = setTimeout(pollHarvest, 2000);
-  else await initModuleTc(true);
-}
+// U.8 (nhãn theo module) đã chuyển sang trang Màn & nhãn (U.15.2, ui-home.js). Tab Test case chỉ còn chip trạng thái nhãn có link sang đó.
