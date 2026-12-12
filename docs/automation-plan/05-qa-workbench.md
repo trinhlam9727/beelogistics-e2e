@@ -63,7 +63,7 @@ Tab **Test case** đọc và ghi thẳng file Excel trong `specs/` (bộ 17 cộ
 
 ## U.5 Chế độ người mới (08/12)
 
-- Ô **Chế độ** trên đầu trang: Người mới (mặc định) hoặc Nâng cao. Lưu riêng từng máy ở `.runner/workbench-settings.json`, không lên Git. Bật Nâng cao phải xác nhận.
+- Ô **Chế độ** trên đầu trang: Người mới (mặc định) hoặc Nâng cao. Lưu riêng từng máy ở `.runner/workbench-settings.json`, không lên Git. Bật Nâng cao cần mã PIN của Lead QA (từ 12/12, xem G-05 bên dưới).
 - Người mới chỉ chạy được suite **Chỉ đọc**. Workbench tự tính từ bộ lọc, không dựa vào khai báo tay: chỉ đọc khi mọi file spec là `tests/tc.spec.ts` hoặc `tests/smoke/menu-all.spec.ts` và project là `chromium`. Suite hoặc plan có suite tạo/đổi dữ liệu bị từ chối kèm lý do. Cột "Dữ liệu trên TEST" trong danh sách suite cho biết từng suite thuộc loại nào.
 - Người mới chỉ sửa/xóa testcase trong `specs/modules/` và `specs/workbench/`; bộ testcase gốc trong `specs/` chỉ xem.
 - Cùng với khóa chạy và chặn Issue AR Invoice (PR 24), đây là phần U.5 của file 07.
@@ -131,3 +131,26 @@ Sau bước này, mọi thay đổi vào main phải qua Pull Request, kể cả
 
 - `workbench/workbench.test.ts` (chạy trong `npm run test:unit`) có 11 test TC-WB-*: modules.json hợp lệ, lint bắt từng loại lỗi, gợi ý màn, tiền tố mã TC, tính chỉ đọc, cảnh báo suite trộn, tìm file theo mã TC, quyền ghi của người mới, khóa chạy.
 - Chạy thật qua API: tạo suite chỉ có TC-DOC-P2-01 và TC-TRF-001 thì Workbench tách thành 2 lượt, đúng `TC_FILE` cho từng lượt. Trên cloud, setup đăng nhập fail vì không vào được TEST, còn phần chọn file và tách lượt chạy đúng.
+
+### Sửa các điểm giám sát nêu sau Đợt 2 (12/12)
+
+Thread giám sát đối chiếu PR 35 với tiêu chí §9 file 07 và nêu các điểm G-01…G-08 (sổ giám sát `docs/automation-plan/giam-sat.md`). Đã sửa:
+
+| Mã | Vấn đề | Cách sửa |
+|---|---|---|
+| G-01 (Cao) | Người mới "chỉ đọc" chỉ tính theo tên file spec, trong khi testcase Excel có thể bấm Save, Change Status, Submit… | `runner/core/impact.ts` đọc từng bước (sau khi mở rộng luồng): tab, tab con, liên kết, nút Search/View/Edit/Create/Show-Hide column/phân trang là chỉ đọc; mục menu và mọi nút khác là có ghi (nút chưa phân loại cũng coi là có ghi). `tests/tc.spec.ts` gắn tag `@ghi-du-lieu` cho testcase có ghi. `workbench/impact.ts` tính chỉ đọc theo đúng testcase suite chọn (mã `-CS-` cũng là có ghi). Ở chế độ Người mới: không tạo/sửa được suite có testcase ghi dữ liệu, lượt chạy luôn thêm `--grep-invert @ghi-du-lieu`, và xem trước liệt kê testcase bị loại kèm lý do. Hiện Partner có 14/53 testcase có ghi (7 Change Status, 6 Save, 1 Cancel), Tariff 3/6 (Submit, Activate/Deactivate, Clone). |
+| G-03 | Kiểm tra máy chưa báo hook chặn push main | Thêm dòng "Chặn đẩy thẳng main" (xem `core.hooksPath`); vàng thì có nút **Bật chặn** chạy `git config core.hooksPath .githooks`. |
+| G-04 | Người mới phải mở Notepad sửa `.env` | Khung **Tài khoản đăng nhập** ở tab Kiểm tra máy: điền địa chỉ môi trường, tên đăng nhập, mật khẩu từng vai rồi bấm Lưu. Ô để trống giữ giá trị cũ, dòng khác trong file giữ nguyên, file chưa có thì tạo từ `.env.example`. Trang không bao giờ hiện lại mật khẩu hay tên đăng nhập, chỉ báo "đã có/chưa có". |
+| G-05 | Ai cũng bật được Nâng cao | Bật Nâng cao cần **mã PIN của Lead QA** (lần đầu nhập thì thành PIN; lưu dạng băm scrypt trong `.runner/workbench-settings.json`). Về Người mới không cần PIN. Mỗi lần đổi, kể cả nhập sai PIN, ghi vào `.runner/mode-log.jsonl`; xem ở mục "Lịch sử đổi chế độ". Người mới không sửa/xóa được suite kỹ thuật và không chạy plan có suite kỹ thuật. |
+| G-06 | Thiếu test tự động cho chế độ, đồng bộ, kiểm tra máy | Thêm test (xem dưới). |
+| G-07 | Xem trước không giải thích testcase bị loại, hiện test setup, lỗi tiếng Anh | Xem trước ghi "N testcase sẽ chạy" và bảng testcase bị loại (không tự động / cần project đổi trạng thái / có ghi dữ liệu ở chế độ Người mới); ẩn test đăng nhập; không còn "No tests found". |
+| G-08 | Kết quả chưa mang module theo modules.json | `tc.spec.ts` lấy module từ `config/modules.json` theo `TC_FILE` (tag `@partner`, `@rate`…, chú thích "Rate & Cost › Tariff"); `results.json` có thêm `tcFile`. |
+
+Kiểm thử thêm (tổng 27 test trong `npm run test:unit`, đều đạt):
+
+- TC-WB-I01, I02: phân loại bước; suite có TC-PRS-CS-001 hoặc TC-TRF-003 không còn là chỉ đọc; suite cả file Partner cũng không.
+- TC-WB-P01: PIN dưới 4 ký tự bị từ chối; lần đầu đặt PIN; sai PIN bị chặn và ghi log; file cấu hình và log không chứa PIN.
+- TC-WB-E01: form tài khoản ghi đúng ô, giữ dòng khác, giá trị có dấu cách/nháy/# đọc lại đúng, chặn xuống dòng và địa chỉ không phải http(s), không trả lại mật khẩu.
+- TC-WB-H01: repo git tạm: dòng hook vàng có nút, bấm thì xanh, `git push origin main` bị chặn, nhánh riêng vẫn đẩy được.
+- TC-WB-Y01: repo git tạm với remote: Đồng bộ lên chỉ đưa file testcase/suite (kể cả tên file có dấu) lên nhánh `wb/<tên>-<ngày>`, main trên remote không đổi, file code ở lại máy; Lấy bản mới bị chặn khi còn thay đổi.
+- Chạy server và trình duyệt Chromium: chế độ Người mới từ chối tạo suite có TC-PRS-CS-001 kèm lý do; đổi chế độ qua khung PIN (ngắn, đúng, sai) và lịch sử hiển thị đúng; tab Kiểm tra máy hiện nút Bật chặn và 11 ô tài khoản (mật khẩu là ô ẩn). Không có lỗi JavaScript (hai lỗi 403 trên console là hai lần nhập sai PIN có chủ đích).

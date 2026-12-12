@@ -9,14 +9,14 @@ import * as os from 'node:os';
  * Chỉ đưa lên các thư mục dữ liệu (DATA_PATHS); code và file bí mật không bao giờ được thêm.
  */
 
-const ROOT = process.cwd();
+const root = () => process.cwd();
 /** Thư mục/file dữ liệu người dùng Workbench được phép đồng bộ */
 export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json'];
 const MAIN = 'main';
 
 function git(args: string[], timeout = 60_000, raw = false): Promise<{ ok: boolean; out: string }> {
   return new Promise((resolve) => {
-    execFile('git', args, { cwd: ROOT, timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile('git', args, { cwd: root(), timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
       const out = String(stdout) + (err ? String(stderr || err.message) : '');
       resolve({ ok: !err, out: raw ? out : out.trim() });
     });

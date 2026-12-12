@@ -97,3 +97,135 @@ test('TC-WB-L01 khóa chạy: lượt sau bị chặn, khóa của tiến trình
   assert.equal(acquireRunLock('D', process.ppid).ok, true);
   fs.unlinkSync(LOCK_FILE);
 });
+
+// ---------- G-01: phân loại testcase có ghi dữ liệu ----------
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { writeReasons } from '../runner/core/impact';
+import { fileWriteMap, suiteImpactDeep } from './impact';
+import { getMode, hasLeadPin, modeLog, setMode } from './mode';
+import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
+import { syncDown, syncStatus, syncUp } from './sync';
+
+const step = (action: string, name: string, component?: string) => ({ action, name, component, data: '', raw: '', line: 1 });
+
+test('TC-WB-I01 bước chỉ xem/tìm/mở form là chỉ đọc; Save, mục menu, nút lạ là có ghi', () => {
+  assert.deepEqual(writeReasons([
+    step('Mở màn', 'Partner Search'), step('Nhập', 'Partner Name'), step('Bấm', 'Search'), step('Bấm', 'Detail', 'tab'),
+    step('Bấm', 'SAINEWSGN', 'liên kết'), step('Bấm', 'Create New'), step('Bấm', 'Edit'), step('Bấm', 'Show/Hide column'), step('Kiểm tra', 'Status'),
+  ]), []);
+  const r = writeReasons([step('Bấm', 'Save'), step('Bấm', 'Inactive', 'menu item'), step('Bấm', 'Đẩy sang hệ thống khác'), step('Bấm', 'Save')]);
+  assert.deepEqual(r, ['Bấm nút "Save"', 'Bấm mục menu "Inactive"', 'Bấm nút "Đẩy sang hệ thống khác" (chưa phân loại, coi là có ghi)']);
+});
+
+test('TC-WB-I02 suite chỉ đọc tính theo testcase thực chọn, không theo tên file', async () => {
+  const m = await fileWriteMap('specs/modules/Partner.xlsx');
+  const ro = m.auto.filter((id) => !m.writes.get(id)?.length);
+  assert.ok(ro.length >= 30, 'Partner phải còn nhiều TC chỉ đọc');
+  assert.ok(m.writes.get('TC-PRS-CS-001')?.length, 'TC đổi trạng thái phải bị coi là có ghi');
+  const ok = await suiteImpactDeep(suite({ tcIds: ro.slice(0, 3) }));
+  assert.equal(ok.readOnly, true);
+  const bad = await suiteImpactDeep(suite({ tcIds: [ro[0], 'TC-PRS-CS-001', 'TC-TRF-003'] }));
+  assert.equal(bad.readOnly, false);
+  assert.deepEqual(bad.writing.map((w) => w.id).sort(), ['TC-PRS-CS-001', 'TC-TRF-003']);
+  assert.match(bad.reason, /2 testcase có bước lưu\/đổi dữ liệu/);
+  // Suite cả file Partner (không chọn mã) cũng không còn được coi là chỉ đọc
+  assert.equal((await suiteImpactDeep(suite({ files: ['tests/tc.spec.ts'] }))).readOnly, false);
+});
+
+// ---------- Thư mục tạm cho test mode / health / sync ----------
+function inTmp<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
+  const prev = process.cwd();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-'));
+  process.chdir(dir);
+  return Promise.resolve().then(() => fn(dir)).finally(() => { process.chdir(prev); fs.rmSync(dir, { recursive: true, force: true }); });
+}
+const g = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+function gitInit(dir: string) {
+  g(dir, 'init', '-q', '-b', 'main'); g(dir, 'config', 'user.email', 'wb@test.local'); g(dir, 'config', 'user.name', 'wb');
+}
+
+test('TC-WB-P01 bật Nâng cao cần PIN Lead: lần đầu đặt PIN, sai PIN bị chặn và ghi log, về Người mới không cần PIN', () => inTmp(() => {
+  assert.equal(getMode(), 'nguoi-moi');
+  assert.equal(hasLeadPin(), false);
+  assert.equal(setMode('nang-cao', '12', 'Lan').ok, false, 'PIN dưới 4 ký tự không được đặt');
+  const first = setMode('nang-cao', '2468', 'Trinh');
+  assert.deepEqual([first.ok, first.pinCreated, getMode(), hasLeadPin()], [true, true, 'nang-cao', true]);
+  const settings = fs.readFileSync('.runner/workbench-settings.json', 'utf8');
+  assert.ok(!settings.includes('2468'), 'không lưu PIN dạng chữ');
+  assert.equal(setMode('nguoi-moi', undefined, 'Lan').ok, true);
+  const wrong = setMode('nang-cao', '1111', 'Lan');
+  assert.equal(wrong.ok, false); assert.match(wrong.error!, /PIN không đúng/); assert.equal(getMode(), 'nguoi-moi');
+  assert.equal(setMode('nang-cao', '', 'Lan').ok, false);
+  assert.equal(setMode('nang-cao', ' 2468 ', 'Trinh').ok, true);
+  const log = modeLog() as { to: string; who?: string; ok?: boolean; pinCreated?: boolean }[];
+  assert.equal(log.length, 5);
+  assert.deepEqual(log.map((x) => [x.to, x.who, x.ok === false]), [['nang-cao', 'Trinh', false], ['nang-cao', 'Lan', true], ['nang-cao', 'Lan', true], ['nguoi-moi', 'Lan', false], ['nang-cao', 'Trinh', false]]);
+  assert.ok(!fs.readFileSync('.runner/mode-log.jsonl', 'utf8').includes('2468'), 'log không chứa PIN');
+}));
+
+test('TC-WB-E01 form tài khoản: ghi đúng ô, giữ dòng khác, ô trống giữ giá trị cũ, không trả lại mật khẩu', () => inTmp(() => {
+  fs.mkdirSync('config');
+  fs.writeFileSync('config/.env.example', '# mẫu\nBASE_URL=\n# OPS_USER=\nOPS_PASS=\nOTHER=giu-nguyen\n');
+  const r1 = saveEnvForm({ BASE_URL: 'https://test.example/', OPS_USER: 'operator01', OPS_PASS: `a b"c'#\\1`, KHONG_CO: 'x' }, 'test');
+  assert.deepEqual(r1, { ok: true, changed: ['BASE_URL', 'OPS_USER', 'OPS_PASS'] });
+  const dotenv = require('dotenv') as typeof import('dotenv');
+  const v = dotenv.parse(fs.readFileSync('config/.env.test'));
+  assert.deepEqual([v.BASE_URL, v.OPS_USER, v.OPS_PASS, v.OTHER, v.KHONG_CO], ['https://test.example/', 'operator01', `a b"c'#\\1`, 'giu-nguyen', undefined]);
+  assert.deepEqual(saveEnvForm({ OPS_USER: '' }, 'test').ok, false, 'không điền ô nào thì báo');
+  assert.equal(saveEnvForm({ OPS_PASS: 'moi' }, 'test').ok, true);
+  const v2 = dotenv.parse(fs.readFileSync('config/.env.test'));
+  assert.deepEqual([v2.OPS_USER, v2.OPS_PASS], ['operator01', 'moi'], 'ô để trống giữ giá trị cũ');
+  assert.match(saveEnvForm({ BASE_URL: 'ftp://x' }, 'test').error!, /http/);
+  assert.match(saveEnvForm({ OPS_PASS: 'a\nB=1' }, 'test').error!, /xuống dòng/);
+  const st = JSON.stringify(envFormState('test'));
+  assert.ok(!st.includes('moi') && !st.includes('operator01'), 'form không trả tên đăng nhập/mật khẩu');
+  assert.ok(st.includes('https://test.example/'));
+}));
+
+test('TC-WB-H01 Kiểm tra máy: mục "Chặn đẩy thẳng main" vàng có nút, bấm thì xanh và hook chặn được push lên main', () => inTmp(async (dir) => {
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work);
+  fs.mkdirSync(path.join(work, '.githooks'));
+  fs.copyFileSync(path.join(__dirname, '..', '.githooks', 'pre-push'), path.join(work, '.githooks', 'pre-push'));
+  fs.chmodSync(path.join(work, '.githooks', 'pre-push'), 0o755);
+  fs.writeFileSync(path.join(work, 'a.txt'), '1'); g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote);
+  process.chdir(work);
+  const before = (await checkMachine('test')).items.find((i) => i.id === 'hook')!;
+  assert.equal(before.status, 'warn'); assert.equal(before.action?.id, 'install-hook');
+  assert.deepEqual(await installHook(), { ok: true });
+  const after = (await checkMachine('test')).items.find((i) => i.id === 'hook')!;
+  assert.equal(after.status, 'ok'); assert.equal(after.action, undefined);
+  assert.throws(() => g(work, 'push', '-q', 'origin', 'main'), /không đẩy thẳng lên main/);
+  g(work, 'push', '-q', 'origin', 'main:wb/thu'); // nhánh riêng vẫn đẩy được
+}));
+
+test('TC-WB-Y01 Đồng bộ lên: chỉ đẩy file testcase/suite lên nhánh wb/, main trên GitHub không đổi, file code ở lại máy', () => inTmp(async (dir) => {
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work);
+  fs.mkdirSync(path.join(work, 'qa')); fs.writeFileSync(path.join(work, 'qa', 'suites.json'), '[]');
+  fs.writeFileSync(path.join(work, 'server.ts'), '//1');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  const mainSha = g(remote, 'rev-parse', 'main');
+  process.chdir(work);
+
+  fs.mkdirSync('specs/modules', { recursive: true });
+  fs.writeFileSync('specs/modules/Thử nghiệm có dấu.xlsx', 'x');
+  fs.writeFileSync('qa/suites.json', '[{"id":"SUITE-X-01"}]');
+  fs.writeFileSync('server.ts', '//2');
+  const st = await syncStatus(true);
+  assert.deepEqual(st.dataChanges.sort(), ['qa/suites.json', 'specs/modules/Thử nghiệm có dấu.xlsx']);
+  assert.deepEqual(st.otherChanges, ['server.ts']);
+
+  const down = await syncDown();
+  assert.equal(down.ok, false, 'còn thay đổi thì không cho lấy bản mới');
+
+  const up = await syncUp('Thêm suite X', 'Lan Nguyễn');
+  assert.equal(up.ok, true, up.error ?? "");
+  assert.match(up.branch!, /^wb\/lan-nguyen-\d{8}-\d{4}$/);
+  assert.equal(g(remote, 'rev-parse', 'main'), mainSha, 'main trên remote không đổi');
+  const files = g(remote, 'diff', '--name-only', '-z', `main..${up.branch}`).split('\0').filter(Boolean).sort();
+  assert.deepEqual(files, ['qa/suites.json', 'specs/modules/Thử nghiệm có dấu.xlsx']);
+  assert.match(g(work, 'status', '--porcelain'), /server\.ts/, 'file code vẫn chưa commit trên máy');
+}));

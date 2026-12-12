@@ -5,6 +5,7 @@ import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './s
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
+import { suiteImpactDeep } from './impact';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -77,6 +78,8 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
     return Promise.resolve(null);
   }
   const args = ['test', ...playwrightArgs(s)];
+  // Chặn lớp thứ hai cho người mới: loại mọi test gắn @ghi-du-lieu (tests/tc.spec.ts)
+  if (getMode() === 'nguoi-moi') args.push('--grep-invert', '@ghi-du-lieu');
   const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid) };
   pushLog(`$ npx playwright ${args.slice(1).map((a) => (/\s|[()|?*]/.test(a) ? JSON.stringify(a) : a)).join(' ')}`);
   if (suiteEnv(s).TC_FILE) pushLog(`  TC_FILE=${suiteEnv(s).TC_FILE}`);
@@ -145,7 +148,8 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
   if (ex.error) return { ok: false, error: ex.error + (ex.notes.length ? '. ' + ex.notes.join('; ') : '') };
   list = ex.list;
   if (getMode() === 'nguoi-moi') {
-    const blocked = list.map((x) => ({ s: x, i: suiteImpact(x) })).filter((x) => !x.i.readOnly);
+    const checked = await Promise.all(list.map(async (x) => ({ s: x, i: await suiteImpactDeep(x) })));
+    const blocked = checked.filter((x) => !x.i.readOnly);
     if (blocked.length) {
       return {
         ok: false,

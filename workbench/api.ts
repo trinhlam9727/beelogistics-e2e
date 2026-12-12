@@ -2,13 +2,14 @@ import type * as http from 'node:http';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import {
-  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
+  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, normalizePlan, normalizeSuite, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
 } from './store';
 import { WORKBENCH_HTML } from './ui';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
-import { checkMachine } from './health';
+import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
+import { fileWriteMap, suiteImpactDeep } from './impact';
 import { syncDown, syncStatus, syncUp } from './sync';
-import { getMode, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
+import { getMode, hasLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
@@ -43,14 +44,29 @@ async function previewSuite(s: Suite) {
     if (one.error) errors.push(one.error);
     args.push(`TC_FILE=${file}`, ...one.args);
   }
+  // G-07: mã đã chọn mà không có trong danh sách chạy thì nói rõ lý do bằng câu thường
+  const listed = new Set(tests.map((t) => t.title.split(/\s+/)[0]));
+  const excluded: { id: string; reason: string }[] = [];
+  const novice = getMode() === 'nguoi-moi';
+  for (const [file, ids] of r.byFile) {
+    const m = await fileWriteMap(file);
+    for (const id of ids) {
+      if (listed.has(id)) continue;
+      let reason = 'không khớp bộ lọc của suite';
+      if (!m.auto.includes(id)) reason = 'chưa bật Chạy tự động (cột Note chưa có [Auto: Yes]) hoặc còn lỗi cú pháp';
+      else if (/-CS-\d+$/.test(id) && (!s.filter.project || s.filter.project === 'chromium')) reason = 'testcase đổi trạng thái, chỉ chạy ở project state-change (chế độ nâng cao)';
+      else if (novice && m.writes.get(id)?.length) reason = `có bước lưu/đổi dữ liệu (${m.writes.get(id)![0]}), chế độ người mới không chạy`;
+      excluded.push({ id, reason: `${reason} – ${file}` });
+    }
+  }
   if (r.missing.length) errors.push('Không tìm thấy trong file Excel nào: ' + r.missing.join(', '));
   if (r.duplicates.length) errors.push('Mã có ở nhiều file (dùng file trong specs/modules/): ' + r.duplicates.join('; '));
-  return { ok: r.byFile.size > 0, tests, args, ...(errors.length ? { error: errors.join('\n') } : {}) };
+  return { ok: r.byFile.size > 0, tests, args, excluded, ...(errors.length ? { error: errors.join('\n') } : {}) };
 }
 
 /** Liệt kê test mà suite chọn (playwright --list), không chạy test. Cần config/.env.<env> như khi chạy thật. */
 function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: string; file: string; tags: string[] }[]; error?: string; args: string[] }> {
-  const args = playwrightArgs(s);
+  const args = [...playwrightArgs(s), ...(getMode() === 'nguoi-moi' ? ['--grep-invert', '@ghi-du-lieu'] : [])];
   let cli: string;
   try {
     cli = require.resolve('@playwright/test/cli', { paths: [ROOT] });
@@ -60,7 +76,12 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
   return new Promise((resolve) => {
     execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
       const start = stdout.indexOf('{');
-      if (start < 0) return resolve({ ok: false, error: (stderr || stdout || String(err)).split('\n').slice(0, 6).join('\n'), args });
+      if (start < 0) {
+        const raw = stderr || stdout || String(err);
+        // G-07: không đưa lỗi Playwright thô tiếng Anh cho người dùng khi chỉ là không có test nào khớp
+        if (/No tests found/i.test(raw)) return resolve({ ok: true, tests: [], args });
+        return resolve({ ok: false, error: raw.split('\n').slice(0, 6).join('\n'), args });
+      }
       try {
         const json = JSON.parse(stdout.slice(start));
         const tests: { title: string; file: string; tags: string[] }[] = [];
@@ -71,6 +92,8 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
             const key = f + '::' + spec.title;
             if (seen.has(key)) continue;
             seen.add(key);
+            // Bước đăng nhập (project setup) không phải testcase, không đếm (G-07, U.9)
+            if (/(^|\/)setup\//.test(f) || /\.setup\.ts$/.test(f)) continue;
             tests.push({ title: spec.title, file: path.relative(ROOT, path.resolve(ROOT, 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
           }
           for (const s2 of suite.suites ?? []) walk(s2, f);
@@ -106,11 +129,12 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const [kind, id, action] = seg;
 
   if (kind === 'mode') {
-    if (method === 'GET') return send(res, 200, { mode: getMode() }), true;
+    if (method === 'GET') return send(res, 200, { mode: getMode(), hasPin: hasLeadPin(), log: modeLog() }), true;
     if (method === 'POST') {
       const b = await readBody(req);
       if (b?.mode !== 'nguoi-moi' && b?.mode !== 'nang-cao') return send(res, 400, { ok: false, error: 'Chế độ không hợp lệ' }), true;
-      return send(res, 200, { ok: true, mode: setMode(b.mode) }), true;
+      const r = setMode(b.mode, b.pin, b.who);
+      return send(res, r.ok ? 200 : 403, r), true;
     }
   }
   if (kind === 'sync') {
@@ -121,6 +145,11 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       return send(res, r.ok ? 200 : 400, r), true;
     }
     if (method === 'POST' && id === 'down') { const r = await syncDown(); return send(res, r.ok ? 200 : 400, r), true; }
+  }
+  if (kind === 'health' && method === 'POST' && id === 'install-hook') { const r = await installHook(); return send(res, r.ok ? 200 : 400, r), true; }
+  if (kind === 'env') {
+    if (method === 'GET') return send(res, 200, envFormState()), true;
+    if (method === 'POST') { const r = saveEnvForm(await readBody(req)); return send(res, r.ok ? 200 : 400, r), true; }
   }
   if (kind === 'health' && method === 'GET') return send(res, 200, await checkMachine()), true;
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
@@ -177,11 +206,25 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   }
 
   if (kind === 'suites') {
-    if (method === 'GET' && !id) return send(res, 200, { suites: loadSuites().map((x) => ({ ...x, impact: suiteImpact(x) })), mode: getMode() }), true;
+    if (method === 'GET' && !id) return send(res, 200, { suites: await Promise.all(loadSuites().map(async (x) => ({ ...x, impact: await suiteImpactDeep(x).catch(() => suiteImpact(x)) }))), mode: getMode() }), true;
     if (method === 'GET' && id && action === 'preview') {
       const s = loadSuites().find((x) => x.id === id);
       if (!s) return send(res, 404, { error: 'Không có suite này' }), true;
       return send(res, 200, await previewSuite(s)), true;
+    }
+    if ((method === 'POST' || method === 'DELETE') && getMode() === 'nguoi-moi') {
+      // G-05: người mới không sửa/xóa suite kỹ thuật (có test ghi dữ liệu) và chỉ tạo suite chỉ đọc
+      const body = method === 'POST' ? await readBody(req) : null;
+      const old = id ? loadSuites().find((x) => x.id === id) : undefined;
+      if (old && !(await suiteImpactDeep(old)).readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới: ${old.id} là suite kỹ thuật (có test ghi dữ liệu), chỉ Lead QA sửa hoặc xóa được.` }), true;
+      if (body) {
+        const imp = await suiteImpactDeep(normalizeSuite(body));
+        if (!imp.readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới chỉ tạo suite chỉ đọc: ${imp.reason}.` }), true;
+        const r = upsertSuite(body, !id);
+        return send(res, r.ok ? 200 : 400, r), true;
+      }
+      const r = deleteSuite(id!);
+      return send(res, r.ok ? 200 : 400, r), true;
     }
     if (method === 'POST') {
       const body = await readBody(req);
@@ -206,6 +249,18 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
         out.push({ suite: sid, ...(s ? await previewSuite(s) : { ok: false, error: 'Không có suite', args: [] }) });
       }
       return send(res, 200, { plan: plan.id, suites: out }), true;
+    }
+    if ((method === 'POST' || method === 'DELETE') && getMode() === 'nguoi-moi') {
+      const body = method === 'POST' ? await readBody(req) : null;
+      const target = body ? normalizePlan(body) : loadPlans().find((x) => x.id === id);
+      const all = loadSuites();
+      for (const sid of [...(target?.suites ?? []), ...((id && loadPlans().find((x) => x.id === id)?.suites) || [])]) {
+        const su = all.find((x) => x.id === sid);
+        if (su && !(await suiteImpactDeep(su)).readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới: plan có suite kỹ thuật ${sid}, chỉ Lead QA tạo, sửa hoặc xóa được.` }), true;
+      }
+      if (body) { const r = upsertPlan(body, !id); return send(res, r.ok ? 200 : 400, r), true; }
+      const r = deletePlan(id!);
+      return send(res, r.ok ? 200 : 400, r), true;
     }
     if (method === 'POST') {
       const body = await readBody(req);
