@@ -1465,6 +1465,62 @@ exec "${realGit}" "$@"
   } finally { process.env.PATH = prevPath; }
 }));
 
+test('TC-WB-G44a luật file của Đồng bộ: project.json, README, .env.example là dữ liệu; mọi .env khác, .auth/, .runner/ không bao giờ là dữ liệu; .env.example có giá trị thật thì bị phát hiện', async () => {
+  const { isSecretPath, envExampleSecrets } = await import('./sync');
+  for (const f of ['project.json', 'README.md', 'config/.env.example', 'config/harvest.json', 'config/labels.json', 'config/modules.json', 'qa/suites.json', 'specs/modules/A.xlsx'])
+    assert.equal(isDataPath(f), true, f + ' là dữ liệu');
+  for (const f of ['config/.env.test', 'config/.env.uat', 'config/.env', '.env', '.env.test', 'specs/.env.test', 'qa/.env', '.auth/test-user.json', 'specs/.auth/x.json', '.runner/workbench-settings.json', 'config/.ENV.TEST', '/projects/b/config/.env.test'])
+    { assert.equal(isSecretPath(f), true, f + ' là file bí mật'); assert.equal(isDataPath(f), false, f + ' không bao giờ đồng bộ'); }
+  assert.equal(isSecretPath('config/.env.example'), false);
+  assert.deepEqual(envExampleSecrets('# mẫu\nBASE_URL=https://x.test\nUI_LANG=en\nOPS_USER=\nOPS_PASS=\nAPI_KEY=<điền>\n'), []);
+  assert.deepEqual(envExampleSecrets('OPS_USER=lan\nOPS_PASS="MatKhau 1"\nAPP_TOKEN=abc # cũ\nX_PIN=2468\nNOTE=ok\n'), ['OPS_USER', 'OPS_PASS', 'APP_TOKEN', 'X_PIN']);
+});
+
+test('TC-WB-G44b project mới tạo cạnh FMS: không chặn Lấy bản mới của FMS; mở project mới rồi Đồng bộ lên thì gửi project.json, README, .env.example, harvest.json (G-28), KHÔNG gửi .env.test/.auth/.runner; .env.example có mật khẩu thật thì chặn, không gửi gì', () => inTmp(async (dir) => {
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work); g(work, 'config', 'core.autocrlf', 'false');
+  const a = path.join(work, 'projects', 'fms'), b = path.join(work, 'projects', 'demo2');
+  fs.mkdirSync(path.join(a, 'qa'), { recursive: true }); fs.writeFileSync(path.join(a, 'project.json'), '{"name":"fms"}'); fs.writeFileSync(path.join(a, 'qa', 'suites.json'), '[]');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  const lead = path.join(dir, 'lead'); g(dir, 'clone', '-q', remote, lead); g(lead, 'config', 'user.email', 'l@t'); g(lead, 'config', 'user.name', 'lead');
+  // Project mới trên máy (như trang 1.1 tạo), kèm file bí mật; repo giả KHÔNG có .gitignore để luật chặn tự đứng được
+  const put = (f: string, c: string) => { fs.mkdirSync(path.dirname(path.join(b, f)), { recursive: true }); fs.writeFileSync(path.join(b, f), c); };
+  put('project.json', '{"name":"demo2"}'); put('README.md', '# Demo 2'); put('config/.env.example', 'DEMO2_USER=\nDEMO2_PASS=\n');
+  put('config/harvest.json', '{"screens":[]}'); put('config/modules.json', '{}'); put('qa/suites.json', '[{"id":"S1"}]');
+  put('config/.env.test', 'DEMO2_USER=lan\nDEMO2_PASS=bimat\n'); put('.auth/test-user.json', '{}'); put('.runner/workbench-settings.json', '{}');
+  const prevDir = process.env.QA_PROJECT_DIR;
+  try {
+    // 1) Đang mở FMS: file của demo2 không phải "file lạ" của FMS, Lấy bản mới vẫn được
+    process.env.QA_PROJECT_DIR = a; process.chdir(a);
+    let st = await syncStatus(false);
+    assert.deepEqual(st.otherChanges, [], 'file project khác không chặn');
+    assert.deepEqual(st.dataChanges, []);
+    assert.equal(st.otherProjects?.[0]?.name, 'demo2');
+    assert.ok(!st.otherProjects![0].files.some((f) => /\.env\.test|\.auth|\.runner/.test(f)), 'danh sách không nêu file bí mật');
+    fs.writeFileSync(path.join(lead, 'NEW.md'), 'x'); g(lead, 'add', '-A'); g(lead, 'commit', '-qm', 'lead'); g(lead, 'push', '-q', 'origin', 'main');
+    const down = await syncDown();
+    assert.equal(down.ok, true, down.error ?? '');
+    assert.ok(fs.existsSync(path.join(work, 'NEW.md')), 'đã lấy bản mới');
+    // 2) Mở demo2: Đồng bộ lên gửi đủ khung project, không gửi file bí mật
+    process.env.QA_PROJECT_DIR = b; process.chdir(b);
+    st = await syncStatus(false);
+    for (const f of ['project.json', 'README.md', 'config/.env.example', 'config/harvest.json', 'config/modules.json', 'qa/suites.json']) assert.ok(st.dataChanges.includes(f), 'gửi ' + f);
+    assert.ok(!st.dataChanges.some((f) => /\.env\.test|\.auth|\.runner/.test(f)));
+    // .env.example lỡ có mật khẩu thật: chặn, không tạo nhánh, không gửi gì
+    put('config/.env.example', 'DEMO2_USER=\nDEMO2_PASS=bimat\n');
+    let up = await syncUp('Thêm project demo2', 'Lead');
+    assert.equal(up.ok, false);
+    assert.match(up.error!, /\.env\.example đang có giá trị thật ở DEMO2_PASS/);
+    assert.equal(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', 'không tạo nhánh khi bị chặn');
+    put('config/.env.example', 'DEMO2_USER=\nDEMO2_PASS=\n');
+    up = await syncUp('Thêm project demo2', 'Lead');
+    assert.equal(up.ok, true, up.error ?? '');
+    const sent = g(remote, 'ls-tree', '-r', '--name-only', up.branch!).split('\n');
+    for (const f of ['project.json', 'README.md', 'config/.env.example', 'config/harvest.json', 'qa/suites.json']) assert.ok(sent.includes('projects/demo2/' + f), 'trên GitHub có ' + f);
+    assert.deepEqual(sent.filter((f) => /\.env\.test|\/\.auth\/|\/\.runner\//.test(f)), [], 'không file bí mật nào lên GitHub');
+  } finally { if (prevDir === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prevDir; }
+}));
+
 // ---------- G-42 + G-41 + G-40: đăng nhập theo đúng đường người dùng bấm ----------
 test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến trình con login-role.ts, project.json có path tương đối "/login": đăng nhập được, lưu phiên; sai mật khẩu thì dòng vai đỏ và câu báo không bị ghi đè (G-41); vai có phiên vẫn có nút Đăng nhập lại (G-40)', { timeout: 180_000 }, async (t) => {
   const exe = chromiumExe();

@@ -753,6 +753,8 @@ async function loadSync(fetchMain) {
   else lines.push('Chưa hỏi lại GitHub sau thao tác vừa rồi; bấm Kiểm tra lại để xem máy có chậm so với main không.');
   const adv = document.body.classList.contains('m-nang-cao');
   lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ' + (adv ? ': ' + r.dataChanges.join(', ') : '.') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
+  // G-44: project khác trên máy có thay đổi (ví dụ project vừa tạo ở 1.1): không chặn gì, chỉ nhắc cách gửi
+  for (const op of r.otherProjects || []) lines.push('Project "' + op.name + '" có ' + op.files.length + ' file mới hoặc đã sửa trên máy. Muốn gửi lên: vào 1.1 Project, mở project đó, rồi bấm Đồng bộ lên ở đây.');
   const real = r.otherChanges.filter((f) => !(r.eolOnly || []).includes(f));
   if ((r.eolOnly || []).length) lines.push((r.eolOnly || []).length + ' file chỉ khác ký tự xuống dòng (không phải thay đổi thật): "Lấy bản mới nhất" sẽ tự bỏ.');
   if (real.length) lines.push('Có ' + real.length + ' file không phải testcase bị sửa trên máy, sẽ KHÔNG được đồng bộ' + (adv ? ': ' + real.slice(0, 8).join(', ') : '') + '. Nếu không cố ý sửa: GitHub Desktop → chuột phải file → Discard changes.');
