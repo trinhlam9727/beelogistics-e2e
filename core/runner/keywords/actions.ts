@@ -7,6 +7,7 @@ import { colIndex, columns, readTable } from '../adapters/table';
 import { selectOption } from '../adapters/select';
 import { locate } from '../resolver/locate';
 import { scopeOf } from '../resolver/scope';
+import { irreversibleAllowed, isIrreversibleName } from '../../guard';
 
 /** Mở màn hình theo danh mục (config/labels.json) hoặc mở trực tiếp URL. */
 export const open: KeywordHandler = {
@@ -66,7 +67,7 @@ function tick(action: 'Tick' | 'Bỏ tick'): KeywordHandler {
       let cb;
       const m = /^dòng (.+?) = (.+)$/.exec(s.data.trim());
       if (s.name === 'Select row' && m) {
-        // Màn hình nhiều bảng (View Detail có Partner Roles và Role Detail): lấy bảng có cột cần tìm
+        // Màn hình nhiều bảng (màn chi tiết có hai bảng con): lấy bảng có cột cần tìm
         const tables = ctx.page.getByRole('table');
         await tables.first().waitFor({ state: 'attached' });
         let table = tables.first();
@@ -100,6 +101,8 @@ export const click: KeywordHandler = {
   action: 'Bấm',
   components: ['nút', 'link', 'tab', 'tab con', 'menu item'],
   async run(ctx, s) {
+    // Chốt chặn lần hai (lần một ở spec): không bao giờ bấm nút không đảo ngược khi máy chưa cho phép
+    if (isIrreversibleName(s.name) && !irreversibleAllowed()) throw new UserError(`Bước "${s.raw}" là bước không đảo ngược, máy chưa đặt ALLOW_IRREVERSIBLE=1 nên không bấm`);
     const el = await locate(ctx, s.component!, s.name, scopeOf(s.data));
     const mark = ctx.net.mark();
     await el.click();

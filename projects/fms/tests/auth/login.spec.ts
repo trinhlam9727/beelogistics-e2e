@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { LoginPage } from '@qa/core/pages/auth/LoginPage';
-import { HeaderBar } from '@qa/core/pages/components/HeaderBar';
+import { LoginPage } from '@pages/auth/LoginPage';
+import { HeaderBar } from '@pages/components/HeaderBar';
 import data from '@data/auth/login.json';
 
 const env = process.env;

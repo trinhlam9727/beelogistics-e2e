@@ -8,6 +8,7 @@ import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
 import { selectTcIds, suiteImpactDeep } from './impact';
+import { projectRoot } from '../paths';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -16,9 +17,10 @@ import { selectTcIds, suiteImpactDeep } from './impact';
  * Không tự bật ALLOW_IRREVERSIBLE: bước không đảo ngược chỉ chạy khi người chạy đã tự đặt biến này trong máy.
  */
 
-const ROOT = process.cwd();
-const RESULTS = path.join(ROOT, 'results');
-const HISTORY = path.join(ROOT, '.runner', 'workbench-runs.json');
+/** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
+const ROOT = () => projectRoot();
+const RESULTS = () => path.join(ROOT(), 'results');
+const HISTORY = () => path.join(ROOT(), '.runner', 'workbench-runs.json');
 const PROGRESS = '@@wb ';
 const MAX_LOG = 4000;
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
@@ -78,15 +80,15 @@ function pushLog(line: string) {
 
 function saveHistory(st: RunState) {
   let list: unknown[] = [];
-  try { list = JSON.parse(fs.readFileSync(HISTORY, 'utf8')); } catch { /* chưa có */ }
+  try { list = JSON.parse(fs.readFileSync(HISTORY(), 'utf8')); } catch { /* chưa có */ }
   const { log: _l, logOffset: _o, recent: _r, ...rest } = st;
   list = [rest, ...(Array.isArray(list) ? list : [])].slice(0, 100);
-  fs.mkdirSync(path.dirname(HISTORY), { recursive: true });
-  fs.writeFileSync(HISTORY, JSON.stringify(list, null, 2), 'utf8');
+  fs.mkdirSync(path.dirname(HISTORY()), { recursive: true });
+  fs.writeFileSync(HISTORY(), JSON.stringify(list, null, 2), 'utf8');
 }
 
 export function runHistory(): unknown[] {
-  try { const l = JSON.parse(fs.readFileSync(HISTORY, 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; }
+  try { const l = JSON.parse(fs.readFileSync(HISTORY(), 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; }
 }
 
 /** U.11: sự kiện tiến độ từ runner/report/progress-reporter.ts */
@@ -111,7 +113,7 @@ function onProgress(part: RunPart, json: string) {
 function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promise<number | null> {
   let cli: string;
   try {
-    cli = require.resolve('@playwright/test/cli', { paths: [ROOT] });
+    cli = require.resolve('@playwright/test/cli', { paths: [ROOT()] });
   } catch {
     pushLog('Chưa cài @playwright/test (chạy npm ci)');
     return Promise.resolve(null);
@@ -123,7 +125,7 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
   pushLog(`$ npx playwright ${args.slice(1).map((a) => (/\s|[()|?*]/.test(a) ? JSON.stringify(a) : a)).join(' ')}`);
   if (suiteEnv(s).TC_FILE) pushLog(`  TC_FILE=${suiteEnv(s).TC_FILE}`);
   return new Promise((resolve) => {
-    child = spawn(process.execPath, [cli, ...args], { cwd: ROOT, env, windowsHide: true });
+    child = spawn(process.execPath, [cli, ...args], { cwd: ROOT(), env, windowsHide: true });
     let buf = '';
     const onData = (d: Buffer) => {
       buf += d.toString('utf8');
@@ -342,11 +344,11 @@ interface ResultSummary { runId: string; generatedAt: string; environment: strin
 
 /** Danh sách các lần chạy có results/<runId>/results.json, mới nhất trước */
 export function listResults(): ResultSummary[] {
-  if (!fs.existsSync(RESULTS)) return [];
+  if (!fs.existsSync(RESULTS())) return [];
   const out: ResultSummary[] = [];
-  for (const d of fs.readdirSync(RESULTS, { withFileTypes: true })) {
+  for (const d of fs.readdirSync(RESULTS(), { withFileTypes: true })) {
     if (!d.isDirectory()) continue;
-    const f = path.join(RESULTS, d.name, 'results.json');
+    const f = path.join(RESULTS(), d.name, 'results.json');
     if (!fs.existsSync(f)) continue;
     try {
       const r = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -360,7 +362,7 @@ export function listResults(): ResultSummary[] {
 
 export function readResult(runId: string): unknown {
   if (!RUN_ID_RE.test(runId) || runId.includes('..')) throw new Error('Mã lần chạy không hợp lệ');
-  const f = path.join(RESULTS, runId, 'results.json');
+  const f = path.join(RESULTS(), runId, 'results.json');
   if (!fs.existsSync(f)) throw new Error('Không thấy results/' + runId + '/results.json');
   return JSON.parse(fs.readFileSync(f, 'utf8'));
 }

@@ -36,15 +36,32 @@ cai-dat.bat  mo-workbench.bat   # một bộ cài dùng chung
 
 ## 2. project.json (phần riêng duy nhất mà lõi đọc)
 
-- `name`, `title`, `uiLang`.
-- `environments`: tên môi trường kèm `baseUrl`, mặc định là `test`. File `.env.<môi trường>` vẫn chứa mật khẩu, không đưa vào Git.
-- `roles`: danh sách vai. Mỗi vai có `id`, `label`, `userVar`, `passVar`, `required`, `default`.
-- `login`: `path`, cách tìm ô tên đăng nhập, ô mật khẩu và nút đăng nhập (theo nhãn hoặc selector), dấu hiệu đã vào được, bước sau đăng nhập (ví dụ đổi giao diện sang English).
-- `menu`: cách mở menu bên trái theo catalog.
-- `tcPrefix`, `modulesFile`, `catalogFiles`, `tcFile` mặc định.
-- `irreversibleKeywords`: các bước không đảo ngược, ví dụ Issue, Post, Cancel.
+Bản chốt sau S.2. Kiểu dữ liệu đầy đủ ở `core/project.ts` (`ProjectConfig`), bản FMS ở `projects/fms/project.json`. Thiếu file thì lõi dùng cấu hình chung tối thiểu (1 vai `user`, biến `APP_USER`/`APP_PASS`).
+
+| Mục | Ý nghĩa | FMS |
+|---|---|---|
+| `name`, `title` | Tên thư mục, tên hiện trên Workbench và tiêu đề báo cáo | `fms`, "FMS (Oxen One)" |
+| `uiLang`, `locale` | Ngôn ngữ giao diện ứng dụng, locale trình duyệt | en, en-US |
+| `environments` | Môi trường hợp lệ và `baseUrl` mặc định. `BASE_URL` trong `config/.env.<môi trường>` vẫn được ưu tiên | test (có địa chỉ), uat, dev |
+| `roles` | Vai: `id`, `label`, `userVar`, `passVar`, `nameVar`, `required`, `excelRole`, `showInHealth` | ops (bắt buộc), test1, sales, pricing, manager, inactive |
+| `defaultRole`, `roleOptions` | Vai mặc định; giá trị gợi ý cho cột Role trong Excel | ops |
+| `login` | Trang, ô tên, ô mật khẩu, nút, dấu hiệu đã vào, bước trước và sau đăng nhập. Mỗi phần tử tả bằng `label`/`placeholder`/`role`+`name`/`text`/`css` | chọn ngôn ngữ, Username, Password, Login |
+| `languageGuard` | Giữ ngôn ngữ giao diện trước mỗi màn | nút ngôn ngữ phải hiện ENG |
+| `irreversibleButtons` | Mẫu tên nút không đảo ngược (biểu thức chính quy). Testcase bấm nút khớp mẫu bị bỏ qua nếu máy không đặt `ALLOW_IRREVERSIBLE=1` | Issue, Post, Issue & Post, Mark (as) Sent, Reverse, Refund, Void, Cancel + tên chứng từ, Delete. Nút `Cancel` đóng hộp thoại không bị chặn |
+| `examples`, `placeholders` | Ví dụ dưới từng loại câu và gợi ý ô nhập trên Workbench | ví dụ màn Partner |
+| `bugLog`, `bugModules`, `dashboard` | Log bug và nguồn số liệu cho trang tổng hợp | log bug release 08/12, 166/282 TC |
+| `legacyModuleTags`, `stateChangeIdPattern`, `defaultTcFile` | Tag module cho file Excel cũ, mẫu ID testcase đổi dữ liệu dùng chung, file testcase mặc định | `-CS-\d+$`, Partner.xlsx |
+
+`validateProject()` kiểm file này và báo lỗi bằng câu thường, ví dụ: "Vai "user" khai hai lần", "Mục login thiếu "password"", "Không môi trường nào có baseUrl…", "baseUrl … phải bắt đầu bằng http:// hoặc https://". Khi chạy mà môi trường không có địa chỉ: "Môi trường "uat" chưa có địa chỉ web: thêm "baseUrl" … hoặc đặt BASE_URL trong config/.env.uat".
 
 ## 3. Các bước và nghiệm thu
+
+Danh sách việc chi tiết (mã S.0.1–S.7.5, tiêu chí xong, cách giám sát kiểm) nằm ở tab "Tách lõi" trong sheet giám sát. PR và tài liệu dùng đúng các mã đó.
+
+**Luật (S.0.3)**:
+- Mỗi bước S.x là một PR, không trộn sửa tính năng.
+- Chuyển file bằng `git mv` để giữ lịch sử. `git log --follow <file>` vẫn thấy lịch sử cũ.
+
 
 | Mã | Việc | Ngày | Nghiệm thu |
 |---|---|---|---|
@@ -83,4 +100,143 @@ Tổng cộng 5–6,5 ngày. Mỗi bước là một PR, kèm unit test và ghi 
   - Unit: 40 + 10 = 50, gồm 48 test cũ và 2 test mới.
   - Lint scenarios, rules, qa, modules, permissions và dashboard (103 bug) đều đạt.
   - Đã chạy thử Workbench: mở đủ các tab không có lỗi, và chạy suite ALL-RATE ra kết quả trong `projects/fms/results/`.
+- **S.1.3 Gốc đường dẫn**: `core/paths.ts` có `projectRoot()` (biến `QA_PROJECT_DIR` hoặc thư mục đang chạy), `coreRoot()`, `repoRoot()`, `inProject()`.
+  - Trong `core/` không còn `process.cwd()` nào ngoài `paths.ts`.
+  - Các hằng đường dẫn tính lúc nạp (ROOT, RESULTS, khóa chạy) đã đổi thành hàm, đọc lại mỗi lần dùng.
+  - Test TC-CORE-S03: đổi project giữa chừng mà PIN, chế độ, khóa chạy và trạng thái plan không lẫn giữa 2 project.
+  - Chạy Workbench từ thư mục khác bằng `QA_PROJECT_DIR=…/projects/fms` vẫn đúng.
+- **S.1.4**: `core/playwright/config.ts` có `defineQaConfig()` lo khóa chạy, môi trường, bộ ghi kết quả, cách ly, chromium/state-change. `projects/fms/playwright.config.ts` chỉ còn khai 4 bước đăng nhập thêm. `playwright --list` vẫn 170 test, 63 TC tự động: Partner 53, Tariff 6, và 1 TC ở mỗi file Rate-Cost, Workspace, Pending-Approval, Sales-Config.
+- **S.1.1**: thêm `core/CHANGELOG.md`.
+- **build-dashboard còn ở lõi** vì nó dựng trang tổng hợp từ `results/` của bất kỳ project nào. Phần riêng FMS trong file này (đường dẫn log bug, tiêu đề, file đánh giá Billing) chuyển vào project.json ở S.2.5.
 - **Còn tạm**: test lõi (`core/workbench/workbench.test.ts`) vẫn dùng dữ liệu FMS. S.2 và S.4 sẽ chuyển sang project mẫu.
+
+## 6. Kết quả S.2 (12/12)
+
+| Mã | Đã làm | Bằng chứng |
+|---|---|---|
+| S.2.1 | `core/project.ts`: kiểu `ProjectConfig`, `loadProject()` đọc lại khi file đổi (theo thời điểm sửa), hàm vai/biến môi trường, `validateProject()` | TC-CORE-S04, S05 |
+| S.2.2 | Vai và tài khoản lấy từ project.json: `env.ts` (môi trường hợp lệ, `baseUrl`, `users`, `authFile`), Kiểm tra máy (`health.ts`), `modules.ts`, `tc-module.ts`, `/api/status`, công cụ thu nhãn. Không còn `'ops'`, `OPS_USER` trong lõi. Thêm `MANAGER_*` vào `.env.example` cho khớp project.json | TC-WB-E01, H01 chạy trong thư mục tạm có project.json |
+| S.2.3 | Ngôn ngữ giao diện: `ensureUiLanguage()` chạy theo `languageGuard` (giữ tên `ensureEnglish` để không đổi bộ chạy) | Typecheck, 63 TC liệt kê như cũ |
+| S.2.4 | Đăng nhập theo cấu hình: `core/pages/login.ts` (`ConfiguredLogin`), `core/locator-cfg.ts`, bước đăng nhập chung `core/playwright/setup/auth.setup.ts` dùng khi project không có bước riêng. `LoginPage`/`HeaderBar` của Oxen chuyển vào `projects/fms/pages/` | TC-CORE-S07: đăng nhập thật trên trang mẫu, có bước sau đăng nhập |
+| S.2.5 | Chuỗi FMS ra khỏi lõi: ví dụ câu, gợi ý ô nhập (`workbenchHtml()` + `placeholders`), tiêu đề Workbench và tên file zip, tag module cũ, mẫu ID state-change, module cho bản nháp bug, nguồn dashboard. Xoá `config/dashboard.json` (đã vào project.json). Spec keyword chuyển vào lõi (`defineKeywordTests`), FMS chỉ còn 1 dòng gọi kèm fixture | Grep từ khoá FMS trong mã lõi = 0 (xem dưới) |
+| S.2.6 | Bước không đảo ngược theo project: `core/guard.ts`; spec bỏ qua testcase có bước khớp `irreversibleButtons` khi chưa đặt `ALLOW_IRREVERSIBLE=1` và gắn tag `@khong-dao-nguoc`; keyword Bấm chặn lần hai. Bước Issue AR của FMS dùng chung hàm `irreversibleAllowed()` | TC-CORE-S06: FMS chặn Issue/Post/Cancel chứng từ, không chặn Cancel hộp thoại; project không khai thì không chặn |
+| S.2.7 | Bộ ghi kết quả lấy file spec chứa test (không phải nơi gọi `test()`), nên testcase keyword vẫn ghi `tests/tc.spec.ts` | Chạy thật 1 TC: `file = tests/tc.spec.ts`, `module = Partner` |
+
+**Kiểm tra lại toàn bộ (12/12 23:2x)**:
+- `npm run typecheck` (lõi + FMS) đạt. Unit 45 + 10 = 55/55 (thêm S04–S07).
+- `playwright --list`: 170 test / 32 file, trùng từng dòng với PR 41 (chỉ khác dòng chào có tên project). 63 TC tự động: Partner 53, Tariff 6, Rate-Cost 1, Workspace 1, Pending-Approval 1, Sales-Config 1.
+- lint-scenarios, lint-rules, lint-qa (5 suite, 2 plan, 30 file), lint-modules (164 TC), lint-permissions, dashboard (166/282 TC Auto, 103 bug) đạt như cũ.
+- Workbench chạy trong `projects/fms`: tiêu đề "QA Workbench – FMS (Oxen One)", gợi ý `/sales/quotation`. Chạy với `QA_PROJECT_DIR` trỏ thư mục trống: tiêu đề "QA Workbench – Project", gợi ý chung `/sales/orders`.
+- Grep `Oxen|Partner|Quotation|Inquiry|Tariff|Booking|Shipment|Billing|Consol|FCL|LCL|sale01|operator01|OPS_USER` (nguyên từ) trong `core/` trừ test và dữ liệu test = 0. Còn trong `workbench.test.ts` và `fixtures/onboarding` (đáp án bài tập nhập môn dùng màn Partner): chuyển sang project demo ở S.4/S.6. Mẫu báo lỗi `fixtures/report` đã đổi sang "Customer".
+
+**Còn lại cho bước sau**: page object 2 tầng (S.3), lệnh `check-core` tự grep và chặn import ngược trong CI (S.4), test lõi dùng project demo thay FMS (S.4/S.6).
+
+## 7. Bảng phân loại file (S.0.1, S.0.2)
+
+Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.
+
+Các công cụ chỉ phục vụ FMS (S.0.2) đã sang project:
+- export-tariff-tc, export-p2-tc, tag-billing-tcs
+- export-scenarios, export-rules, export-permissions và các lint tương ứng
+- dump-*, data-ledger
+- utils/billing-calc, utils/data-factory
+- runner/scenario, runner/rules
+- oracle, actions, pages/fms
+
+Lõi chỉ còn các phần mà project nào cũng dùng.
+
+| File cũ | Chỗ mới | Lõi/Project | Lý do |
+|---|---|---|---|
+| `fixtures/index.ts` | `projects/fms/fixtures/index.ts` | Project FMS | Fixture đăng nhập theo vai của FMS |
+| `pages/auth/LoginPage.ts` | `core/pages/auth/LoginPage.ts` | Lõi | Lớp nền giao diện (S.3 tách tiếp phần riêng FMS) |
+| `pages/components/HeaderBar.ts` | `core/pages/components/HeaderBar.ts` | Lõi | Lớp nền giao diện (S.3 tách tiếp phần riêng FMS) |
+| `pages/components/SideMenu.ts` | `core/pages/components/SideMenu.ts` | Lõi | Lớp nền giao diện (S.3 tách tiếp phần riêng FMS) |
+| `pages/fms/BillingPages.ts` | `projects/fms/pages/fms/BillingPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/BookingPages.ts` | `projects/fms/pages/fms/BookingPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/ConsolPages.ts` | `projects/fms/pages/fms/ConsolPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/InquiryPages.ts` | `projects/fms/pages/fms/InquiryPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/QuotationPage.ts` | `projects/fms/pages/fms/QuotationPage.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/ShipmentJobPages.ts` | `projects/fms/pages/fms/ShipmentJobPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/StatusPages.ts` | `projects/fms/pages/fms/StatusPages.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/flows.ts` | `projects/fms/pages/fms/flows.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `pages/fms/ui.ts` | `projects/fms/pages/fms/ui.ts` | Project FMS | Page object nghiệp vụ FMS |
+| `playwright.config.ts` | `projects/fms/playwright.config.ts` | Project FMS | Cấu hình Playwright của FMS (gọi defineQaConfig của lõi) |
+| `playwright.config.ts` | `projects/fms/playwright.config.ts` | Project FMS | Cấu hình Playwright của FMS (gọi defineQaConfig của lõi) |
+| `runner/adapters/select.ts` | `core/runner/adapters/select.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/adapters/table.ts` | `core/runner/adapters/table.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/catalog.ts` | `core/runner/core/catalog.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/collation.ts` | `core/runner/core/collation.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/describe.ts` | `core/runner/core/describe.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/errors.ts` | `core/runner/core/errors.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/impact.ts` | `core/runner/core/impact.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/language.ts` | `core/runner/core/language.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/prepare.ts` | `core/runner/core/prepare.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/registry.ts` | `core/runner/core/registry.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/runner.ts` | `core/runner/core/runner.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/settle.ts` | `core/runner/core/settle.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/steps.ts` | `core/runner/core/steps.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/tokens.ts` | `core/runner/core/tokens.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/core/types.ts` | `core/runner/core/types.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/excel/load.ts` | `core/runner/excel/load.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/excel/reader.ts` | `core/runner/excel/reader.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/keywords/actions.ts` | `core/runner/keywords/actions.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/keywords/check.ts` | `core/runner/keywords/check.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/keywords/index.ts` | `core/runner/keywords/index.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/report/bug-draft-reporter.ts` | `core/runner/report/bug-draft-reporter.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/report/explain.ts` | `core/runner/report/explain.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/report/json-reporter.ts` | `core/runner/report/json-reporter.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/report/progress-reporter.ts` | `core/runner/report/progress-reporter.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/report/xlsx-reporter.ts` | `core/runner/report/xlsx-reporter.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/resolver/locate.ts` | `core/runner/resolver/locate.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/resolver/overrides.ts` | `core/runner/resolver/overrides.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/resolver/scope.ts` | `core/runner/resolver/scope.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/rules/load.ts` | `projects/fms/runner/rules/load.ts` | Project FMS | Luật trạng thái/phân quyền của FMS (state-machine, permissions) |
+| `runner/rules/permissions-sync.ts` | `projects/fms/runner/rules/permissions-sync.ts` | Project FMS | Luật trạng thái/phân quyền của FMS (state-machine, permissions) |
+| `runner/rules/permissions.ts` | `projects/fms/runner/rules/permissions.ts` | Project FMS | Luật trạng thái/phân quyền của FMS (state-machine, permissions) |
+| `runner/rules/sync.ts` | `projects/fms/runner/rules/sync.ts` | Project FMS | Luật trạng thái/phân quyền của FMS (state-machine, permissions) |
+| `runner/run-lock.ts` | `core/runner/run-lock.ts` | Lõi | Bộ chạy keyword chung (đọc Excel, tìm phần tử theo catalog, ghi kết quả), không gắn nghiệp vụ |
+| `runner/scenario/load.ts` | `projects/fms/runner/scenario/load.ts` | Project FMS | Kịch bản E2E dữ liệu của FMS |
+| `runner/scenario/sync.ts` | `projects/fms/runner/scenario/sync.ts` | Project FMS | Kịch bản E2E dữ liệu của FMS |
+| `server.ts` | `core/server.ts` | Lõi | Máy chủ Workbench |
+| `tools/build-dashboard.ts` | `core/tools/build-dashboard.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/data-ledger.ts` | `projects/fms/tools/data-ledger.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/dump-rules.ts` | `projects/fms/tools/dump-rules.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/dump-scenarios.ts` | `projects/fms/tools/dump-scenarios.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-label-sheet.ts` | `core/tools/export-label-sheet.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/export-manual-sheet.ts` | `core/tools/export-manual-sheet.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/export-p2-tc.ts` | `projects/fms/tools/export-p2-tc.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-permissions.ts` | `projects/fms/tools/export-permissions.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-rules.ts` | `projects/fms/tools/export-rules.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-scenarios.ts` | `projects/fms/tools/export-scenarios.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-tariff-tc.ts` | `projects/fms/tools/export-tariff-tc.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/export-tc.ts` | `core/tools/export-tc.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/harvest-labels.ts` | `core/tools/harvest-labels.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/lint-modules.ts` | `core/tools/lint-modules.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/lint-permissions.ts` | `projects/fms/tools/lint-permissions.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/lint-qa.ts` | `core/tools/lint-qa.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/lint-rules.ts` | `projects/fms/tools/lint-rules.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/lint-scenarios.ts` | `projects/fms/tools/lint-scenarios.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `tools/lint-tc.ts` | `core/tools/lint-tc.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/preview-tc.ts` | `core/tools/preview-tc.ts` | Lõi | Công cụ chung cho testcase/catalog/kết quả của mọi project |
+| `tools/tag-billing-tcs.ts` | `projects/fms/tools/tag-billing-tcs.ts` | Project FMS | Công cụ chỉ phục vụ dữ liệu FMS (xuất/kiểm Excel riêng, sổ dữ liệu) |
+| `utils/billing-calc.ts` | `projects/fms/utils/billing-calc.ts` | Project FMS | Tiện ích nghiệp vụ FMS (tính tiền, sinh dữ liệu AUTO_) |
+| `utils/data-factory.ts` | `projects/fms/utils/data-factory.ts` | Project FMS | Tiện ích nghiệp vụ FMS (tính tiền, sinh dữ liệu AUTO_) |
+| `utils/date.ts` | `projects/fms/utils/date.ts` | Project FMS | Tiện ích nghiệp vụ FMS (tính tiền, sinh dữ liệu AUTO_) |
+| `utils/env.ts` | `core/env.ts` | Lõi | Nạp môi trường và tài khoản theo cấu hình project (S.2 bỏ vai cứng) |
+| `workbench/api.ts` | `core/workbench/api.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/health.ts` | `core/workbench/health.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/impact.ts` | `core/workbench/impact.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/mode.ts` | `core/workbench/mode.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/modules.ts` | `core/workbench/modules.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/results.ts` | `core/workbench/results.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/run.ts` | `core/workbench/run.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/sentences.ts` | `core/workbench/sentences.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/store.ts` | `core/workbench/store.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/suite-module.ts` | `core/workbench/suite-module.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/sync.ts` | `core/workbench/sync.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/tc-module.ts` | `core/workbench/tc-module.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/tc-store.ts` | `core/workbench/tc-store.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/ui-run.js` | `core/workbench/ui-run.js` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/ui-tc.js` | `core/workbench/ui-tc.js` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/ui.ts` | `core/workbench/ui.ts` | Lõi | Workbench dùng chung cho mọi project |
+| `workbench/workbench.test.ts` | `core/workbench/workbench.test.ts` | Lõi | Workbench dùng chung cho mọi project |

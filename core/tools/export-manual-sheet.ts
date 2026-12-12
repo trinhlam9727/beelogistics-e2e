@@ -11,6 +11,7 @@ import { readTestCases } from '../runner/excel/reader';
 import { buildRegistry } from '../runner/keywords';
 import { describeStep } from '../runner/core/describe';
 import { prepare } from '../runner/core/prepare';
+import { projectRoot } from '../paths';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const nl = (s: string) => esc(s).replace(/\n/g, '<br>');
@@ -95,7 +96,7 @@ ${cards.join('\n')}
   const out = path.resolve(get('--out') ?? 'results/phieu-chay-tay.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html, 'utf8');
-  console.log(`Đã tạo phiếu chạy tay cho ${chosen.length} TC: ${path.relative(process.cwd(), out)}`);
+  console.log(`Đã tạo phiếu chạy tay cho ${chosen.length} TC: ${path.relative(projectRoot(), out)}`);
 }
 
 main().catch((e) => {

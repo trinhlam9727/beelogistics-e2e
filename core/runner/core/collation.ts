@@ -1,5 +1,5 @@
 /**
- * Thứ tự so sánh mã theo cách hệ thống sắp xếp (quan sát 2026-11-18 trên 52 Partner):
+ * Thứ tự so sánh mã theo cách hệ thống sắp xếp (quan sát 2026-11-18 trên 52 bản ghi của ứng dụng đầu tiên):
  * chữ cái > chữ số > dấu gạch dưới, không phân biệt hoa thường; chuỗi ngắn hơn đứng trước khi giống phần đầu.
  * Ví dụ giảm dần: PACINTHPH đứng trước P_2610_0020.
  * Ký tự khác (dấu cách, gạch ngang, dấu chấm) chưa quan sát, tạm xếp trên chữ cái.

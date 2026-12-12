@@ -12,19 +12,23 @@ import { loadCatalog } from './runner/core/catalog';
 import { expandAndValidate, loadFlows } from './runner/core/steps';
 import { buildDashboard } from './tools/build-dashboard';
 import { handleWorkbench } from './workbench/api';
+import { projectRoot } from './paths';
+import { accountEnvVars, loadProject, requiredEnvVars } from './project';
 
 const PORT = Number(process.env.PORT) || 3000;
 // Mặc định chỉ mở trên máy này: Workbench ghi file và gọi Playwright. Muốn mở cho máy khác thì đặt WORKBENCH_HOST.
 const HOST = process.env.WORKBENCH_HOST || '127.0.0.1';
-const ROOT = process.cwd();
+// Chạy từ thư mục khác bằng QA_PROJECT_DIR: chuyển vào thư mục project để mọi đường dẫn của project đúng
+if (process.env.QA_PROJECT_DIR) process.chdir(projectRoot());
+const ROOT = () => projectRoot();
 
 const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
-const envFile = path.join(ROOT, 'config', `.env.${envName}`);
+const envFile = path.join(ROOT(), 'config', `.env.${envName}`);
 if (fs.existsSync(envFile)) {
   dotenv.config({ path: envFile, quiet: true });
 }
 
-function listFiles(dir: string, matcher: RegExp, base = ROOT): string[] {
+function listFiles(dir: string, matcher: RegExp, base = ROOT()): string[] {
   const full = path.join(base, dir);
   if (!fs.existsSync(full)) return [];
   const results: string[] = [];
@@ -50,7 +54,7 @@ function sendJson(res: http.ServerResponse, status: number, data: unknown) {
 }
 
 async function handlePreview(fileRel: string) {
-  const abs = path.resolve(ROOT, fileRel);
+  const abs = path.resolve(ROOT(), fileRel);
   const all = await readTestCases(abs);
   const reg = buildRegistry();
   const cases = all.map((tc) => {
@@ -85,7 +89,7 @@ async function handlePreview(fileRel: string) {
 }
 
 async function handleLint(fileRel: string) {
-  const abs = path.resolve(ROOT, fileRel);
+  const abs = path.resolve(ROOT(), fileRel);
   const all = await readTestCases(abs);
   const cat = loadCatalog();
   const flows = loadFlows();
@@ -168,12 +172,12 @@ async function handleLint(fileRel: string) {
   };
 }
 
-const INDEX_HTML = `<!doctype html>
+const INDEX_HTML = () => `<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>beelogistics-e2e — Test Case & Runner Console</title>
+  <title>${loadProject().title} — Test Case & Runner Console</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f6f7f9; color: #1f2937; }
     .wrap { max-width: 1120px; margin: 0 auto; }
@@ -206,7 +210,7 @@ const INDEX_HTML = `<!doctype html>
 <body>
   <div class="wrap">
     <div class="header-row">
-      <h1>beelogistics-e2e</h1>
+      <h1>${loadProject().title}</h1>
       <p class="sub" style="margin-bottom:0">Playwright &amp; Excel Keyword-Driven Test Runner Workspace</p>
       <div style="display:flex;gap:10px;margin-top:10px;">
         <button type="button" id="btn-download-zip" class="btn-download">Tải mã nguồn (.zip)</button>
@@ -265,7 +269,7 @@ const INDEX_HTML = `<!doctype html>
       clearAndAppend(el('catalog-info'), catWrap);
 
       const envWrap = document.createElement('div');
-      const requiredKeys = ['BASE_URL', 'OPS_USER', 'OPS_PASS'];
+      const requiredKeys = ${JSON.stringify(requiredEnvVars())};
       const missing = requiredKeys.filter((k) => !status.envSet[k]);
       envWrap.textContent = missing.length
         ? 'TEST_ENV=' + status.testEnv + ' | Missing for Playwright run: ' + missing.join(', ')
@@ -393,7 +397,7 @@ const INDEX_HTML = `<!doctype html>
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'beelogistics-e2e.zip';
+        a.download = '${loadProject().name}.zip';
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -420,7 +424,7 @@ const server = http.createServer(async (req, res) => {
     if (await handleWorkbench(req, res, reqUrl)) return;
 
     if (pathname === '/health') {
-      return sendJson(res, 200, { ok: true, service: 'beelogistics-e2e' });
+      return sendJson(res, 200, { ok: true, service: 'qa-workbench', project: loadProject().name });
     }
 
     if (pathname === '/dashboard') {
@@ -432,7 +436,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/export-zip') {
-      const zipPath = path.join(os.tmpdir(), `beelogistics-e2e-${Date.now()}.zip`);
+      const zipPath = path.join(os.tmpdir(), `${loadProject().name}-${Date.now()}.zip`);
       const pyScript = `
 import os, sys, zipfile
 root, out = sys.argv[1], sys.argv[2]
@@ -449,12 +453,12 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
             rel = os.path.relpath(full, root).replace(os.sep, '/')
             zf.write(full, rel)
 `;
-      execFileSync('python3', ['-c', pyScript, ROOT, zipPath]);
+      execFileSync('python3', ['-c', pyScript, ROOT(), zipPath]);
       const data = fs.readFileSync(zipPath);
       fs.rmSync(zipPath, { force: true });
       res.writeHead(200, {
         'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment; filename="beelogistics-e2e.zip"',
+        'Content-Disposition': `attachment; filename="${loadProject().name}.zip"`,
         'Content-Length': String(data.length),
       });
       res.end(data);
@@ -478,7 +482,7 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
     if (pathname === '/api/status') {
       const keys = [
         'BASE_URL', 'API_URL', 'TEST_ENV', 'UI_LANG',
-        'OPS_USER', 'OPS_PASS', 'MANAGER_USER', 'SALES_USER', 'PRICING_USER', 'TEST1_USER',
+        ...accountEnvVars().filter((k) => !/NAME$/.test(k)),
       ];
       const envSet: Record<string, boolean> = {};
       for (const k of keys) envSet[k] = Boolean(process.env[k]);
@@ -509,7 +513,7 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
 
     if (pathname === '/' || pathname === '/index.html') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(INDEX_HTML);
+      res.end(INDEX_HTML());
       return;
     }
 
@@ -521,5 +525,5 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`beelogistics-e2e listening on http://${HOST}:${PORT}`);
+  console.log(`QA Workbench (${loadProject().title}) listening on http://${HOST}:${PORT}`);
 });

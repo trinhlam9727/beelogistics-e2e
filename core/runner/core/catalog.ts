@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { projectRoot } from '../../paths';
 
 export interface Element {
   name: string;
@@ -31,7 +32,7 @@ interface RawCatalog {
 }
 
 export function loadCatalog(file?: string): Catalog {
-  const p = file ?? process.env.TC_CATALOG ?? path.resolve(process.cwd(), 'config/labels.json');
+  const p = file ?? process.env.TC_CATALOG ?? path.resolve(projectRoot(), 'config/labels.json');
   const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as RawCatalog;
   const elements: Element[] = [];
   const options: Record<string, string[]> = {};

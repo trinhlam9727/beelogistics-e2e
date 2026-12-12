@@ -7,6 +7,8 @@ import { KIND_LABEL, kindFromMessage } from '../core/errors';
 import { prepare } from '../core/prepare';
 import { loadTestCases } from '../excel/load';
 import { buildRegistry } from '../keywords';
+import { projectRoot, inProject } from '../../paths';
+import { loadProject } from '../../project';
 
 /**
  * Soạn bug nháp cho các TC fail do "Nghi bug" (lỗi loại giao diện). QA xác nhận rồi mới gửi.
@@ -14,7 +16,8 @@ import { buildRegistry } from '../keywords';
  * Không soạn cho: lỗi cần sửa TC, thiếu dữ liệu, hạ tầng, và TC Bug-known (dự kiến fail).
  */
 const ANSI = /\u001b\[[0-9;]*m/g;
-const MODULE: Record<string, string> = { PRS: 'Partner', CS: 'Partner' };
+/** Mã nhóm trong ID testcase cũ → tên module (project.json bugModules) */
+const MODULE = (): Record<string, string> => loadProject().bugModules ?? {};
 const SEVERITY: Record<string, string> = { P1: 'High', P2: 'Medium', P3: 'Low' };
 
 interface Failed {
@@ -44,7 +47,7 @@ export default class BugDraftReporter implements Reporter {
     const p2 = (n: number) => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
     const when = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-    const dir = path.resolve('results', `${stamp}-bug-nhap`);
+    const dir = inProject('results', `${stamp}-bug-nhap`);
     const summary: string[] = [`# Tổng hợp TC fail (${when})`, '', '| TC | Loại lỗi | Bước lỗi | Thông báo | Bug nháp |', '|---|---|---|---|---|'];
     let drafts = 0;
 
@@ -65,10 +68,10 @@ export default class BugDraftReporter implements Reporter {
         const attach = (name: string) => f.result.attachments.find((a) => a.name === name)?.path;
         const shot = attach('screenshot');
         const trace = attach('trace');
-        const rel = (p?: string) => (p ? path.relative(process.cwd(), p) : '(không có)');
+        const rel = (p?: string) => (p ? path.relative(projectRoot(), p) : '(không có)');
         const repro = prepared.steps.slice(0, failIdx >= 0 ? failIdx + 1 : prepared.steps.length).map((s, i) => `${i + 1}. ${describeStep(s)}`);
         const md = [
-          `# [${MODULE[id.split('-')[1]] ?? id.split('-')[1]}] ${tc.summary} — ${oneLine.slice(0, 90)}`,
+          `# [${MODULE()[id.split('-')[1]] ?? id.split('-')[1]}] ${tc.summary} — ${oneLine.slice(0, 90)}`,
           '',
           `- **Mã TC:** ${id}`,
           `- **Mức độ gợi ý:** ${SEVERITY[tc.priority] ?? '(chọn)'} (theo ưu tiên ${tc.priority || '-'})`,
@@ -108,6 +111,6 @@ export default class BugDraftReporter implements Reporter {
 
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, '_tong-hop.md'), summary.join('\n') + '\n', 'utf8');
-    console.log(`\nTC fail: ${this.failed.size}, bug nháp: ${drafts} → ${path.relative(process.cwd(), dir)}`);
+    console.log(`\nTC fail: ${this.failed.size}, bug nháp: ${drafts} → ${path.relative(projectRoot(), dir)}`);
   }
 }

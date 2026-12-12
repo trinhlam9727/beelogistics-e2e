@@ -7,6 +7,8 @@ import { writeReasons } from '../runner/core/impact';
 import type { Suite } from './store';
 import { suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
+import { projectRoot } from '../paths';
+import { tcFile } from '../runner/excel/load';
 
 /**
  * G-01: suite chạy testcase Excel thì "chỉ đọc" phải tính theo đúng các testcase được chọn và nội dung bước của chúng,
@@ -18,7 +20,7 @@ let registry: ReturnType<typeof buildRegistry> | null = null;
 
 /** Mã TC tự động trong file → lý do ghi dữ liệu (mảng rỗng là chỉ đọc) */
 export async function fileWriteMap(rel: string): Promise<{ writes: Map<string, string[]>; auto: string[] }> {
-  const abs = path.resolve(process.cwd(), rel);
+  const abs = path.resolve(projectRoot(), rel);
   const mtime = fs.statSync(abs).mtimeMs;
   const hit = cache.get(abs);
   if (hit && hit.mtime === mtime) return hit;
@@ -52,11 +54,11 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
   const plan = new Map<string, string[] | null>(); // file → mã chọn (null = mọi TC tự động trong file)
   if (s.filter.tcFile) plan.set(s.filter.tcFile, s.filter.tcIds?.length ? s.filter.tcIds : null);
   else if (s.filter.tcIds?.length) for (const [f, ids] of (await locateTcIds(s.filter.tcIds)).byFile) plan.set(f, ids);
-  else plan.set('specs/modules/Partner.xlsx', null);
+  else plan.set(tcFile(), null);
 
   const writing: DeepImpact['writing'] = [];
   for (const [file, ids] of plan) {
-    if (!fs.existsSync(path.resolve(process.cwd(), file))) continue;
+    if (!fs.existsSync(path.resolve(projectRoot(), file))) continue;
     const m = await fileWriteMap(file);
     for (const id of ids ?? m.auto) {
       const r = m.writes.get(id);
@@ -71,7 +73,7 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
 /** Mã TC đang cách ly (config/quarantine.json): project chromium bỏ qua, giống playwright.config.ts */
 export function quarantinedIds(): Set<string> {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config', 'quarantine.json'), 'utf8'));
+    const raw = JSON.parse(fs.readFileSync(path.join(projectRoot(), 'config', 'quarantine.json'), 'utf8'));
     return new Set((raw.quarantined ?? []).map((q: { id?: string }) => String(q.id ?? '').trim()).filter(Boolean));
   } catch { return new Set(); }
 }

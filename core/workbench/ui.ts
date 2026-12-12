@@ -1,10 +1,17 @@
 /** Trang QA Workbench (W.1 Test suite/Test plan, W.2 Test case keyword, W.3 chạy và kết quả). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
-export const WORKBENCH_HTML = `<!doctype html>
+import { loadProject } from '../project';
+
+const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** Gợi ý ô nhập theo project (project.json placeholders), không có thì gợi ý chung */
+const ph = (k: string, def: string) => esc(loadProject().placeholders?.[k] ?? def);
+
+/** HTML Workbench, dựng theo project đang chọn (tiêu đề, gợi ý ô nhập) */
+export const workbenchHtml = () => `<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>QA Workbench – beelogistics-e2e</title>
+<title>QA Workbench – ${esc(loadProject().title)}</title>
 <style>
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f7f9; color: #1f2937; }
   header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 24px; display: flex; gap: 20px; align-items: center; }
@@ -81,7 +88,7 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div style="align-self:flex-end"><button class="s" id="u-fnnew">+ Chức năng</button></div>
       </div>
       <div id="u-ready"></div>
-      <div id="u-fnbox" class="hide row"><input id="u-fnname" placeholder="Tên chức năng, ví dụ Quotation Search" style="flex:1" /><button class="b" id="u-fnadd">Thêm</button><button class="s" id="u-fncancel">Hủy</button></div>
+      <div id="u-fnbox" class="hide row"><input id="u-fnname" placeholder="${ph('functionName', 'Tên chức năng, ví dụ Order Search')}" style="flex:1" /><button class="b" id="u-fnadd">Thêm</button><button class="s" id="u-fncancel">Hủy</button></div>
       <div id="u-msg"></div>
       <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
         <select id="u-tpl" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" style="width:auto"></select>
@@ -123,7 +130,7 @@ export const WORKBENCH_HTML = `<!doctype html>
       <strong>Nhãn màn hình của module (Lead QA / Automation)</strong>
       <p class="muted">Cập nhật nhãn mở từng màn của module trên môi trường test bằng phiên đã đăng nhập, chỉ đọc giao diện, không lưu dữ liệu. Màn chưa có đường dẫn thì thêm ở dưới trước.</p>
       <div class="row"><button class="b" id="u-harvest">Cập nhật nhãn màn hình</button><button class="s" id="u-affected">Xem testcase bị ảnh hưởng</button></div>
-      <div class="grid3"><div><label>Tên màn</label><input id="u-scname" placeholder="Quotation Search" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="u-scurl" placeholder="/sales/quotation" /></div><div><label>Loại màn</label><select id="u-sckind"></select></div></div>
+      <div class="grid3"><div><label>Tên màn</label><input id="u-scname" placeholder="${ph('screenName', 'Order Search')}" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="u-scurl" placeholder="${ph('screenUrl', '/sales/orders')}" /></div><div><label>Loại màn</label><select id="u-sckind"></select></div></div>
       <div class="row" style="margin-top:8px"><button class="s" id="u-scadd">Thêm màn cần thu thập</button></div>
       <div id="u-catmsg"></div>
     </div>
@@ -134,7 +141,7 @@ export const WORKBENCH_HTML = `<!doctype html>
         <select id="c-sheet" style="width:auto"></select>
         <input id="c-search" placeholder="Lọc theo mã hoặc Summary" style="width:220px" />
         <span style="flex:1"></span>
-        <input id="c-module" placeholder="Module (vd Quotation)" style="width:170px" /><button class="s" id="c-newfile">+ File mới</button>
+        <input id="c-module" placeholder="${ph('module', 'Module (vd Bán hàng)')}" style="width:170px" /><button class="s" id="c-newfile">+ File mới</button>
         <button class="b" id="c-new">+ TC mới</button>
       </div>
       <div id="c-filemsg"></div>
@@ -147,7 +154,7 @@ export const WORKBENCH_HTML = `<!doctype html>
         <div><label>Function</label><input id="f-Function" /></div>
         <div><label>Coverage Category</label><input id="f-Coverage Category" /></div>
         <div><label>Case</label><select id="f-Case"><option></option><option>Positive</option><option>Negative</option><option>Permission</option><option>Boundary</option></select></div>
-        <div><label>Role</label><input id="f-Role" placeholder="Ops / Sales / Pricing / Accountant" /></div>
+        <div><label>Role</label><input id="f-Role" placeholder="${ph('role', 'Vai, ví dụ Nhân viên / Quản lý')}" /></div>
         <div><label>Severity</label><select id="f-Severity"><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
         <div><label>Priority</label><select id="f-Priority"><option></option><option>P1</option><option>P2</option><option>P3</option></select></div>
         <div><label>Requirement Ref</label><input id="f-Requirement Ref" /></div>
@@ -188,7 +195,7 @@ export const WORKBENCH_HTML = `<!doctype html>
       <div class="row"><strong id="s-title" style="flex:1">Suite</strong><span id="s-badge"></span></div>
       <div class="grid3">
         <div><label>Module › Submodule *</label><select id="s-unit"></select></div>
-        <div><label>Tên suite *</label><input id="s-name" placeholder="Ví dụ: Partner – kiểm tra nhanh P1" /></div>
+        <div><label>Tên suite *</label><input id="s-name" placeholder="${ph('suiteName', 'Ví dụ: Khách hàng – kiểm tra nhanh P1')}" /></div>
         <div><label>Ưu tiên của suite</label><select id="s-priority"><option value="">–</option><option>P1</option><option>P2</option><option>P3</option></select></div>
       </div>
       <div id="s-modbox">
@@ -325,7 +332,7 @@ export const WORKBENCH_HTML = `<!doctype html>
       <div class="row"><strong style="flex:1">Đồng bộ với GitHub</strong><button class="s" id="y-refresh">Kiểm tra lại</button></div>
       <div id="y-status"></div>
       <p class="muted">Đồng bộ lên chỉ đưa testcase, suite, plan (thư mục specs, qa, scenarios, rules, flows) lên một <b>nhánh riêng</b>, không bao giờ đẩy thẳng main. Sau đó bấm link tạo Pull Request để Lead QA xem và gộp.</p>
-      <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="Thêm 5 testcase Quotation tìm kiếm" />
+      <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="${ph('syncMessage', 'Thêm 5 testcase tìm kiếm')}" />
       <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
       <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>
       <div id="y-msgbox"></div>

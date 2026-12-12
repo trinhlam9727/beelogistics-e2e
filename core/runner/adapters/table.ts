@@ -11,7 +11,7 @@ export async function resolveTable(page: Page, zone?: string): Promise<Locator> 
     t = page.getByRole('table');
     await t.first().waitFor({ state: 'attached' });
     const n = await t.count();
-    if (n !== 1) throw new UiError(`Có ${n} bảng trên màn hình: cần chỉ rõ vùng của bảng (tên mục, ví dụ Partner Roles)`);
+    if (n !== 1) throw new UiError(`Có ${n} bảng trên màn hình: cần chỉ rõ vùng của bảng (tên mục, ví dụ Danh sách liên hệ)`);
     return t;
   }
   // Vùng là tiêu đề mục: lấy bảng đầu tiên sau tiêu đề đó

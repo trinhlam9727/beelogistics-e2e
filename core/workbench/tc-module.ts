@@ -8,7 +8,9 @@ import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { writeReasons } from '../runner/core/impact';
 import { loadModulesCfg, moduleUnits, modulesFile, type ModuleUnit } from './modules';
 import { HEADERS, headOf, readAll, writeAll, nextIdIn, isEditableSheet, listCases, saveCase } from './tc-store';
-import { FORM_STATES, SENTENCES, TABLE_CONDS, flowScreen, fromLine, screensByStep, toLine, type Sentence } from './sentences';
+import { FORM_STATES, SENTENCES, TABLE_CONDS, sentencesForProject, flowScreen, fromLine, screensByStep, toLine, type Sentence } from './sentences';
+import { projectRoot } from '../paths';
+import { defaultRole, excelRole, roleOptions } from '../project';
 
 /**
  * Đợt 3 của file 07:
@@ -17,7 +19,7 @@ import { FORM_STATES, SENTENCES, TABLE_CONDS, flowScreen, fromLine, screensBySte
  * - U.8 catalog theo module: trạng thái sẵn sàng, cập nhật nhãn từng submodule, testcase bị ảnh hưởng.
  */
 
-const root = () => process.cwd();
+const root = () => projectRoot();
 
 export function getUnit(key: string): ModuleUnit {
   const u = moduleUnits().find((x) => x.key === key);
@@ -77,7 +79,7 @@ export async function unitsOverview() {
     }
     out.push({
       key: u.key, moduleId: u.moduleId, moduleName: u.moduleName, subId: u.subId ?? null, subName: u.subName ?? null,
-      label: u.label, role: u.role, roleLabel: ROLE_LABEL[u.role] ?? '', file: u.file, exists: fs.existsSync(abs), tcPrefix: u.tcPrefix,
+      label: u.label, role: u.role, roleLabel: ROLE_LABEL(u.role), file: u.file, exists: fs.existsSync(abs), tcPrefix: u.tcPrefix,
       sheets, cases: sheets.reduce((a, s) => a + s.cases, 0), auto: sheets.reduce((a, s) => a + s.auto, 0),
       readiness: unitReadiness(u, cat),
     });
@@ -135,18 +137,18 @@ export function unitCatalog(unitKey: string) {
     otherScreens: others,
     options: cat.options,
     flows: Object.fromEntries(Object.entries(flows).map(([k, f]) => [k, { description: f.description ?? '', params: f.params, optional: f.optional ?? [], screen: flowScreen(flows, k) }])),
-    sentences: SENTENCES,
+    sentences: sentencesForProject(),
     formStates: FORM_STATES,
     tableConds: TABLE_CONDS.map(({ id, label }) => ({ id, label })),
     actionComponents: ACTION_COMPONENTS,
-    roles: ROLE_OPTIONS,
+    roles: ROLE_OPTIONS(),
   };
 }
 
 /** Giá trị cho các cột chọn của form (giữ được giá trị cũ ngoài danh sách khi mở testcase cũ) */
 /** G-13: vai mặc định của module (modules.json) → giá trị cột Role */
-export const ROLE_LABEL: Record<string, string> = { ops: 'Operation', sales: 'Sales', pricing: 'Pricing', test1: 'Finance/Billing', manager: 'Manager' };
-export const ROLE_OPTIONS = ['Operation', 'Sales', 'Pricing', 'Finance/Billing', 'Manager', 'Admin', 'Người dùng không có quyền'];
+export const ROLE_LABEL = (id: string) => excelRole(id);
+export const ROLE_OPTIONS = () => roleOptions();
 export const CASE_OPTIONS = ['Positive', 'Negative', 'Permission', 'Boundary', 'Workflow'];
 export const SEVERITY_OPTIONS = ['Critical', 'High', 'Medium', 'Low'];
 export const PRIORITY_OPTIONS = ['P1', 'P2', 'P3'];
@@ -163,7 +165,7 @@ export function linesToSentences(lines: string[]) {
 export interface PlainIssue { step: number; level: 'error' | 'warn'; message: string }
 
 /**
- * Câu → dòng Excel và kiểm tra, lỗi báo tại bước bằng câu thường ("Bước 3: màn Quotation Search không có nút 'Export'").
+ * Câu → dòng Excel và kiểm tra, lỗi báo tại bước bằng câu thường ("Bước 3: màn Order Search không có nút 'Export'").
  */
 export function checkSentences(sentences: Sentence[], auto: 'Yes' | 'No', unitKey?: string) {
   const cat = loadCatalog();
@@ -353,7 +355,7 @@ export function addHarvestScreen(unitKey: string, name: string, url: string, kin
   const n = String(name ?? '').trim();
   const p = String(url ?? '').trim();
   if (!n || /[|;]/.test(n)) return { ok: false, error: 'Tên màn không được trống và không có ký tự | ;' };
-  if (!/^\/[\w\-./%<>]*$/.test(p)) return { ok: false, error: 'Đường dẫn phải bắt đầu bằng / (phần sau tên miền, ví dụ /sales/quotation)' };
+  if (!/^\/[\w\-./%<>]*$/.test(p)) return { ok: false, error: 'Đường dẫn phải bắt đầu bằng / (phần sau tên miền, ví dụ /sales/orders)' };
   if (!KINDS[kind]) return { ok: false, error: 'Loại màn không hợp lệ' };
   const hfile = path.join(root(), 'config', 'harvest.json');
   const hv = JSON.parse(fs.readFileSync(hfile, 'utf8')) as { screens: { name: string; url: string; kind: string }[] };
@@ -408,7 +410,7 @@ export function startHarvest(unitKey: string, runner: (args: string[]) => Return
   job = cur;
   // Vai của module chưa có phiên đăng nhập (TEST hiện chỉ có tài khoản admin/ops) thì dùng phiên ops
   const envName = (process.env.TEST_ENV ?? 'test').toLowerCase();
-  const role = fs.existsSync(path.join(root(), '.auth', `${envName}-${u.role}.json`)) ? u.role : 'ops';
+  const role = fs.existsSync(path.join(root(), '.auth', `${envName}-${u.role}.json`)) ? u.role : defaultRole();
   if (role !== u.role) cur.log.push(`Chưa có phiên đăng nhập vai ${u.role}, dùng phiên ops`);
   const child = runner(['--merge', '--role', role, ...names.flatMap((n) => ['--screen', n])]);
   const onData = (b: Buffer) => { for (const l of String(b).split(/\r?\n/)) if (l.trim()) cur.log.push(l.trimEnd()); };

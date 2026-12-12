@@ -9,8 +9,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import readXlsxFile from 'read-excel-file/node';
 import { lintModules, moduleUnits } from '../workbench/modules';
+import { projectRoot } from '../paths';
 
-const ROOT = process.cwd();
+const ROOT = projectRoot();
 const DIR = path.join(ROOT, 'specs', 'modules');
 
 function walk(d: string): string[] {

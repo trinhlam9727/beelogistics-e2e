@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import * as os from 'node:os';
+import { projectRoot } from '../paths';
 
 /**
  * U.4 – Đồng bộ an toàn. Nút "Đồng bộ" của Workbench:
@@ -9,7 +10,7 @@ import * as os from 'node:os';
  * Chỉ đưa lên các thư mục dữ liệu (DATA_PATHS); code và file bí mật không bao giờ được thêm.
  */
 
-const root = () => process.cwd();
+const root = () => projectRoot();
 /** Thư mục/file dữ liệu người dùng Workbench được phép đồng bộ */
 export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json'];
 const MAIN = 'main';

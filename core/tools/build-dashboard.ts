@@ -2,8 +2,8 @@
  * GĐ4.2: Sinh Dashboard tổng hợp một trang (results/dashboard.html) từ:
  * - Lịch sử chạy `results/latest-results.json` & `results/<runId>/results.json`
  * - Sổ dữ liệu `results/data-ledger.json`
- * - Các file Excel TC (Billing/Receipt/VAT, Tariff, P2, Scenarios, Rules, Permissions)
- * - Log bug `docs/qa-release-0812/log-bug-FMS-release-0812.xlsx`
+ * - Các file Excel TC do project khai ở project.json (dashboard)
+ * - Log bug do project khai ở project.json (bugLog)
  * - Danh sách cách ly `config/quarantine.json`
  *
  * Chạy: npm run dashboard:build
@@ -11,7 +11,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import readXlsxFile from 'read-excel-file/node';
+import { loadProject } from '../project';
+import { moduleUnits } from '../workbench/modules';
 import type { RunResultsReport } from '../runner/report/json-reporter';
+import { projectRoot, inProject } from '../paths';
 
 interface ExcelCoverageRow {
   suite: string;
@@ -57,19 +60,14 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
   const out: ExcelCoverageRow[] = [];
   const txt = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
 
-  const keywordFiles = [
-    { suite: 'Tariff Keyword (GĐ3)', file: 'specs/modules/Rate-Cost/Tariff.xlsx' },
-    { suite: 'Document › Workspace', file: 'specs/modules/Document/Workspace.xlsx' },
-    { suite: 'Document › Pending Approval', file: 'specs/modules/Document/Pending-Approval.xlsx' },
-    { suite: 'Rate & Cost › Rate & Cost', file: 'specs/modules/Rate-Cost/Rate-Cost.xlsx' },
-    { suite: 'System Admin › Sales Config', file: 'specs/modules/System-Admin/Sales-Config.xlsx' },
-    { suite: 'Partner Search/Create (GĐ1)', file: 'specs/modules/Partner.xlsx' },
-  ];
+  // Nguồn số liệu do project khai ở project.json (dashboard); không khai thì lấy mọi file testcase theo module
+  const dash = loadProject().dashboard ?? {};
+  const keywordFiles = dash.keywordFiles ?? moduleUnits().filter((u) => u.file).map((u) => ({ suite: u.label, file: u.file }));
 
   for (const kf of keywordFiles) {
-    if (!fs.existsSync(kf.file)) continue;
+    if (!fs.existsSync(inProject(kf.file))) continue;
     try {
-      const sheets = (await readXlsxFile(kf.file)) as { sheet: string; data: unknown[][] }[];
+      const sheets = (await readXlsxFile(inProject(kf.file))) as { sheet: string; data: unknown[][] }[];
       let total = 0;
       let autoYes = 0;
       for (const s of sheets) {
@@ -89,31 +87,26 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
     }
   }
 
-  if (fs.existsSync('specs/Billing-Receipt-VAT-Assessment.xlsx')) {
+  for (const tg of dash.taggedSheets ?? []) {
+    if (!fs.existsSync(inProject(tg.file))) continue;
     try {
-      const sheets = (await readXlsxFile('specs/Billing-Receipt-VAT-Assessment.xlsx')) as { sheet: string; data: unknown[][] }[];
-      for (const sn of ['TC_RECEIPT_Tagged', 'TC_VAT_Tagged']) {
-        const s = sheets.find((x) => x.sheet === sn);
-        if (!s || s.data.length < 2) continue;
-        const h = s.data[0].map(txt);
-        const cTag = h.indexOf('AutoTag');
-        const total = s.data.slice(1).filter((r) => txt(r[0])).length;
-        const autoYes = s.data.slice(1).filter((r) => /Yes/i.test(txt(r[cTag]))).length;
-        out.push({ suite: sn === 'TC_RECEIPT_Tagged' ? 'Billing: Receipt 07/12 (GĐ3)' : 'Billing: VAT Invoice 07/12 (GĐ3)', file: 'specs/Billing-Receipt-VAT-Assessment.xlsx', total, autoYes, autoNo: total - autoYes });
-      }
+      const sheets = (await readXlsxFile(inProject(tg.file))) as { sheet: string; data: unknown[][] }[];
+      const s = sheets.find((x) => x.sheet === tg.sheet);
+      if (!s || s.data.length < 2) continue;
+      const h = s.data[0].map(txt);
+      const cTag = h.indexOf(tg.tagColumn ?? 'AutoTag');
+      const total = s.data.slice(1).filter((r) => txt(r[0])).length;
+      const autoYes = s.data.slice(1).filter((r) => /Yes/i.test(txt(r[cTag]))).length;
+      out.push({ suite: tg.suite, file: tg.file, total, autoYes, autoNo: total - autoYes });
     } catch {
       /* skip */
     }
   }
 
-  for (const mf of [
-    { suite: 'E2E Dynamic Scenarios', file: 'scenarios/e2e.xlsx', sheet: 'Scenarios' },
-    { suite: 'Rules: Status & Cascade', file: 'rules/state-machine.xlsx', sheet: 'StatusTransitions' },
-    { suite: 'Rules: Permissions Matrix (GĐ4)', file: 'rules/permissions.xlsx', sheet: 'PermissionsMatrix' },
-  ]) {
-    if (!fs.existsSync(mf.file)) continue;
+  for (const mf of dash.autoColumnSheets ?? []) {
+    if (!fs.existsSync(inProject(mf.file))) continue;
     try {
-      const sheets = (await readXlsxFile(mf.file)) as { sheet: string; data: unknown[][] }[];
+      const sheets = (await readXlsxFile(inProject(mf.file))) as { sheet: string; data: unknown[][] }[];
       const s = sheets.find((x) => x.sheet === mf.sheet);
       if (!s || s.data.length < 2) continue;
       const h = s.data[0].map((v) => txt(v).toLowerCase());
@@ -130,9 +123,8 @@ async function readExcelCoverage(): Promise<ExcelCoverageRow[]> {
 }
 
 async function readBugSummary(): Promise<BugSummary> {
-  // Đường dẫn log bug do project khai ở config/dashboard.json (bugLog, tính từ thư mục project)
-  let file = '';
-  try { file = String(JSON.parse(fs.readFileSync('config/dashboard.json', 'utf8')).bugLog ?? ''); } catch { /* project không có log bug */ }
+  // Đường dẫn log bug do project khai ở project.json (bugLog, tính từ thư mục project)
+  const file = loadProject().bugLog ? inProject(loadProject().bugLog!) : '';
   const empty: BugSummary = { total: 0, high: 0, medium: 0, low: 0, recent: [] };
   if (!file || !fs.existsSync(file)) return empty;
   try {
@@ -173,17 +165,17 @@ async function readBugSummary(): Promise<BugSummary> {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export async function buildDashboard(outPath = path.resolve('results/dashboard.html')) {
-  const resultsRoot = path.resolve('results');
+export async function buildDashboard(outPath = inProject('results/dashboard.html')) {
+  const resultsRoot = inProject('results');
   const runs = collectRunReports(resultsRoot);
   const latest = runs[runs.length - 1] ?? null;
   const coverage = await readExcelCoverage();
   const bugs = await readBugSummary();
 
   let quarantined: { id: string; reason?: string; owner?: string }[] = [];
-  if (fs.existsSync('config/quarantine.json')) {
+  if (fs.existsSync(inProject('config/quarantine.json'))) {
     try {
-      const q = JSON.parse(fs.readFileSync('config/quarantine.json', 'utf8')) as { quarantined?: typeof quarantined };
+      const q = JSON.parse(fs.readFileSync(inProject('config/quarantine.json'), 'utf8')) as { quarantined?: typeof quarantined };
       quarantined = q.quarantined ?? [];
     } catch {
       /* */
@@ -216,7 +208,7 @@ export async function buildDashboard(outPath = path.resolve('results/dashboard.h
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>beelogistics-e2e — QA Automation Dashboard</title>
+  <title>${esc(loadProject().title)} — QA Automation Dashboard</title>
   <style>
     :root { --bg:#f4f6f9; --card:#fff; --ink:#111827; --muted:#6b7280; --border:#e5e7eb; --ok:#15803d; --err:#b91c1c; --warn:#b45309; --pri:#1d4ed8; }
     * { box-sizing:border-box; }
@@ -243,7 +235,7 @@ export async function buildDashboard(outPath = path.resolve('results/dashboard.h
 </head>
 <body>
   <div class="wrap">
-    <h1>OXEN ONE / SLooP FMS — QA Automation Dashboard</h1>
+    <h1>${esc(loadProject().title)} — QA Automation Dashboard</h1>
     <p class="sub">Tổng hợp lúc ${esc(new Date().toLocaleString('vi-VN'))} · Nightly + Excel TC + Bug Log + Data Ledger</p>
 
     ${latest?.environmentStatus === 'ENVIRONMENT_ERROR' ? `<div class="card" style="border-color:#fca5a5;background:#fef2f2"><strong style="color:#991b1b">MÔI TRƯỜNG TEST LỖI:</strong> ${esc(latest.environmentError ?? '')}</div>` : ''}
@@ -290,7 +282,7 @@ export async function buildDashboard(outPath = path.resolve('results/dashboard.h
     </div>
 
     <div class="card">
-      <h2>4. Bug nổi bật từ Log Bug FMS (${bugs.total} bug)</h2>
+      <h2>4. Bug nổi bật từ log bug (${bugs.total} bug)</h2>
       <table>
         <thead><tr><th>Mã bug</th><th>Module</th><th>Mức</th><th>Trạng thái</th><th>Tiêu đề</th></tr></thead>
         <tbody>
@@ -309,6 +301,6 @@ export async function buildDashboard(outPath = path.resolve('results/dashboard.h
 
 if (require.main === module) {
   buildDashboard().then((r) => {
-    console.log(`Dashboard OK: ${r.totalAuto}/${r.totalTcs} TC Auto, ${r.bugs} bugs, ${r.runs} run(s) → ${path.relative(process.cwd(), r.outPath)}`);
+    console.log(`Dashboard OK: ${r.totalAuto}/${r.totalTcs} TC Auto, ${r.bugs} bugs, ${r.runs} run(s) → ${path.relative(projectRoot(), r.outPath)}`);
   });
 }

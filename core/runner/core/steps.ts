@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Catalog, find, isFieldScope, namesOf, suggest } from './catalog';
+import { projectRoot } from '../../paths';
 
 export const ACTIONS = ['Mở', 'Nhập', 'Chọn', 'Tick', 'Bỏ tick', 'Bấm', 'Kiểm tra', 'Đóng', 'Gọi'] as const;
 
@@ -50,7 +51,7 @@ export interface Flow {
 export type Flows = Record<string, Flow>;
 
 export function loadFlows(file?: string): Flows {
-  const p = file ?? process.env.TC_FLOWS ?? path.resolve(process.cwd(), 'config/flows.json');
+  const p = file ?? process.env.TC_FLOWS ?? path.resolve(projectRoot(), 'config/flows.json');
   return (JSON.parse(fs.readFileSync(p, 'utf8')) as { flows: Flows }).flows;
 }
 

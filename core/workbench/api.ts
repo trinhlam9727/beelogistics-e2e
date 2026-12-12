@@ -7,7 +7,7 @@ import {
 } from './store';
 import { countSuite, planCount, scopeCaseList, scopeOptions, selectScope } from './suite-module';
 import { effectiveStatus, planRuns, planSummary } from './results';
-import { WORKBENCH_HTML } from './ui';
+import { workbenchHtml } from './ui';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, CASE_OPTIONS, checkSentences, harvestStatus, linesToSentences, nextTcId, PRIORITY_OPTIONS, ROLE_OPTIONS, saveModuleCase, SCREEN_KINDS, SEVERITY_OPTIONS, startHarvest, STATUS_OPTIONS, TEMPLATES, unitCatalog, unitsOverview } from './tc-module';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
@@ -15,8 +15,10 @@ import { selectTcIds, suiteImpactDeep } from './impact';
 import { syncDown, syncStatus, syncUp } from './sync';
 import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
+import { projectRoot } from '../paths';
 
-const ROOT = process.cwd();
+/** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
+const ROOT = () => projectRoot();
 
 function send(res: http.ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -97,12 +99,12 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
   const args = [...playwrightArgs(s), ...(getMode() === 'nguoi-moi' ? ['--grep-invert', '@ghi-du-lieu'] : [])];
   let cli: string;
   try {
-    cli = require.resolve('@playwright/test/cli', { paths: [ROOT] });
+    cli = require.resolve('@playwright/test/cli', { paths: [ROOT()] });
   } catch {
     return Promise.resolve({ ok: false, error: 'Chưa cài @playwright/test (npm ci)', args });
   }
   return new Promise((resolve) => {
-    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT, env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
+    execFile(process.execPath, [cli, 'test', '--list', '--reporter=json', ...args], { cwd: ROOT(), env: { ...process.env, ...suiteEnv(s) }, maxBuffer: 50 * 1024 * 1024, timeout: 120_000 }, (err, stdout, stderr) => {
       const start = stdout.indexOf('{');
       if (start < 0) {
         const raw = stderr || stdout || String(err);
@@ -125,7 +127,7 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
             seen.add(key);
             // Bước đăng nhập (project setup) không phải testcase, không đếm (G-07, U.9)
             if (/(^|\/)setup\//.test(f) || /\.setup\.ts$/.test(f)) continue;
-            tests.push({ title: spec.title, file: path.relative(ROOT, path.resolve(ROOT, 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
+            tests.push({ title: spec.title, file: path.relative(ROOT(), path.resolve(ROOT(), 'tests', f)).replace(/\\/g, '/'), tags: spec.tags ?? [] });
           }
           for (const s2 of suite.suites ?? []) walk(s2, f);
         };
@@ -147,7 +149,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const p = url.pathname;
   if (p === '/workbench' || p === '/workbench/') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(WORKBENCH_HTML);
+    res.end(workbenchHtml());
     return true;
   }
   if (p === '/workbench/tc.js' || p === '/workbench/run.js') {
@@ -210,8 +212,8 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   // U.11: ảnh chụp lúc fail (chỉ ảnh trong results/)
   if (kind === 'file' && method === 'GET') {
     const rel = String(url.searchParams.get('path') ?? '').replace(/\\/g, '/');
-    const abs = path.resolve(ROOT, rel);
-    if (!/^results\/[^]+\.(png|jpe?g)$/i.test(rel) || rel.includes('..') || !abs.startsWith(path.join(ROOT, 'results') + path.sep) || !fs.existsSync(abs)) return send(res, 404, { error: 'Không có ảnh này' }), true;
+    const abs = path.resolve(ROOT(), rel);
+    if (!/^results\/[^]+\.(png|jpe?g)$/i.test(rel) || rel.includes('..') || !abs.startsWith(path.join(ROOT(), 'results') + path.sep) || !fs.existsSync(abs)) return send(res, 404, { error: 'Không có ảnh này' }), true;
     res.writeHead(200, { 'Content-Type': /\.png$/i.test(rel) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'no-store' });
     res.end(fs.readFileSync(abs));
     return true;
@@ -254,7 +256,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
     }
   }
-  if (kind === 'tc' && method === 'GET' && id === 'templates') return send(res, 200, { templates: TEMPLATES, options: { roles: ROLE_OPTIONS, cases: CASE_OPTIONS, severities: SEVERITY_OPTIONS, priorities: PRIORITY_OPTIONS, statuses: STATUS_OPTIONS }, screenKinds: SCREEN_KINDS }), true;
+  if (kind === 'tc' && method === 'GET' && id === 'templates') return send(res, 200, { templates: TEMPLATES, options: { roles: ROLE_OPTIONS(), cases: CASE_OPTIONS, severities: SEVERITY_OPTIONS, priorities: PRIORITY_OPTIONS, statuses: STATUS_OPTIONS }, screenKinds: SCREEN_KINDS }), true;
   if (kind === 'tc') {
     try {
       if (method === 'GET' && id === 'catalog') return send(res, 200, catalogForForm()), true;

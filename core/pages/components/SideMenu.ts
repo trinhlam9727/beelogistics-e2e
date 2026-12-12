@@ -7,7 +7,7 @@ export interface MenuEntry {
 }
 
 /**
- * Tự dò toàn bộ mục menu trong thanh điều hướng bên trái (SideMenu) của OXEN ONE.
+ * Tự dò toàn bộ mục menu trong thanh điều hướng bên trái (SideMenu) của ứng dụng (thanh bên dạng aside/nav, mục là thẻ a[href]).
  * Mở tất cả các nhóm đang thu gọn rồi đọc các thẻ `a[href]`, không viết tay danh sách route.
  */
 export class SideMenu {
