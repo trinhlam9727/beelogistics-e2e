@@ -413,6 +413,9 @@ test('TC-WB-UI-22 (S.5, tiêu chí d) trang 1.1: Lead tạo project mới trên 
   await page.locator('.modal[role=dialog]').getByRole('button', { name: 'Mở project' }).click();
   await page.waitForFunction(() => document.getElementById('f-project')!.textContent === 'FMS (Oxen One)', null, { timeout: 30_000 });
   assert.equal(await page.locator('#f-mode').textContent(), 'Nâng cao');
+  await page.close();
+}));
+
 test('TC-WB-UI-23 (lỗi Q-GATE) mở lại trang Kiểm tra máy khi lượt kiểm tra trước chưa xong: bảng chỉ vẽ một lần, không lặp dòng', async (t) => withWorkbench(t, async (c) => {
   const page = await open(c);
   // Máy chậm: mỗi lần hỏi tình trạng máy mất 0,8 giây

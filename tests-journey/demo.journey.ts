@@ -255,3 +255,36 @@ test('J13 Lấy bản mới nhất: máy về main đúng bằng main trên remo
   await page.selectOption('#u-mod', 'CUSTOMER');
   await expect(page.locator('#u-fn')).toContainText('(3)');
 });
+
+test('J14 đổi project (S.5): Lead tạo project mới ở trang 1.1, bấm Mở → xác nhận → Workbench sang project mới không cài lại, rồi mở lại project demo, dữ liệu demo còn nguyên', async () => {
+  const demoTitle = JSON.parse(fs.readFileSync(path.join(w.project, 'project.json'), 'utf8')).title as string;
+  await page.click('#t-project');
+  await expect(page.locator('#pj-body tr.sel')).toContainText(demoTitle);
+  // Tạo project mới bằng form (chỉ có ở Nâng cao, J5 đã bật)
+  await page.click('#pj-new');
+  await page.fill('#pj-title', 'Kế toán thử');
+  await expect(page.locator('#pj-name')).toHaveValue('ke-toan-thu');
+  await page.fill('#pj-url', 'https://ketoan.test');
+  await page.click('#pj-save');
+  await okToast(page, /Kế toán thử/);
+  expect(fs.existsSync(path.join(path.dirname(w.project), 'ke-toan-thu', 'project.json'))).toBe(true);
+  // Mở project mới: hộp xác nhận → trang Tổng quan của project mới, chân trang đổi tên
+  const newRow = page.locator('#pj-body tr', { hasText: 'Kế toán thử' });
+  await newRow.getByRole('button', { name: 'Mở project này' }).click();
+  await confirmModal(page, 'Mở project');
+  await expect(page.locator('#f-project')).toHaveText('Kế toán thử', { timeout: 30_000 });
+  await okToast(page, 'Đã mở project Kế toán thử');
+  await expect(page.locator('#v-home')).toBeVisible();
+  await expect(page.locator('#v-home')).not.toContainText('Customer');
+  // Máy nhớ project vừa chọn (lần mở Workbench sau vào đúng project này)
+  const remembered = JSON.parse(fs.readFileSync(path.join(path.dirname(w.project), '.runner', 'workbench-project.json'), 'utf8'));
+  expect(JSON.stringify(remembered)).toContain('ke-toan-thu');
+  // Quay lại project demo: module Customer và 3 testcase đã viết còn nguyên
+  await page.click('#t-project');
+  await page.locator('#pj-body tr', { hasText: demoTitle }).getByRole('button', { name: 'Mở project này' }).click();
+  await confirmModal(page, 'Mở project');
+  await expect(page.locator('#f-project')).toHaveText(demoTitle, { timeout: 30_000 });
+  await expect(page.locator('#v-home')).toContainText('Customer');
+  await page.click('#t-project');
+  await expect(page.locator('.hist[data-page="project"] .hist-body tr').first()).toContainText(`Mở project ${demoTitle} (trước đó: Kế toán thử)`);
+});
