@@ -1,6 +1,6 @@
 {
   "name": "@qa/core",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "private": true,
   "description": "Lõi QA dùng chung: keyword runner, Workbench, report, lint. Không chứa gì riêng của một project.",
   "type": "commonjs",

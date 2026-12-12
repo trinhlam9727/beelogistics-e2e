@@ -353,7 +353,7 @@ export const workbenchHtml = () => `<!doctype html>
   <section id="v-health" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
     <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
-    <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
+    <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-loginmsg"></div><div id="h-msg"></div></div>
     <div class="card" id="pin-card"><strong>Mã PIN Lead QA</strong>
       <p class="muted">Chỉ người có mã PIN mới bật được chế độ Nâng cao trên máy này. Lead QA đặt một lần khi cài máy; đổi PIN cần nhập PIN hiện tại. Mã chỉ lưu dạng mã hóa trên máy, không lên GitHub.</p>
       <div class="row"><div style="flex:1" id="pin-oldbox"><label>PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label>PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label>Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
@@ -563,7 +563,7 @@ async function runHealth() {
     tb.appendChild(tr);
   }
   const bad = (r.items || []).filter((x) => x.status === 'fail').length;
-  const noSession = (r.items || []).filter((x) => /^role-/.test(x.id) && x.action && /^login-/.test(x.action.id));
+  const noSession = (r.items || []).filter((x) => /^role-/.test(x.id) && /chưa có phiên/.test(x.detail || ''));
   if (bad) msg('h-msg', 'err', bad + ' mục đỏ cần sửa trước khi chạy test.');
   else if (noSession.length) msg('h-msg', 'warn', 'Máy chạy được test, nhưng ' + noSession.map((x) => x.label.replace(/^Tài khoản /, '')).join(', ') + ' chưa có phiên đăng nhập: thu nhãn màn hình cần đăng nhập trước, bấm "Đăng nhập và lưu phiên" ở dòng tương ứng.');
   else msg('h-msg', 'ok', 'Máy sẵn sàng chạy test (môi trường ' + (r.env || '') + ').');
@@ -573,7 +573,8 @@ async function healthAction(id, btn) {
   if (id === 'set-pin') { $('pin-card').scrollIntoView({ behavior: 'smooth' }); $('pin-new').focus(); return; }
   btn.disabled = true;
   const r = await api('POST', '/api/qa/health/' + id);
-  msg('h-msg', r.ok ? (r.login ? 'warn' : 'ok') : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
+  // G-41: kết quả đăng nhập ở ô riêng h-loginmsg, runHealth không ghi đè
+  msg(r.login || /^login-/.test(id) ? 'h-loginmsg' : 'h-msg', r.ok ? (r.login ? 'warn' : 'ok') : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
   if (r.ok && r.login) return pollLogin(btn);
   if (r.ok) setTimeout(runHealth, 600); else btn.disabled = false;
 }
@@ -582,8 +583,8 @@ async function pollLogin(btn) {
   for (let i = 0; i < 120; i++) {
     await new Promise((ok) => setTimeout(ok, 1500));
     const s = (await api('GET', '/api/qa/health/login')).login;
-    if (!s || s.status === 'running') { msg('h-msg', 'warn', 'Đang đăng nhập vai ' + (s ? s.label : '') + '…'); continue; }
-    msg('h-msg', s.status === 'done' ? 'ok' : 'err', s.status === 'done' ? 'Đã đăng nhập vai ' + s.label + ' và lưu phiên.' : (s.error || 'Đăng nhập không thành công'));
+    if (!s || s.status === 'running') { msg('h-loginmsg', 'warn', 'Đang đăng nhập vai ' + (s ? s.label : '') + '…'); continue; }
+    msg('h-loginmsg', s.status === 'done' ? 'ok' : 'err', s.status === 'done' ? 'Đã đăng nhập vai ' + s.label + ' và lưu phiên lúc ' + new Date(s.endedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Vai ' + s.label + ': ' + (s.error || 'Đăng nhập không thành công'));
     btn.disabled = false;
     return runHealth();
   }
