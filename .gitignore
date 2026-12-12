@@ -36,3 +36,7 @@ Thumbs.db
 # Gói @qa/core dựng bản JS (npm run core:pack)
 .core-build/
 dist/
+
+# Q-GATE: nhãn thu được trên máy (tools/harvest-labels.ts sinh ra), không đồng bộ
+projects/*/config/labels.harvested.json
+config/labels.harvested.json

@@ -51,3 +51,50 @@ jobs:
       run: npm run lint-modules
     - name: Build Dashboard
       run: npm run dashboard:build
+    - name: Q-GATE hành trình người dùng (Workbench thật, git thật, trang giả lập; demo J1–J13, FMS F1–F5)
+      run: npm run test:journey -- --trace off
+  windows:
+    # Q-GATE (13/12): máy của QA là Windows; mọi PR phải xanh cả trên Windows (G-28/G-32/G-37/G-39/G-41/G-42 lọt vì chỉ chạy Ubuntu)
+    timeout-minutes: 30
+    runs-on: windows-latest
+    steps:
+    - name: Git giữ xuống dòng như máy QA (autocrlf=true, mặc định Git for Windows)
+      run: git config --global core.autocrlf true
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: npm
+    - name: Cài như QA cài (cai-dat.bat /ci → npm ci, Chromium, hook chặn main, chuyển file cũ)
+      shell: cmd
+      run: |
+        call cai-dat.bat demo /ci
+        if errorlevel 1 exit /b 1
+    - name: Mở Workbench như QA bấm đúp (mo-workbench.bat /ci, project demo và fms)
+      shell: cmd
+      run: |
+        call mo-workbench.bat demo /ci
+        if errorlevel 1 exit /b 1
+        call mo-workbench.bat fms /ci
+        if errorlevel 1 exit /b 1
+    - name: Typecheck
+      run: npm run typecheck
+    - name: Kiểm lõi sạch (check-core)
+      run: npm run check-core
+    - name: Unit tests (lõi, FMS, script, demo, đóng gói)
+      run: npm run test:unit
+    - name: Kiểm import @qa/core qua Playwright (G-32)
+      run: npm run -s -w core test:imports
+    - name: Lint testcase theo module và suite/plan (G-39)
+      run: |
+        npm run lint-modules
+        npm run lint-qa
+    - name: Q-GATE hành trình người dùng trên Windows (demo J1–J13, FMS F1–F5)
+      run: npm run test:journey -- --trace off
+    - name: Không file nào bị coi là "đã sửa" sau khi chạy (G-35)
+      shell: bash
+      run: |
+        git status --porcelain
+        test -z "$(git status --porcelain)"

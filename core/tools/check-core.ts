@@ -63,7 +63,7 @@ export function checkWords(coreDir = CORE, words = forbiddenWords(), repo = REPO
   const re = new RegExp(`(?<![\\w-])(${[...words.keys()].sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\w-])`, 'gi');
   for (const f of walk(coreDir)) {
     fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-      for (const m of line.matchAll(re)) out.push({ file: path.relative(repo, f), line: i + 1, message: `có chữ "${m[0]}" của project ${words.get(m[0].toLowerCase())}: đưa vào project.json hoặc thư mục project` });
+      for (const m of line.matchAll(re)) out.push({ file: path.relative(repo, f).replace(/\\/g, "/"), line: i + 1, message: `có chữ "${m[0]}" của project ${words.get(m[0].toLowerCase())}: đưa vào project.json hoặc thư mục project` });
     });
   }
   return out;
@@ -78,7 +78,7 @@ export function checkImports(coreDir = CORE): Finding[] {
         const spec = m[1];
         const abs = spec.startsWith('.') ? path.resolve(path.dirname(f), spec) : '';
         if ((abs && !abs.startsWith(coreDir + path.sep)) || /(^|\/)projects\//.test(spec) || PROJECT_ALIASES.some((a) => spec === a || spec.startsWith(a + '/'))) {
-          out.push({ file: path.relative(REPO, f), line: i + 1, message: `lõi import "${spec}" nằm ngoài core/: lõi không được phụ thuộc project` });
+          out.push({ file: path.relative(REPO, f).replace(/\\/g, "/"), line: i + 1, message: `lõi import "${spec}" nằm ngoài core/: lõi không được phụ thuộc project` });
         }
       }
     });
