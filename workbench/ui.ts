@@ -35,6 +35,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   .muted { color: #6b7280; font-size: 12px; }
   code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   .hide { display: none; }
+  body.m-nguoi-moi .adv-only, body.m-nang-cao .novice-only { display: none; }
   .step { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #eef0f3; border-radius: 6px; margin-bottom: 6px; background: #fff; }
   .step.manual { background: #fafafa; }
   .step.bad { border-color: #fca5a5; background: #fef2f2; }
@@ -276,7 +277,8 @@ export const WORKBENCH_HTML = `<!doctype html>
       <details id="r-logbox" style="margin-top:8px"><summary class="muted">Log chi tiết (dành cho người làm automation)</summary>
         <pre id="r-log" style="background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;max-height:340px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre>
       </details>
-      <p class="muted">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
+      <p class="muted adv-only">Chạy bằng Playwright trên máy này, dùng <code>config/.env.&lt;môi trường&gt;</code>. Workbench không tự bật <code>ALLOW_IRREVERSIBLE</code>.</p>
+      <p class="muted novice-only">Testcase chạy trên máy này, vào môi trường test đã chọn. Các bước không đảo ngược được (Issue, Post, Cancel…) không bao giờ tự chạy.</p>
     </div>
     <div class="card">
       <div class="row"><strong style="flex:1">Kết quả các lần chạy</strong><a href="/dashboard" target="_blank">Dashboard tổng</a><button class="s" id="r-reload">Tải lại</button></div>
@@ -585,6 +587,7 @@ $('y-down').onclick = async () => {
 let modeInfo = { mode: 'nguoi-moi', hasPin: false, log: [] };
 async function loadMode() {
   modeInfo = await api('GET', '/api/qa/mode'); $('mode').value = modeInfo.mode || 'nguoi-moi';
+  document.body.classList.remove('m-nguoi-moi', 'm-nang-cao'); document.body.classList.add('m-' + (modeInfo.mode || 'nguoi-moi'));
   const lg = $('m-log'); lg.innerHTML = '';
   for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
 }

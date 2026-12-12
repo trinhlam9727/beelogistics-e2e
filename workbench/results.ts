@@ -48,7 +48,7 @@ export function groupByModule(tests: ResultRecord[]): GroupRow[] {
 export interface PartInfo { label: string; suiteId: string; runId: string; status: string; exitCode: number | null; planned?: number | null }
 export interface MergedReport extends RunResultsReport { parts?: (PartInfo & { total: number; note?: string })[]; groups?: GroupRow[]; notRun?: number }
 
-function readReport(runId: string): RunResultsReport | null {
+export function readReport(runId: string): RunResultsReport | null {
   const f = path.join(resultsDir(), runId, 'results.json');
   try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
 }
@@ -71,7 +71,7 @@ export function mergeRun(meta: { runId: string; kind: 'suite' | 'plan'; target: 
     const total = r ? r.tests.filter((t) => t.module !== 'Đăng nhập').length : 0;
     const missing = p.planned != null ? Math.max(0, p.planned - total) : 0;
     notRun += missing;
-    const note = !r ? (p.status === 'stopped' ? 'Đã dừng trước khi chạy' : 'Lượt này không ghi kết quả (xem log chi tiết)')
+    const note = !r ? (p.status === 'stopped' ? (envError ? 'Không chạy vì không đăng nhập được ở suite trước' : 'Đã dừng trước khi chạy') : 'Lượt này không ghi kết quả (xem log chi tiết)')
       : missing ? `${missing} testcase không chạy${r.environmentStatus === 'ENVIRONMENT_ERROR' ? ' vì không đăng nhập được' : p.status === 'stopped' ? ' vì đã dừng' : ''}` : undefined;
     outParts.push({ ...p, total, ...(note ? { note } : {}) });
   }

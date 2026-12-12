@@ -90,14 +90,15 @@ function expectedReceived(msg: string): { expected?: string; received?: string }
 
 const unquote = (s: string) => s.replace(/^"(.*)"$/s, '$1').replace(/\\"/g, '"');
 
-/** Câu thường cho lỗi môi trường */
-function envWhat(msg: string, first: string): string {
-  return /account has not been configured|Your account/i.test(msg) ? 'TEST báo tài khoản chưa được cấu hình (phiên đăng nhập hỏng hoặc TEST đang lỗi)'
-    : /\b50[234]\b|Service Unavailable|Bad Gateway/i.test(msg) ? 'Máy chủ TEST trả lỗi (5xx)'
-      : /net::ERR_|ECONN|ENOTFOUND|EAI_AGAIN|Network Error/i.test(msg) ? 'Không kết nối được tới môi trường test'
-        : /Thiếu biến/i.test(msg) ? 'Máy chưa khai địa chỉ hoặc tài khoản môi trường test'
-          : /Executable doesn't exist|browserType\.launch/i.test(msg) ? 'Máy chưa cài trình duyệt cho Playwright (chạy npx playwright install chromium)'
-            : first;
+/** Lỗi môi trường: câu thường + việc nên làm đúng với nguyên nhân (G-18) */
+function envInfo(msg: string, first: string): { what: string; hint: string } {
+  if (/Executable doesn't exist|browserType\.launch/i.test(msg)) return { what: 'Máy chưa cài trình duyệt để chạy test', hint: 'Bấm đúp file cai-dat.bat trong thư mục dự án, đợi cài xong rồi chạy lại.' };
+  if (/Thiếu biến/i.test(msg)) return { what: 'Máy chưa khai địa chỉ hoặc tài khoản môi trường test', hint: 'Mở tab Kiểm tra máy, điền tài khoản ở khung Tài khoản đăng nhập, rồi chạy lại.' };
+  if (/Invalid (user|credential|password)|incorrect (user|password)|wrong password|sai (tên đăng nhập|mật khẩu)|\b401\b|Unauthorized/i.test(msg)) return { what: 'Sai tên đăng nhập hoặc mật khẩu', hint: 'Mở tab Kiểm tra máy, nhập lại tên đăng nhập và mật khẩu, rồi chạy lại. Đừng chạy lại nhiều lần khi chưa sửa, tài khoản có thể bị khóa.' };
+  if (/account has not been configured|Your account/i.test(msg)) return { what: 'Môi trường test báo tài khoản chưa được cấu hình', hint: 'Thử đăng nhập tay bằng tài khoản này. Nếu tay cũng bị báo như vậy thì báo dev cấu hình tài khoản; nếu tay vào được thì chạy lại.' };
+  if (/\b50[234]\b|Service Unavailable|Bad Gateway/i.test(msg)) return { what: 'Máy chủ môi trường test đang lỗi', hint: 'Báo dev hoặc người quản lý môi trường test, đợi họ sửa rồi chạy lại.' };
+  if (/net::ERR_|ECONN|ENOTFOUND|EAI_AGAIN|Network Error/i.test(msg)) return { what: 'Không kết nối được tới môi trường test', hint: 'Kiểm tra mạng hoặc VPN, thử mở địa chỉ môi trường test bằng trình duyệt. Mở được mà vẫn lỗi thì báo dev.' };
+  return { what: first, hint: 'Thử mở môi trường test bằng tay. Nếu vẫn lỗi thì báo dev rồi chạy lại sau.' };
 }
 
 /** Giải thích một testcase fail bằng câu thường */
@@ -123,15 +124,19 @@ export function explainFailure(inp: ExplainInput): Failure {
     return make('bug-da-biet', 'Lỗi đã có BugID, không cần ghi bug mới.', defaultExpected, first || 'Fail như dự kiến');
   }
   if (inp.isSetup) {
-    const why = ENV_RE.test(msg) ? envWhat(msg, first) : first;
-    return make('moi-truong', 'Không đăng nhập được nên các testcase sau bị bỏ qua. Mở tab Kiểm tra máy: kiểm tra địa chỉ môi trường, tài khoản, mật khẩu; thử đăng nhập tay xem TEST có đang lỗi không.', 'Đăng nhập được vào môi trường test', 'Không đăng nhập được' + (why ? ': ' + why : ''));
+    const env = envInfo(msg, first);
+    return make('moi-truong', 'Không đăng nhập được nên các testcase sau không chạy. ' + env.hint, 'Đăng nhập được vào môi trường test', 'Không đăng nhập được' + (env.what ? ': ' + env.what : ''));
   }
   if (ENV_RE.test(msg)) {
-    const what = envWhat(msg, first);
-    return make('moi-truong', 'Không phải lỗi của testcase. Thử mở TEST bằng tay; nếu TEST vẫn lỗi thì báo người quản lý môi trường rồi chạy lại sau.', defaultExpected, what);
+    const env = envInfo(msg, first);
+    return make('moi-truong', 'Không phải lỗi của testcase. ' + env.hint, defaultExpected, env.what);
   }
 
   const label = kindLabel(raw);
+  let m0: RegExpExecArray | null;
+  if ((m0 = /chưa có keyword cho ([^|\n]+?)\s*\|\s*([^\n.]+)/.exec(msg))) {
+    return make('kich-ban', 'Sửa bước theo mẫu trên form (chọn loại bước có sẵn), hoặc nhờ người làm automation bổ sung loại bước này.', defaultExpected, `Bộ chạy chưa hỗ trợ loại bước "${m0[1].trim()} ${m0[2].trim()}"`);
+  }
   if (label === 'Thiếu dữ liệu') return make('du-lieu', 'Chuẩn bị dữ liệu ở cột Precondition rồi chạy lại.', defaultExpected, first);
   if (label === 'Cần sửa TC' || label === 'Chờ trả lời') {
     return make('kich-ban', 'Bước viết chưa đúng với catalog hoặc còn chỗ cần hỏi. Mở testcase ở tab Test case, bấm Kiểm tra để xem bước nào sai.', defaultExpected, first);
@@ -149,7 +154,7 @@ export function explainFailure(inp: ExplainInput): Failure {
   if ((m = /Có (\d+) (\S+) tên '([^']+)' trên màn hình/.exec(msg))) {
     return make('kich-ban', `Màn có ${m[1]} chỗ cùng tên "${m[3]}". Ghi rõ vùng ở bước (ví dụ "trong Bộ lọc").`, `Có đúng một ${m[2]} "${m[3]}"`, `Có ${m[1]} ${m[2]} cùng tên "${m[3]}"`);
   }
-  if (/chưa có keyword|chưa hỗ trợ|chưa có URL trong danh mục|có tham số trong URL/.test(msg)) {
+  if (/chưa hỗ trợ|chưa có URL trong danh mục|có tham số trong URL/.test(msg)) {
     return make('kich-ban', 'Bước dùng cách viết hoặc màn mà bộ chạy chưa hỗ trợ. Sửa bước theo mẫu trên form, hoặc nhờ người làm automation bổ sung.', defaultExpected, first);
   }
 

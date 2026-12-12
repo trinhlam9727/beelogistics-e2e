@@ -453,7 +453,7 @@ test('TC-WB-U08 lưu vào sheet có cột thừa trống "Cột 1" thì bỏ c�
 // ---------- Đợt 4: U.9 suite theo module, U.10 plan theo module, U.11 kết quả dễ đọc ----------
 import { allSuites, defaultSuites, DEFAULT_PREFIX, nextSuiteId } from './store';
 import { countSuite, matchesScope, planCount, scopeCaseList, selectScope, splitRoles, type ScopeCase } from './suite-module';
-import { effectiveStatus, groupByModule, mergeRun, planSummary, setPlanRun, summarize } from './results';
+import { effectiveStatus, groupByModule, mergeRun, planSummary, readReport, setPlanRun, summarize } from './results';
 import { progressOf, type RunPart } from './run';
 import { previewSuite } from './api';
 import { explainFailure, CAUSE_LABEL } from '../runner/report/explain';
@@ -582,9 +582,16 @@ test('TC-WB-R01 lỗi bằng câu thường: bước, màn, mong đợi, thực 
   // 4. Bước viết sai → lỗi kịch bản
   f = ex('RunnerError: [Cần sửa TC] chưa có keyword cho Kiểm tra | bảng', 3);
   assert.equal(f.cause, 'kich-ban'); assert.equal(f.causeLabel, CAUSE_LABEL['kich-ban']);
+  assert.equal(f.actual, 'Bộ chạy chưa hỗ trợ loại bước "Kiểm tra bảng"', 'G-19: câu thường, không lộ chữ keyword');
   // 5. Môi trường: không kết nối, 503, tài khoản chưa cấu hình, đăng nhập hỏng
   assert.equal(ex('page.goto: net::ERR_CONNECTION_REFUSED at http://x', 0).cause, 'moi-truong');
-  assert.equal(ex('Error: 503 Service Unavailable', 1).actual, 'Máy chủ TEST trả lỗi (5xx)');
+  assert.equal(ex('Error: 503 Service Unavailable', 1).actual, 'Máy chủ môi trường test đang lỗi');
+  assert.match(ex('Error: 503 Service Unavailable', 1).hint, /báo dev/i, 'G-18: TEST lỗi → báo dev');
+  // G-18: việc nên làm khớp nguyên nhân, người mới không phải gõ lệnh
+  const nb = explainFailure({ message: "browserType.launch: Executable doesn't exist at /x/chrome", stepTitles: [], failedIndex: -1, status: 'failed', isSetup: true });
+  assert.match(nb.hint, /cai-dat\.bat/); assert.doesNotMatch(nb.hint + nb.actual, /npx|playwright install/);
+  const pw = explainFailure({ message: 'Error: Invalid username or password', stepTitles: [], failedIndex: -1, status: 'failed', isSetup: true });
+  assert.match(pw.actual, /Sai tên đăng nhập hoặc mật khẩu/); assert.match(pw.hint, /Kiểm tra máy/);
   assert.match(ex('Your account has not been configured', 1).actual, /tài khoản chưa được cấu hình/);
   f = explainFailure({ message: 'Timeout waiting for Username', stepTitles: [], failedIndex: -1, status: 'failed', isSetup: true });
   assert.equal(f.cause, 'moi-truong'); assert.equal(f.stepNo, null);
@@ -670,3 +677,20 @@ test('TC-WB-D01 mỗi loại bước có ví dụ trên form; đáp án bài t�
   for (const i of imgs) assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'automation-plan', i)), i);
   for (const ex of ans.exercises) for (const l of ex.lines) assert.ok(doc.includes(l.replace(/ \| \| /g, ' | | ')) || doc.includes(l), 'đáp án trong tài liệu khớp file: ' + l);
 });
+
+test('TC-WB-P04 (G-21) plan gặp lỗi đăng nhập ở suite đầu: các suite sau không chạy, ghi rõ lý do; plan giữ trạng thái Lead đặt', () => inTmp((dir) => {
+  const id = 'wb-plan-env';
+  const login = { ...rec('ĐĂNG-NHẬP', 'Đăng nhập', '', 'failed', 'ALL-PARTNER') };
+  fs.mkdirSync(path.join(dir, 'results', id, 'p1'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'results', id, 'p1', 'results.json'), JSON.stringify({ runId: `${id}/p1`, build: 'b', environment: 'test', environmentStatus: 'ENVIRONMENT_ERROR', environmentError: 'Không đăng nhập được', generatedAt: '', summary: summarize([login], 1), tests: [login] }));
+  assert.equal(readReport(`${id}/p1`)?.environmentStatus, 'ENVIRONMENT_ERROR', 'bộ chạy đọc được lỗi môi trường sau lượt đầu để dừng');
+  const m = mergeRun({ runId: id, kind: 'plan', target: 'PLAN-X', environment: 'test', startedAt: new Date().toISOString(), plan: 'PLAN-X' }, [
+    { label: 'Partner', suiteId: 'ALL-PARTNER', runId: `${id}/p1`, status: 'failed', exitCode: 1, planned: 41 },
+    { label: 'Tariff', suiteId: 'ALL-RATE-TRF', runId: `${id}/p2`, status: 'stopped', exitCode: null, planned: 2 },
+  ]);
+  assert.equal(m.environmentStatus, 'ENVIRONMENT_ERROR');
+  assert.match(m.parts![0].note ?? '', /41 testcase không chạy vì không đăng nhập được/);
+  assert.equal(m.parts![1].note, 'Không chạy vì không đăng nhập được ở suite trước');
+  setPlanRun('PLAN-X', { status: 'Error', runId: id, at: new Date().toISOString() });
+  assert.deepEqual(effectiveStatus({ id: 'PLAN-X', name: '', environment: 'test', suites: [], status: 'Draft' }), { status: 'Draft', auto: false });
+}));

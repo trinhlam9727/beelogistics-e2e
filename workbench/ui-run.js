@@ -5,6 +5,8 @@
 let suites = [], plans = [], curSuite = null, curPlan = null;
 let SCOPES = null, TICKED = new Set(), CASE_ROWS = [], countTimer = null, countSeq = 0;
 let runFrom = 0, runTimer = null, runId = null;
+/** Tiêu đề không lặp mã testcase; chỉ bỏ mã khi tiêu đề bắt đầu bằng đúng mã đó */
+function titleOf(t) { return t.title.startsWith(t.id + ' ') ? t.title.slice(t.id.length + 1) : t.title; }
 const RUN_LABEL = { running: 'Đang chạy', passed: 'Đạt', failed: 'Có testcase fail', stopped: 'Đã dừng', error: 'Lỗi khi chạy', waiting: 'Chờ' };
 const ST_LABEL = { passed: 'Đạt', failed: 'Fail', timedOut: 'Fail (quá giờ)', interrupted: 'Fail (bị ngắt)', skipped: 'Bỏ qua', flaky: 'Chập chờn' };
 const ST_COLOR = { passed: '#16a34a', failed: '#b91c1c', timedOut: '#b91c1c', interrupted: '#b91c1c', flaky: '#d97706', skipped: '#6b7280' };
@@ -273,7 +275,12 @@ function renderPlanList() {
     const tdS = el('td'); for (const s of p.suites) { const su = suites.find((x) => x.id === s); tdS.appendChild(el('span', su && su.builtin ? su.module : s, 'tag')); } tr.appendChild(tdS);
     tr.appendChild(el('td', [p.startDate, p.endDate].filter(Boolean).join(' → ')));
     const st = p.effectiveStatus || p.status;
-    const tdSt = el('td'); tdSt.appendChild(el('span', st, 'st ' + st)); if (p.autoStatus) { const a = el('span', 'tự động', 'muted'); a.style.marginLeft = '4px'; tdSt.appendChild(a); } tr.appendChild(tdSt);
+    const tdSt = el('td'); tdSt.appendChild(el('span', st, 'st ' + st)); if (p.autoStatus) { const a = el('span', 'tự động', 'muted'); a.style.marginLeft = '4px'; tdSt.appendChild(a); }
+    else if (p.lastRun && (p.lastRun.status === 'Error' || p.lastRun.status === 'Stopped')) {
+      // G-17: lượt chạy không xong (lỗi môi trường hoặc bị dừng) thì giữ trạng thái Lead đặt, nhưng nói rõ lý do
+      const a = el('div', p.lastRun.status === 'Error' ? 'Lần chạy gần nhất chưa xong (lỗi môi trường), trạng thái giữ nguyên' : 'Lần chạy gần nhất bị dừng, trạng thái giữ nguyên', 'muted'); a.style.fontSize = '12px'; tdSt.appendChild(a);
+    }
+    tr.appendChild(tdSt);
     tr.appendChild(el('td', p.lastRun ? new Date(p.lastRun.endedAt || p.lastRun.at).toLocaleString('vi-VN') : ''));
     tr.style.cursor = 'pointer'; tr.onclick = () => openPlan(p); pb.appendChild(tr);
   }
@@ -507,7 +514,7 @@ function bugDraftText(t) {
   const tc = t.tc || {};
   const steps = (f.repro || []).map((x, i) => (i + 1) + '. ' + x).join('\n');
   return [
-    'Tiêu đề: [' + mod + '] ' + (tc.summary || t.title.replace(/^\S+\s+/, '')) + ' – ' + (f.actual || '').slice(0, 120),
+    'Tiêu đề: [' + mod + '] ' + (tc.summary || titleOf(t)) + ' – ' + (f.actual || '').slice(0, 120),
     'Mã testcase: ' + t.id,
     'Module: ' + mod,
     'Mức độ gợi ý: ' + ({ P1: 'High', P2: 'Medium', P3: 'Low' }[tc.priority || t.priority] || '(chọn)'),
@@ -554,8 +561,9 @@ function renderResultTests() {
     if (q && !(t.id + ' ' + t.title + ' ' + (t.bugId || '')).toLowerCase().includes(q)) continue;
     shown++;
     const tr = el('tr');
-    tr.appendChild(el('td', t.id));
-    const tdT = el('td', t.title.replace(/^\S+\s+/, ''));
+    const isLogin = t.module === 'Đăng nhập';
+    tr.appendChild(el('td', isLogin ? '(bước chuẩn bị)' : t.id, isLogin ? 'muted' : ''));
+    const tdT = el('td', titleOf(t));
     tr.appendChild(tdT); tr.appendChild(el('td', t.module + (t.submodule ? ' › ' + t.submodule : '')));
     const k = el('td', (ST_LABEL[st] || st) + (t.quarantined ? ' (cách ly)' : '')); k.style.color = ST_COLOR[st] || ''; k.style.fontWeight = '600'; tr.appendChild(k);
     const c = el('td', t.failure ? t.failure.causeLabel : ''); if (t.failure) c.className = 'c-' + t.failure.cause; tr.appendChild(c);

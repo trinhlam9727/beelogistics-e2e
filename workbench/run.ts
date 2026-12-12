@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { allSuites, loadPlans, playwrightArgs, suiteEnv, type Suite } from './store';
 import { selectScope } from './suite-module';
-import { mergeRun, setPlanRun } from './results';
+import { mergeRun, readReport, setPlanRun } from './results';
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
@@ -249,10 +249,11 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
   pushLog(`Bắt đầu ${kind} ${target} trên môi trường ${environment}${build ? ', build ' + build : ''} (${list.length} suite)`);
   for (const n of ex.notes) pushLog('· ' + n);
   if (process.env.ALLOW_IRREVERSIBLE === '1') pushLog('Chú ý: máy đang đặt ALLOW_IRREVERSIBLE=1, các bước không đảo ngược sẽ chạy thật');
+  let envStop = false;
   (async () => {
     for (let i = 0; i < list.length; i++) {
       const part = st.parts[i];
-      if (stopRequested) { part.status = 'stopped'; continue; }
+      if (stopRequested || envStop) { part.status = 'stopped'; continue; }
       part.status = 'running';
       pushLog('');
       pushLog(`=== ${part.label} (${i + 1}/${list.length}) → results/${part.runId}/results.json`);
@@ -260,9 +261,15 @@ export async function startRun(kind: 'suite' | 'plan', target: string): Promise<
       part.exitCode = code;
       part.status = stopRequested ? 'stopped' : code === 0 ? 'passed' : code === null ? 'error' : 'failed';
       pushLog(`=== ${part.label}: ${part.status}${code !== null ? ' (mã thoát ' + code + ')' : ''}`);
+      // G-21: không đăng nhập được thì dừng cả lượt, tránh đăng nhập sai liên tiếp (có thể khóa tài khoản TEST)
+      const rep = readReport(part.runId);
+      if (rep?.environmentStatus === 'ENVIRONMENT_ERROR' && i < list.length - 1) {
+        envStop = true;
+        pushLog(`Dừng các suite còn lại (${list.length - 1 - i} suite) vì không đăng nhập được vào môi trường test. Sửa theo gợi ý ở phần kết quả rồi chạy lại.`);
+      }
     }
     st.endedAt = new Date().toISOString();
-    st.status = stopRequested ? 'stopped' : st.parts.some((p) => p.status === 'error') ? 'error' : st.parts.every((p) => p.status === 'passed') ? 'passed' : 'failed';
+    st.status = stopRequested ? 'stopped' : envStop ? 'error' : st.parts.some((p) => p.status === 'error') ? 'error' : st.parts.every((p) => p.status === 'passed') ? 'passed' : 'failed';
     pushLog(`Kết thúc: ${st.status}`);
     finish(st);
   })().catch((e) => {
