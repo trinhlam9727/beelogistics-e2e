@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Customers - Demo Shop</title><link rel="stylesheet" href="/app.css"><script src="/app.js"></script><script>demo.guard()</script></head>
+<body>
+<div class="layout"><nav></nav>
+<main>
+  <h1>Customers</h1>
+  <section class="card" aria-label="Search">
+    <div class="filters">
+      <div class="field"><label for="q">Customer Name</label><input id="q"></div>
+      <div class="field"><label for="city">City</label><select id="city"><option value="">All</option><option>Hanoi</option><option>Ho Chi Minh</option><option>Da Nang</option></select></div>
+      <button class="primary" type="button" id="search">Search</button>
+      <button class="secondary" type="button" id="new">New customer</button>
+    </div>
+  </section>
+  <section class="card" aria-label="Result">
+    <table aria-label="Result">
+      <thead><tr><th>Code</th><th>Customer Name</th><th>City</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" hidden>No data</p>
+  </section>
+</main></div>
+<script>
+  demo.shell('Customers');
+  function render() {
+    var q = document.getElementById('q').value.trim().toLowerCase(), city = document.getElementById('city').value;
+    var list = demo.customers().filter(function (c) { return (!q || c.name.toLowerCase().indexOf(q) >= 0) && (!city || c.city === city); });
+    var tb = document.getElementById('rows');
+    tb.innerHTML = '';
+    list.forEach(function (c) {
+      var tr = document.createElement('tr');
+      [c.code, c.name, c.city, c.status].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    document.getElementById('empty').hidden = list.length > 0;
+  }
+  document.getElementById('search').onclick = render;
+  document.getElementById('new').onclick = function () { location.href = '/customers/new'; };
+  render();
+</script>
+</body></html>

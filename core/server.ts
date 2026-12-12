@@ -14,6 +14,7 @@ import { buildDashboard } from './tools/build-dashboard';
 import { handleWorkbench } from './workbench/api';
 import { projectRoot } from './paths';
 import { applySavedEnv } from './workbench/mode';
+import { startLocalApp } from './tools/local-app';
 import { accountEnvVars, loadProject, requiredEnvVars } from './project';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -529,4 +530,11 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zf:
 
 server.listen(PORT, HOST, () => {
   console.log(`QA Workbench (${loadProject().title}) listening on http://${HOST}:${PORT}`);
+  // Project có web chạy trên máy (localApp, ví dụ demo): bật luôn để Kiểm tra máy, thu nhãn và chạy test dùng được ngay
+  if (loadProject().localApp) {
+    startLocalApp().then(
+      ({ url }) => console.log(`Web của project đang chạy tại ${url}`),
+      (e: NodeJS.ErrnoException) => console.log(e.code === 'EADDRINUSE' ? 'Web của project đã chạy sẵn (cổng đang dùng), dùng luôn' : `Không bật được web của project: ${e.message}`),
+    );
+  }
 });

@@ -104,6 +104,11 @@ export interface ProjectConfig {
    * Không khai thì không chặn nút nào.
    */
   irreversibleButtons?: string[];
+  /**
+   * Web chạy ngay trên máy (thư mục trang tĩnh trong project), ví dụ project demo. Lõi tự bật khi chạy test
+   * (Playwright webServer) hoặc bằng lệnh `qa app`. dir tính từ thư mục project.
+   */
+  localApp?: { dir: string; port: number };
 }
 
 const FILE = 'project.json';
@@ -172,6 +177,10 @@ export function validateProject(p: ProjectConfig): string[] {
   else if (!envs.some(([, e]) => e.baseUrl)) err.push('Không môi trường nào có baseUrl: khai ít nhất một địa chỉ web (hoặc mỗi máy phải tự đặt BASE_URL trong config/.env.<môi trường>)');
   for (const [k, e] of envs) if (e.baseUrl && !/^https?:\/\//.test(e.baseUrl)) err.push(`Môi trường "${k}": baseUrl "${e.baseUrl}" phải bắt đầu bằng http:// hoặc https://`);
   for (const x of p.irreversibleButtons ?? []) { try { new RegExp(x, 'i'); } catch { err.push(`irreversibleButtons: mẫu "${x}" viết sai`); } }
+  if (p.localApp) {
+    if (!p.localApp.dir?.trim()) err.push('localApp thiếu "dir" (thư mục trang web trong project)');
+    if (!Number.isInteger(p.localApp.port) || p.localApp.port < 1024 || p.localApp.port > 65535) err.push(`localApp.port "${p.localApp.port}" phải là số từ 1024 đến 65535`);
+  }
   if (p.stateChangeIdPattern) { try { new RegExp(p.stateChangeIdPattern); } catch { err.push(`stateChangeIdPattern "${p.stateChangeIdPattern}" viết sai`); } }
   return err;
 }

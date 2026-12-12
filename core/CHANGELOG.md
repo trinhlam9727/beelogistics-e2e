@@ -2,6 +2,17 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.1 – 13/12/2026
+PR B (S.6.1–S.6.2, G-34, G-35): lõi chạy được project chỉ có cấu hình và cài được như gói JS ngoài repo.
+- `project.ts`: mục tùy chọn `localApp { dir, port }` (web tĩnh chạy trên máy của project) + kiểm hợp lệ bằng câu thường. Lý do: project demo cần web để test mà không phụ thuộc mạng hay hệ thống thật.
+- `tools/local-app.ts` (mới): máy chủ trang tĩnh chỉ mở 127.0.0.1, chặn đường dẫn đi ra ngoài thư mục web; lệnh `qa app`. `playwright/config.ts` tự bật qua `webServer` khi project có `localApp`; `server.ts` (Workbench) cũng tự bật để Kiểm tra máy thấy web.
+- `playwright/default.config.ts` + `playwright/config-path.ts` (mới): project không có `playwright.config.ts` dùng cấu hình mặc định của lõi; Workbench (`workbench/run.ts`, `api.ts`) và `qa test` tự thêm `--config`. `outputDir` và báo cáo html ghi vào thư mục project (trước đây ghi cạnh file cấu hình).
+- File tùy chọn của project mới: thiếu `config/flows.json` (`runner/core/steps.ts`), `config/overrides.json` (`runner/resolver/overrides.ts`), `config/labels.json` (`tools/harvest-labels.ts`, `--merge` tự tạo) thì coi là rỗng thay vì báo ENOENT.
+- `runner/adapters/select.ts`: hỗ trợ ô chọn `<select>` thật của HTML (chọn theo chữ hiện, đọc danh sách lựa chọn); trước đây chỉ có dropdown kiểu thư viện giao diện. Sửa ở lớp Select dùng chung nên mọi project hưởng.
+- G-34 bản JS: `paths.ts` thêm `coreFile()` (tìm .ts, gói dựng chỉ có .js thì dùng .js); mọi chỗ lõi chạy file của chính nó (reporter, local-app, export-tc, harvest-labels, login-role của `workbench/session.ts`, lint-tc, cấu hình mặc định, `bin/qa.js`) đi qua đó. `specFilterArgs()` đổi bộ lọc `tests/tc.spec.ts` sang `.js` khi chạy spec keyword của gói dựng. `testMatch` của setup/state-change nhận cả `.js`. Dựng gói: `npm run core:pack` (scripts/dong-goi-loi.js).
+- `tests-pw/imports.spec.ts`: project chỉ có cấu hình (không có file .ts, như demo) bỏ qua bước "mọi đường @qa/core/*" có lý do, thay vì đòi ít nhất 1 đường.
+- Test mới `tools/project-files.test.ts` (TC-CORE-S14..S16).
+
 ## 0.6.0 – 13/12/2026
 - G-31: thu nhãn tự đăng nhập vai cần dùng khi máy chưa có phiên, hoặc khi mở ứng dụng bị đưa về trang đăng nhập (phiên hết hạn); đăng nhập một lần theo project.json rồi lưu phiên. Sai tài khoản/mật khẩu thì dừng, báo câu thường, không thử lại (tránh khóa tài khoản).
 - G-31: `tools/login-role.ts` và `workbench/session.ts`: nút "Đăng nhập và lưu phiên" ở dòng tài khoản của Kiểm tra máy; Kiểm tra máy nói rõ vai nào chưa có phiên và thu nhãn cần đăng nhập trước.

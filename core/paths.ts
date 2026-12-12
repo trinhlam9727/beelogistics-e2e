@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 /**
@@ -20,3 +21,13 @@ export function repoRoot(): string {
 export const inProject = (...p: string[]) => path.join(projectRoot(), ...p);
 /** Đường dẫn tuyệt đối trong lõi */
 export const inCore = (...p: string[]) => path.join(coreRoot(), ...p);
+/**
+ * File mã của lõi để chạy (tsx/Playwright): trong repo là .ts; trong gói đã dựng (npm run core:pack) chỉ còn .js.
+ * Gọi với tên .ts, trả .js nếu bản .ts không có.
+ */
+export function coreFile(...p: string[]): string {
+  const f = inCore(...p);
+  if (!f.endsWith('.ts') || fs.existsSync(f)) return f;
+  const js = f.slice(0, -3) + '.js';
+  return fs.existsSync(js) ? js : f;
+}

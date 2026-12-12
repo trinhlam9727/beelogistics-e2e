@@ -46,6 +46,8 @@ if errorlevel 1 goto :browser_failed
 where git >nul 2>nul
 if not errorlevel 1 (
   git config core.hooksPath .githooks
+  rem G-35: Windows khong giu quyen chay file; khong coi doi quyen la doi file (core\bin\qa.js)
+  git config core.fileMode false
   echo Đã bật chặn đẩy thẳng lên main cho máy này.
 )
 

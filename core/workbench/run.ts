@@ -8,6 +8,7 @@ import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
 import { selectTcIds, suiteImpactDeep } from './impact';
+import { playwrightConfigArgs, specFilterArgs } from '../playwright/config-path';
 import { projectRoot } from '../paths';
 
 /**
@@ -118,7 +119,7 @@ function runSuite(s: Suite, part: RunPart, base: Record<string, string>): Promis
     pushLog('Chưa cài @playwright/test (chạy npm ci)');
     return Promise.resolve(null);
   }
-  const args = ['test', ...playwrightArgs(s)];
+  const args = ['test', ...playwrightConfigArgs(), ...specFilterArgs(playwrightArgs(s))];
   // Chặn lớp thứ hai cho người mới: loại mọi test gắn @ghi-du-lieu (tests/tc.spec.ts)
   if (getMode() === 'nguoi-moi') args.push('--grep-invert', '@ghi-du-lieu');
   const env = { ...process.env, ...base, ...suiteEnv(s), RUN_ID: part.runId, RUN_SUITE: s.id, FORCE_COLOR: '0', RUN_LOCK_PARENT: String(process.pid), WB_PROGRESS: '1' };

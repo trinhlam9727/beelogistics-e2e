@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { TestCaseRaw } from '../core/types';
-import { projectRoot, inProject } from '../../paths';
+import { projectRoot, inProject, coreFile } from '../../paths';
 import { loadProject } from '../../project';
 
 /** File Excel nguồn: biến môi trường TC_FILE, không có thì file mặc định của project (project.json defaultTcFile) */
@@ -37,7 +37,7 @@ export function loadTestCases(): TestCaseRaw[] {
 
   let c = fresh();
   if (!c) {
-    execFileSync(process.execPath, [require.resolve('tsx/cli'), path.join(__dirname, '..', '..', 'tools', 'export-tc.ts'), src, cache], { stdio: 'inherit' });
+    execFileSync(process.execPath, [require.resolve('tsx/cli'), coreFile('tools', 'export-tc.ts'), src, cache], { stdio: 'inherit' });
     c = fresh();
     if (!c) throw new Error('Không sinh được .runner/tc.json từ file Excel');
   }

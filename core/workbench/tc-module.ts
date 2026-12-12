@@ -9,7 +9,7 @@ import { writeReasons } from '../runner/core/impact';
 import { loadModulesCfg, moduleUnits, modulesFile, type ModuleUnit } from './modules';
 import { HEADERS, headOf, readAll, writeAll, nextIdIn, isEditableSheet, listCases, saveCase } from './tc-store';
 import { FORM_STATES, SENTENCES, TABLE_CONDS, sentencesForProject, flowScreen, fromLine, screensByStep, toLine, type Sentence } from './sentences';
-import { projectRoot } from '../paths';
+import { projectRoot, coreFile } from '../paths';
 import { defaultRole, excelRole, roleOptions } from '../project';
 import { lastRunsByUnit } from './results';
 import { audit } from './audit';
@@ -498,7 +498,7 @@ export function startHarvest(unitKey: string, runner: (args: string[]) => Return
 
 function defaultRunner(args: string[]) {
   const tsx = require.resolve('tsx/cli', { paths: [root(), __dirname] });
-  return spawn(process.execPath, [tsx, path.join(__dirname, '..', 'tools', 'harvest-labels.ts'), ...args], { cwd: root(), env: process.env, windowsHide: true });
+  return spawn(process.execPath, [tsx, coreFile('tools', 'harvest-labels.ts'), ...args], { cwd: root(), env: process.env, windowsHide: true });
 }
 
 export const SCREEN_KINDS = KINDS;

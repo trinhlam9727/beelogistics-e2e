@@ -5,9 +5,18 @@ import type { Locator, Page } from '@playwright/test';
  * Chọn một giá trị trong dropdown của app. Có hai kiểu:
  *  - input role=combobox (Status, Company Type): sau khi chọn, ô hiện giá trị đã chọn
  *  - button[data-slot=select-trigger] (Per page): nút hiện giá trị đã chọn
+ *  - thẻ <select> gốc của trình duyệt (web đơn giản, project demo): chọn theo chữ hiện của tùy chọn
  */
 export async function selectOption(page: Page, control: Locator, value: string): Promise<void> {
-  const isInput = (await control.evaluate((e) => e.tagName)) === 'INPUT';
+  const tag = await control.evaluate((e) => e.tagName);
+  if (tag === 'SELECT') {
+    const texts = await control.locator('option').allInnerTexts();
+    if (!texts.map((t) => t.trim()).includes(value)) throw new Error(`Dropdown không có tùy chọn '${value}'. Có: ${texts.map((t) => t.trim()).join('; ')}`);
+    await control.selectOption({ label: value });
+    await expect(control.locator('option:checked'), `Dropdown không giữ giá trị '${value}'`).toHaveText(value);
+    return;
+  }
+  const isInput = tag === 'INPUT';
   // Ô tìm mã/tên (Country, City): phải gõ từ khóa thì danh sách gợi ý mới hiện
   const lookup = isInput && /code\/name/i.test((await control.getAttribute('placeholder')) ?? '');
   const shown = (timeout: number) => (isInput ? expect(control, `Dropdown không giữ giá trị '${value}'`).toHaveValue(value, { timeout }) : expect(control, `Dropdown không giữ giá trị '${value}'`).toHaveText(value, { timeout }));
@@ -47,6 +56,7 @@ export async function selectOption(page: Page, control: Locator, value: string):
 
 /** Đọc danh sách tùy chọn của dropdown rồi đóng lại, không chọn. */
 export async function readOptions(page: Page, control: Locator): Promise<string[]> {
+  if ((await control.evaluate((e) => e.tagName)) === 'SELECT') return (await control.locator('option').allInnerTexts()).map((s) => s.trim());
   await control.click();
   const opts = page.getByRole('option');
   await opts.first().waitFor({ state: 'visible' });
