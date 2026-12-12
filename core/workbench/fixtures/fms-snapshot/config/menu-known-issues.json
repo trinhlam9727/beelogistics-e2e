@@ -1,0 +1,17 @@
+{
+  "note": "Danh sách các màn hình đã biết có lỗi / Coming soon / ngoài release để bộ smoke tự dò menu không báo fail giả.",
+  "knownIssues": [
+    {
+      "label": "Payment Proposal Search",
+      "pathPattern": "payment-proposal",
+      "reason": "Coming soon, ngoài release (xác nhận 07/12)",
+      "mode": "skip"
+    },
+    {
+      "label": "Payment Voucher",
+      "pathPattern": "payment-voucher",
+      "reason": "Coming soon, ngoài release (xác nhận 07/12)",
+      "mode": "skip"
+    }
+  ]
+}

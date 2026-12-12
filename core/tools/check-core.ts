@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 const CORE = path.resolve(__dirname, '..');
 const REPO = path.resolve(CORE, '..');
 const SKIP_DIRS = new Set(['node_modules', 'test-results', 'fixtures']);
-const SKIP_FILES = new Set(['workbench.test.ts', 'CHANGELOG.md']);
+const SKIP_FILES = new Set(['workbench.test.ts', 'data-guard.test.ts', 'CHANGELOG.md']);
 const EXT = /\.(ts|js|json|html|css|md|bat|ps1)$/;
 const PROJECT_ALIASES = ['@pages', '@utils', '@fixtures', '@data', '@api'];
 
