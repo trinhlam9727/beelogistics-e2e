@@ -58,8 +58,14 @@ async function withWorkbench(t: { skip: (m: string) => void }, fn: (c: Ctx) => P
     await browser.close(); srv.close();
     process.chdir(prev.cwd);
     for (const k of ['QA_PROJECT_DIR', 'TEST_ENV'] as const) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
-    fs.rmSync(path.dirname(path.dirname(dir)), { recursive: true, force: true });
+    rmTemp(path.dirname(path.dirname(dir)));
   }
+}
+
+/** Xóa thư mục tạm của test. Windows: tiến trình con mà trang vừa mở gọi (git, kiểm trình duyệt) còn đứng trong thư mục
+ *  vài trăm ms sau khi đóng trình duyệt, xóa ngay sẽ EPERM/EBUSY (CI windows run 49019970506) → thử lại tới ~10 giây. */
+function rmTemp(dir: string) {
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
 }
 
 async function open(c: Ctx, width = 1280): Promise<Page> {
