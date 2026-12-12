@@ -2,6 +2,10 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.5.2 – 13/12/2026
+- G-32: `package.json` có `exports` (`"./*": "./*.ts"`): `import('@qa/core/...')` chạy được cả khi Playwright nạp mã (trước đây báo "Cannot find module", đăng nhập kiểu mới của project hỏng trên máy thật). Gói pack ngoài repo cũng dùng được.
+- `tests-pw/`: kiểm import qua Playwright cho từng project (`npm run -w core test:imports`): mọi đường `@qa/core/*` project dùng nạp được bằng import động; mọi file của project có dùng lõi nạp được bằng import tĩnh với tsconfig của project. CI chạy bước này.
+
 ## 0.5.1 – 12/12/2026
 - G-28: `workbench/sync.ts` "Đồng bộ lên" gồm cả `config/harvest.json` (màn đã thêm ở trang Màn & nhãn); thêm `isDataPath()`. Test TC-WB-G28 kiểm mọi file Workbench ghi đều nằm trong DATA_PATHS.
 
