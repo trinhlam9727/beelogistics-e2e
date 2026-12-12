@@ -815,8 +815,16 @@ test('TC-CORE-S06 bước không đảo ngược theo danh sách project: FMS ch
   assert.deepEqual(irreversibleSteps([st('Issue'), st('Post')], demo), []);
 });
 
-test('TC-CORE-S07 đăng nhập theo project.json (ConfiguredLogin) trên trang mẫu: điền tài khoản, bấm nút, chờ dấu hiệu đã vào, làm bước sau đăng nhập', async () => {
+/** Chromium cho test chạy trình duyệt thật: biến WB_TEST_CHROMIUM, bản cài sẵn, hoặc bản Playwright đã tải (CI tải ở bước riêng) */
+function chromiumExe(): string | null {
   const exe = process.env.WB_TEST_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
+  if (exe) return exe;
+  try { return fs.existsSync(require('playwright').chromium.executablePath()) ? '' : null; } catch { return null; }
+}
+
+test('TC-CORE-S07 đăng nhập theo project.json (ConfiguredLogin) trên trang mẫu: điền tài khoản, bấm nút, chờ dấu hiệu đã vào, làm bước sau đăng nhập', async (t) => {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
   const http = await import('node:http');
   const { chromium } = await import('@playwright/test');
   const { ConfiguredLogin } = await import('../pages/login');
