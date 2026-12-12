@@ -8,7 +8,7 @@ Dùng để thử lõi `@qa/core` (tiêu chí (a) của file 09), làm mẫu khi
 | File | Để làm gì |
 |---|---|
 | `project.json` | Tên, môi trường test (`http://127.0.0.1:4310`), vai `user` (biến DEMO_USER, DEMO_PASS), cách đăng nhập, `localApp` (web mẫu trong `app/`, cổng 4310) |
-| `app/` | Web mẫu: đăng nhập, Customers (ô Customer Name, ô chọn City, nút Search, bảng), New customer. Nhận mọi tài khoản không trống, dữ liệu lưu trong trình duyệt |
+| `app/` | Web mẫu: đăng nhập, Customers (ô Customer Name, ô chọn City, nút Search, bảng), New customer. Nhận mọi tài khoản không trống, trừ mật khẩu `wrong` (giả lập sai mật khẩu cho test hành trình Q-GATE); dữ liệu lưu trong trình duyệt |
 | `config/modules.json` | Module CUSTOMER, màn Customer List và Customer Create |
 | `config/harvest.json`, `config/labels.json` | Màn cần thu nhãn và nhãn đã thu (bằng `qa harvest-labels`) |
 | `specs/modules/Customer.xlsx` | 2 testcase: TC-CUSTOMER-001 lọc City Hanoi, TC-CUSTOMER-002 tìm tên không có |

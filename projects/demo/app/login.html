@@ -14,7 +14,10 @@
   document.getElementById('f').onsubmit = function (e) {
     e.preventDefault();
     var u = document.getElementById('u').value.trim(), p = document.getElementById('p').value;
-    if (!u || !p) { document.getElementById('err').hidden = false; return; }
+    var err = document.getElementById('err');
+    if (!u || !p) { err.textContent = 'Username and password are required'; err.hidden = false; return; }
+    // Giả lập sai mật khẩu cho test hành trình (Q-GATE): mật khẩu "wrong" luôn bị từ chối
+    if (p === 'wrong') { err.textContent = 'Invalid username or password'; err.hidden = false; return; }
     localStorage.setItem('demoUser', u);
     location.href = '/customers';
   };
