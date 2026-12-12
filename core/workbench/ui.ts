@@ -1,5 +1,6 @@
 /** Trang QA Workbench (W.1 Test suite/Test plan, W.2 Test case keyword, W.3 chạy và kết quả). Không dùng thư viện ngoài; mọi chữ từ dữ liệu gắn bằng textContent. */
 import { loadProject } from '../project';
+import { DATA_PATHS } from './sync';
 
 const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** Gợi ý ô nhập theo project (project.json placeholders), không có thì gợi ý chung */
@@ -368,7 +369,7 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="card">
       <div id="y-status"></div>
       <p class="muted">Đồng bộ lên chỉ gửi testcase, suite, plan và cấu hình màn &amp; nhãn lên một <b>bản riêng</b> trên GitHub, không bao giờ ghi thẳng vào bản chính. Sau đó bấm link để Lead QA xem và gộp.</p>
-      <p class="muted adv-only">Thư mục được gửi: specs, qa, scenarios, rules, flows, config/modules.json, config/labels.json, config/harvest.json. Nhánh riêng dạng wb/&lt;tên&gt;-&lt;thời điểm&gt;, không đẩy main.</p>
+      <p class="muted adv-only">Thư mục và file được gửi: ${DATA_PATHS.join(', ')}. Không bao giờ gửi file .env (trừ .env.example), .auth, .runner. Nhánh riêng dạng wb/&lt;tên&gt;-&lt;thời điểm&gt;, không đẩy main.</p>
       <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="${ph('syncMessage', 'Thêm 5 testcase tìm kiếm')}" />
       <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
       <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>

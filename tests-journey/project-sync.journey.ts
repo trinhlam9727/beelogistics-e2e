@@ -118,6 +118,9 @@ test('P3 mở project mới, điền tài khoản, thêm màn, Đồng bộ lên
   await page.click('#y-up');
   await expect(page.locator('#y-msgbox')).toContainText(/Xong\.|Lỗi|Chặn/, { timeout: 120_000 });
   await expect(page.locator('#y-msgbox')).toContainText('Xong.');
+  // Vừa gửi: trang nói đúng là đang chờ Lead gộp (không báo nhầm "đã được gộp")
+  await page.click('#y-refresh');
+  await expect(page.locator('#y-status')).toContainText('chưa về bản chính (chờ Lead QA gộp)');
   wbBranch = git(w.repo, 'rev-parse', '--abbrev-ref', 'HEAD');
   expect(wbBranch).toMatch(/^wb\//);
   const sent = git(w.remote, 'ls-tree', '-r', '--name-only', wbBranch).split('\n');

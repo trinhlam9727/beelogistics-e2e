@@ -1518,6 +1518,14 @@ test('TC-WB-G44b project mới tạo cạnh FMS: không chặn Lấy bản mới
     const sent = g(remote, 'ls-tree', '-r', '--name-only', up.branch!).split('\n');
     for (const f of ['project.json', 'README.md', 'config/.env.example', 'config/harvest.json', 'qa/suites.json']) assert.ok(sent.includes('projects/demo2/' + f), 'trên GitHub có ' + f);
     assert.deepEqual(sent.filter((f) => /\.env\.test|\/\.auth\/|\/\.runner\//.test(f)), [], 'không file bí mật nào lên GitHub');
+    // Workbench chạy trong projects/<tên>/: vừa gửi xong thì CHƯA được gộp (trước đây báo nhầm "đã được gộp" vì đường dẫn tính sai gốc)
+    st = await syncStatus(false);
+    assert.equal(st.review?.merged, false, 'vừa gửi, Lead chưa gộp');
+    assert.match(st.where!, /chưa về bản chính \(chờ Lead QA gộp\)/);
+    g(lead, 'pull', '-q', 'origin', 'main'); g(lead, 'fetch', '-q', 'origin', up.branch!);
+    g(lead, 'merge', '--squash', `origin/${up.branch}`); g(lead, 'commit', '-qm', 'squash'); g(lead, 'push', '-q', 'origin', 'main');
+    st = await syncStatus(true);
+    assert.equal(st.review?.merged, true, 'Lead gộp (squash) thì nhận ra đã gộp');
   } finally { if (prevDir === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prevDir; }
 }));
 

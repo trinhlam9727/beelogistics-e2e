@@ -131,7 +131,9 @@ async function reviewMerged(): Promise<boolean> {
   const changed = await git(['diff', '--name-only', '-z', base.out, 'HEAD'], 60_000, true);
   const files = changed.ok ? changed.out.split('\0').filter(Boolean) : [];
   if (!files.length) return true;
-  return (await git(['diff', '--quiet', 'HEAD', `origin/${MAIN}`, '--', ...files])).ok;
+  // `git diff --name-only` trả đường dẫn tính từ gốc repo; Workbench chạy trong projects/<tên>/ nên phải ghi rõ ':/' (gốc repo),
+  // nếu không git hiểu đường dẫn tính từ thư mục project, không thấy khác biệt và báo nhầm "đã được gộp" ngay sau khi gửi
+  return (await git(['diff', '--quiet', 'HEAD', `origin/${MAIN}`, '--', ...files.map((f) => ':/' + f)])).ok;
 }
 
 /** Câu "máy đang ở đâu" cho người dùng nghiệp vụ */
