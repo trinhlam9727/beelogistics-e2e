@@ -12,9 +12,10 @@ import { describeStep } from '../runner/core/describe';
  * có bản sao lưu ở .runner/backup/. Chỉ sửa sheet TC-* có đúng bộ cột chuẩn.
  */
 
-const ROOT = process.cwd();
-const SPECS = path.join(ROOT, 'specs');
-const BACKUP = path.join(ROOT, '.runner', 'backup');
+// Tính theo thư mục đang chạy lúc gọi (test đơn vị chạy trong thư mục tạm được)
+const root = () => process.cwd();
+const specsDir = () => path.join(root(), 'specs');
+const backupDir = () => path.join(root(), '.runner', 'backup');
 
 export const HEADERS = [
   'STT', 'TestcaseID', 'Function', 'Coverage Category', 'Case', 'Summary', 'Role', 'Severity', 'Priority',
@@ -35,15 +36,15 @@ export interface TcCase {
   fields: TcFields;
 }
 
-type Cell = string | number | boolean | Date | null;
-type SheetData = { sheet: string; data: Cell[][] };
+export type Cell = string | number | boolean | Date | null;
+export type SheetData = { sheet: string; data: Cell[][] };
 
-const txt = (v: unknown) => (v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v));
+export const txt = (v: unknown) => (v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v));
 
 /** Đường dẫn tương đối trong specs/ → đường dẫn tuyệt đối; chặn ra ngoài specs/ */
 export function resolveSpec(rel: string): string {
-  const abs = path.resolve(ROOT, rel);
-  if (!abs.startsWith(SPECS + path.sep) || !/\.xlsx$/i.test(abs) || path.basename(abs).startsWith('~$')) {
+  const abs = path.resolve(root(), rel);
+  if (!abs.startsWith(specsDir() + path.sep) || !/\.xlsx$/i.test(abs) || path.basename(abs).startsWith('~$')) {
     throw new Error('Chỉ làm việc với file .xlsx trong thư mục specs/');
   }
   return abs;
@@ -61,16 +62,16 @@ function walk(dir: string): string[] {
   return out;
 }
 
-async function readAll(abs: string): Promise<SheetData[]> {
+export async function readAll(abs: string): Promise<SheetData[]> {
   return (await readXlsxFile(abs)) as unknown as SheetData[];
 }
 
-function headOf(ws: SheetData) {
+export function headOf(ws: SheetData) {
   return (ws.data[0] ?? []).map((v) => txt(v).trim());
 }
 
 /** Sheet TC-* có đủ cột chuẩn theo đúng thứ tự thì sửa được */
-function isEditableSheet(ws: SheetData) {
+export function isEditableSheet(ws: SheetData) {
   if (!/^TC-/.test(ws.sheet)) return false;
   const h = headOf(ws);
   return HEADERS.every((c, i) => h[i] === c);
@@ -78,13 +79,13 @@ function isEditableSheet(ws: SheetData) {
 
 export async function listTcFiles() {
   const out = [];
-  for (const abs of walk(SPECS)) {
+  for (const abs of walk(specsDir())) {
     try {
       const sheets = await readAll(abs);
       const tcSheets = sheets.filter((s) => /^TC-/.test(s.sheet) && headOf(s).includes('Test Steps'));
       if (!tcSheets.length) continue;
       out.push({
-        file: path.relative(ROOT, abs).replace(/\\/g, '/'),
+        file: path.relative(root(), abs).replace(/\\/g, '/'),
         sheets: tcSheets.map((s) => ({ name: s.sheet, editable: isEditableSheet(s), cases: s.data.slice(1).filter((r) => txt(r[headOf(s).indexOf('TestcaseID')]).trim()).length })),
       });
     } catch {
@@ -157,19 +158,19 @@ export function validateSteps(lines: string[], auto: string) {
   };
 }
 
-function backup(abs: string) {
-  fs.mkdirSync(BACKUP, { recursive: true });
+export function backup(abs: string) {
+  fs.mkdirSync(backupDir(), { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dest = path.join(BACKUP, `${path.basename(abs, '.xlsx')}-${stamp}.xlsx`);
+  const dest = path.join(backupDir(), `${path.basename(abs, '.xlsx')}-${stamp}.xlsx`);
   fs.copyFileSync(abs, dest);
-  return path.relative(ROOT, dest).replace(/\\/g, '/');
+  return path.relative(root(), dest).replace(/\\/g, '/');
 }
 
-function lockedByExcel(abs: string) {
+export function lockedByExcel(abs: string) {
   return fs.existsSync(path.join(path.dirname(abs), '~$' + path.basename(abs)));
 }
 
-async function writeAll(abs: string, sheets: SheetData[]) {
+export async function writeAll(abs: string, sheets: SheetData[]) {
   const toCell = (v: Cell) => {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'number') return { value: v, type: Number };
@@ -199,6 +200,28 @@ export interface SaveInput {
   auto: 'Yes' | 'No';
   bugKnown?: boolean;
   noteText?: string;
+  /** U.6: tiền tố mã tự sinh của Module › Submodule (vd TC-SALES-QUO). Có thì TC mới không cần gõ mã. */
+  tcPrefix?: string;
+}
+
+/** U.6: mã kế tiếp TC-<MOD>[-<SUB>]-NNN, tính trên mọi sheet của file (mã cũ không theo tiền tố thì bỏ qua) */
+export function nextIdIn(sheets: SheetData[], prefix: string): string {
+  const re = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-(\\d{3,})$');
+  let max = 0;
+  for (const ws of sheets) {
+    if (!/^TC-/.test(ws.sheet)) continue;
+    const col = headOf(ws).indexOf('TestcaseID');
+    if (col < 0) continue;
+    for (const r of ws.data.slice(1)) { const m = re.exec(txt(r[col]).trim()); if (m) max = Math.max(max, Number(m[1])); }
+  }
+  return `${prefix}-${String(max + 1).padStart(3, '0')}`;
+}
+
+/** U.6: STT tự đánh lại 1..n theo thứ tự dòng (dòng trống mã không đánh) */
+function renumber(ws: SheetData) {
+  const col = HEADERS.indexOf('TestcaseID');
+  let n = 0;
+  for (let i = 1; i < ws.data.length; i++) if (txt(ws.data[i][col]).trim()) ws.data[i][0] = ++n;
 }
 
 export async function saveCase(input: SaveInput) {
@@ -210,8 +233,10 @@ export async function saveCase(input: SaveInput) {
   if (!ws) throw new Error('Không có sheet ' + input.sheet);
   if (!isEditableSheet(ws)) throw new Error(`Sheet ${input.sheet} không đúng bộ cột chuẩn (${HEADERS.join(', ')}), không sửa từ Workbench được`);
 
-  const id = (input.fields.TestcaseID ?? '').trim();
+  let id = (input.fields.TestcaseID ?? '').trim();
+  if (!id && !input.originalId && input.tcPrefix) id = nextIdIn(sheets, input.tcPrefix);
   const errors: string[] = [];
+  if (input.bugKnown && !(input.fields.BugID ?? '').trim()) errors.push('Đã tick "Lỗi đã biết" thì cần điền BugID');
   if (!ID_RE.test(id)) errors.push('Mã TC phải dạng CHỮ-SỐ, ví dụ TC-QUO-VIEW-001');
   if (!(input.fields.Summary ?? '').trim()) errors.push('Thiếu Summary');
   if (input.fields.Priority && !['P1', 'P2', 'P3'].includes(input.fields.Priority)) errors.push('Priority phải là P1, P2 hoặc P3');
@@ -236,13 +261,9 @@ export async function saveCase(input: SaveInput) {
   const row: Cell[] = HEADERS.map((h) => (h === 'STT' ? null : values[h]?.trim() ? values[h].trim() : null));
 
   const bak = backup(abs);
-  if (rowIdx > 0) {
-    row[0] = ws.data[rowIdx][0] ?? rowIdx;
-    ws.data[rowIdx] = row;
-  } else {
-    row[0] = ws.data.length;
-    ws.data.push(row);
-  }
+  if (rowIdx > 0) ws.data[rowIdx] = row;
+  else ws.data.push(row);
+  renumber(ws);
   await writeAll(abs, sheets);
   return { ok: true, id, backup: bak, check };
 }
@@ -258,6 +279,7 @@ export async function deleteCase(rel: string, sheet: string, id: string) {
   if (i < 0) throw new Error('Không thấy TC ' + id);
   const bak = backup(abs);
   ws.data.splice(i, 1);
+  renumber(ws);
   await writeAll(abs, sheets);
   return { ok: true, backup: bak };
 }
@@ -281,10 +303,10 @@ export async function createFile(module: string) {
 export async function locateTcIds(ids: string[]): Promise<{ byFile: Map<string, string[]>; missing: string[]; duplicates: string[] }> {
   const want = new Set(ids.map((x) => x.trim()).filter(Boolean));
   const where = new Map<string, string[]>();
-  for (const abs of walk(SPECS)) {
+  for (const abs of walk(specsDir())) {
     let sheets;
     try { sheets = await readAll(abs); } catch { continue; }
-    const rel = path.relative(ROOT, abs).replace(/\\/g, '/');
+    const rel = path.relative(root(), abs).replace(/\\/g, '/');
     for (const ws of sheets) {
       if (!/^TC-/.test(ws.sheet)) continue;
       const h = headOf(ws);

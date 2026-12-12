@@ -6,14 +6,13 @@ import * as path from 'node:path';
  * mỗi đơn vị có đúng một file Excel trong specs/modules/ và danh sách màn trong catalog config/labels.json.
  */
 
-const ROOT = process.cwd();
-export const MODULES_FILE = path.join(ROOT, 'config', 'modules.json');
-const LABELS_FILE = path.join(ROOT, 'config', 'labels.json');
+export const modulesFile = () => path.join(process.cwd(), 'config', 'modules.json');
+const labelsFile = () => path.join(process.cwd(), 'config', 'labels.json');
 export const ROLES = ['ops', 'sales', 'pricing', 'test1', 'manager'] as const;
 const ID_RE = /^[A-Z][A-Z0-9]{1,11}$/;
 
-export interface SubmoduleCfg { id: string; name: string; file: string; menu?: string[]; screens: string[] }
-export interface ModuleCfg { id: string; name: string; role?: string; file?: string; menu?: string[]; screens?: string[]; submodules?: SubmoduleCfg[] }
+export interface SubmoduleCfg { id: string; name: string; file: string; menu?: string[]; screens: string[]; planned?: string[] }
+export interface ModuleCfg { id: string; name: string; role?: string; file?: string; menu?: string[]; screens?: string[]; planned?: string[]; submodules?: SubmoduleCfg[] }
 export interface ModulesCfg { version: number; note?: string; shared?: { id: string; name: string; screens: string[] }; modules: ModuleCfg[] }
 
 /** Một file Excel testcase: module không có submodule, hoặc một submodule */
@@ -28,6 +27,8 @@ export interface ModuleUnit {
   file: string;
   menu: string[];
   screens: string[];
+  /** U.8: màn cần cho submodule nhưng catalog chưa có (chưa thu thập nhãn) */
+  planned: string[];
   /** Tiền tố mã testcase tự sinh: TC-PARTNER hoặc TC-SALES-QUO */
   tcPrefix: string;
 }
@@ -35,12 +36,12 @@ export interface ModuleUnit {
 export interface ModuleFinding { level: 'error' | 'warn'; where: string; message: string }
 
 export function loadModulesCfg(): ModulesCfg {
-  if (!fs.existsSync(MODULES_FILE)) return { version: 1, modules: [] };
-  return JSON.parse(fs.readFileSync(MODULES_FILE, 'utf8')) as ModulesCfg;
+  if (!fs.existsSync(modulesFile())) return { version: 1, modules: [] };
+  return JSON.parse(fs.readFileSync(modulesFile(), 'utf8')) as ModulesCfg;
 }
 
 export function catalogScreens(): Record<string, { menu?: string; url?: string; elements?: unknown[] }> {
-  try { return JSON.parse(fs.readFileSync(LABELS_FILE, 'utf8')).screens ?? {}; } catch { return {}; }
+  try { return JSON.parse(fs.readFileSync(labelsFile(), 'utf8')).screens ?? {}; } catch { return {}; }
 }
 
 export function moduleUnits(cfg = loadModulesCfg()): ModuleUnit[] {
@@ -49,10 +50,10 @@ export function moduleUnits(cfg = loadModulesCfg()): ModuleUnit[] {
     const role = m.role ?? 'ops';
     if (m.submodules?.length) {
       for (const s of m.submodules) {
-        out.push({ key: `${m.id}.${s.id}`, moduleId: m.id, moduleName: m.name, subId: s.id, subName: s.name, label: `${m.name} › ${s.name}`, role, file: s.file, menu: s.menu ?? [], screens: s.screens ?? [], tcPrefix: `TC-${m.id}-${s.id}` });
+        out.push({ key: `${m.id}.${s.id}`, moduleId: m.id, moduleName: m.name, subId: s.id, subName: s.name, label: `${m.name} › ${s.name}`, role, file: s.file, menu: s.menu ?? [], screens: s.screens ?? [], planned: s.planned ?? [], tcPrefix: `TC-${m.id}-${s.id}` });
       }
     } else {
-      out.push({ key: m.id, moduleId: m.id, moduleName: m.name, label: m.name, role, file: m.file ?? '', menu: m.menu ?? [], screens: m.screens ?? [], tcPrefix: `TC-${m.id}` });
+      out.push({ key: m.id, moduleId: m.id, moduleName: m.name, label: m.name, role, file: m.file ?? '', menu: m.menu ?? [], screens: m.screens ?? [], planned: m.planned ?? [], tcPrefix: `TC-${m.id}` });
     }
   }
   return out;
@@ -119,6 +120,13 @@ export function lintModules(cfg?: ModulesCfg): ModuleFinding[] {
       const owner = screenOwner.get(s);
       if (owner) add('error', u.label, `Màn "${s}" đã thuộc ${owner}; một màn chỉ thuộc một submodule`);
       else screenOwner.set(s, u.label);
+    }
+    for (const s of u.planned) {
+      if (catalog[s]) add('warn', u.label, `Màn "${s}" đã có trong catalog: chuyển từ planned sang screens`);
+      if (u.screens.includes(s)) add('error', u.label, `Màn "${s}" vừa ở screens vừa ở planned`);
+      const owner = screenOwner.get('planned:' + s);
+      if (owner) add('error', u.label, `Màn dự kiến "${s}" đã thuộc ${owner}`);
+      else screenOwner.set('planned:' + s, u.label);
     }
   }
   for (const s of suggestScreens(c)) add('warn', s.unit, `Catalog có màn "${s.screen}" (${s.menu}) khớp menu nhưng chưa khai vào screens`);

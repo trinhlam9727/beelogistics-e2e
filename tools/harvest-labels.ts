@@ -2,7 +2,9 @@
  * Lấy nhãn thật từ giao diện và so với danh mục config/labels.json.
  *   npx tsx tools/harvest-labels.ts                 chạy, ghi config/labels.harvested.json và results/labels-diff.md
  *   npx tsx tools/harvest-labels.ts --merge         thêm các nhãn mới vào config/labels.json (không xóa gì)
- *   npx tsx tools/harvest-labels.ts --screen "Partner Search"   chỉ một màn hình
+ *   npx tsx tools/harvest-labels.ts --screen "Partner Search"   chỉ một màn hình (lặp --screen để chọn nhiều màn)
+ *   npx tsx tools/harvest-labels.ts --role sales     dùng phiên của vai khác (mặc định ops)
+ * Ngoài bản .md còn ghi results/labels-diff.json (Workbench dùng để liệt kê testcase bị ảnh hưởng, U.8).
  *
  * Dùng phiên đã lưu (.auth/<môi trường>-ops.json), không nhập mật khẩu. Phiên hết hạn thì chạy `npm run setup:auth`.
  * Chỉ đọc: mở màn hình, bấm tab, mở dropdown/popover rồi đóng, không lưu hay đổi dữ liệu.
@@ -213,10 +215,13 @@ const key = keyOf;
 
 async function main() {
   const a = process.argv.slice(2);
-  const only = a.includes('--screen') ? a[a.indexOf('--screen') + 1] : undefined;
+  const only = a.flatMap((x, i) => (x === '--screen' && a[i + 1] ? [a[i + 1]] : []));
+  const role = (a.includes('--role') ? a[a.indexOf('--role') + 1] : 'ops') as Parameters<typeof authFile>[0];
   const cfg = JSON.parse(fs.readFileSync('config/harvest.json', 'utf8')) as { screens: HarvestScreen[] };
-  const screens = cfg.screens.filter((s) => !only || s.name === only);
-  const state = authFile('ops');
+  const screens = cfg.screens.filter((s) => !only.length || only.includes(s.name));
+  const unknown = only.filter((n) => !cfg.screens.some((s) => s.name === n));
+  if (unknown.length) throw new Error(`Màn chưa có trong config/harvest.json (cần đường dẫn): ${unknown.join(', ')}`);
+  const state = authFile(role);
   if (!fs.existsSync(state)) throw new Error(`Chưa có phiên đã lưu ${state}. Chạy \`npm run setup:auth\` trước.`);
 
   const browser = await chromium.launch();
@@ -240,6 +245,7 @@ async function main() {
   const lines: string[] = [`# So sánh nhãn UI với danh mục (${new Date().toISOString().slice(0, 16).replace('T', ' ')})`, ''];
   let totalNew = 0;
   const mergeAdds: Record<string, El[]> = {};
+  const diffJson: Record<string, { fresh: El[]; missing: El[]; matched: number }> = {};
   for (const [name, h] of Object.entries(result)) {
     const cur = curated.screens[name]?.elements ?? [];
     const curKeys = new Set(cur.map(key));
@@ -249,6 +255,7 @@ async function main() {
     const matched = h.elements.length - fresh.length;
     totalNew += fresh.length;
     mergeAdds[name] = fresh;
+    diffJson[name] = { fresh, missing, matched };
     lines.push(`## ${name}`, '', `Khớp ${matched} · Mới trên UI (chưa có trong danh mục) ${fresh.length} · Có trong danh mục nhưng không thấy lần này ${missing.length}`, '');
     if (fresh.length) lines.push('**Mới trên UI**', '', ...fresh.map((e) => `- ${e.component}: ${e.name}${e.scope ? ` (vùng ${e.scope})` : ''}`), '');
     if (missing.length) lines.push('**Có trong danh mục nhưng không thấy** (có thể là nút icon không tên, popover chưa mở, hoặc nhãn đã đổi)', '', ...missing.map((e) => `- ${e.component}: ${e.name}${e.scope ? ` (vùng ${e.scope})` : ''}`), '');
@@ -262,6 +269,7 @@ async function main() {
   }
   fs.mkdirSync('results', { recursive: true });
   fs.writeFileSync('results/labels-diff.md', lines.join('\n'), 'utf8');
+  fs.writeFileSync('results/labels-diff.json', JSON.stringify({ at: new Date().toISOString(), screens: diffJson }, null, 2) + '\n', 'utf8');
   console.log(`\nMới trên UI: ${totalNew} phần tử. Chi tiết: results/labels-diff.md; dữ liệu thô: config/labels.harvested.json`);
 
   if (a.includes('--merge')) {

@@ -23,7 +23,12 @@ export function writeReasons(steps: Step[]): string[] {
     if (s.action !== 'Bấm') continue;
     const comp = (s.component ?? '').toLowerCase();
     const name = (s.name ?? '').trim();
-    if (comp === 'tab' || comp === 'tab con' || comp === 'liên kết' || comp === 'link') continue;
+    if (comp === 'tab' || comp === 'tab con') continue;
+    // G-10: liên kết thường là mã bản ghi để mở chi tiết (chỉ đọc); liên kết mang tên hành động ghi (Delete, Approve…) là có ghi
+    if (comp === 'liên kết' || comp === 'link') {
+      if (WRITE_HINT.test(name) && !READ_BUTTONS.some((r) => r.test(name))) out.push(`Bấm liên kết "${name}"`);
+      continue;
+    }
     if (comp === 'menu item') { out.push(`Bấm mục menu "${name}"`); continue; }
     if (READ_BUTTONS.some((r) => r.test(name))) continue;
     out.push(WRITE_HINT.test(name) ? `Bấm nút "${name}"` : `Bấm nút "${name}" (chưa phân loại, coi là có ghi)`);

@@ -104,7 +104,7 @@ import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { writeReasons } from '../runner/core/impact';
 import { fileWriteMap, suiteImpactDeep } from './impact';
-import { getMode, hasLeadPin, modeLog, setMode } from './mode';
+import { getMode, hasLeadPin, modeLog, setLeadPin, setMode } from './mode';
 import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
 import { syncDown, syncStatus, syncUp } from './sync';
 
@@ -117,6 +117,9 @@ test('TC-WB-I01 bước chỉ xem/tìm/mở form là chỉ đọc; Save, mục m
   ]), []);
   const r = writeReasons([step('Bấm', 'Save'), step('Bấm', 'Inactive', 'menu item'), step('Bấm', 'Đẩy sang hệ thống khác'), step('Bấm', 'Save')]);
   assert.deepEqual(r, ['Bấm nút "Save"', 'Bấm mục menu "Inactive"', 'Bấm nút "Đẩy sang hệ thống khác" (chưa phân loại, coi là có ghi)']);
+  // G-10: liên kết có tên hành động ghi (Delete, Approve…) là có ghi; liên kết mã bản ghi, View vẫn chỉ đọc
+  assert.deepEqual(writeReasons([step('Bấm', 'Delete', 'liên kết'), step('Bấm', 'Approve', 'link'), step('Bấm', 'P_2610_0001', 'link'), step('Bấm', 'View detail', 'liên kết')]),
+    ['Bấm liên kết "Delete"', 'Bấm liên kết "Approve"']);
 });
 
 test('TC-WB-I02 suite chỉ đọc tính theo testcase thực chọn, không theo tên file', async () => {
@@ -146,23 +149,31 @@ function gitInit(dir: string) {
   g(dir, 'init', '-q', '-b', 'main'); g(dir, 'config', 'user.email', 'wb@test.local'); g(dir, 'config', 'user.name', 'wb');
 }
 
-test('TC-WB-P01 bật Nâng cao cần PIN Lead: lần đầu đặt PIN, sai PIN bị chặn và ghi log, về Người mới không cần PIN', () => inTmp(() => {
+test('TC-WB-P01 PIN Lead: nút chuyển chế độ không tạo PIN; Lead đặt PIN riêng; sai PIN bị chặn và ghi log; đổi PIN cần PIN cũ', () => inTmp(() => {
   assert.equal(getMode(), 'nguoi-moi');
   assert.equal(hasLeadPin(), false);
-  assert.equal(setMode('nang-cao', '12', 'Lan').ok, false, 'PIN dưới 4 ký tự không được đặt');
-  const first = setMode('nang-cao', '2468', 'Trinh');
-  assert.deepEqual([first.ok, first.pinCreated, getMode(), hasLeadPin()], [true, true, 'nang-cao', true]);
-  const settings = fs.readFileSync('.runner/workbench-settings.json', 'utf8');
-  assert.ok(!settings.includes('2468'), 'không lưu PIN dạng chữ');
-  assert.equal(setMode('nguoi-moi', undefined, 'Lan').ok, true);
-  const wrong = setMode('nang-cao', '1111', 'Lan');
-  assert.equal(wrong.ok, false); assert.match(wrong.error!, /PIN không đúng/); assert.equal(getMode(), 'nguoi-moi');
-  assert.equal(setMode('nang-cao', '', 'Lan').ok, false);
+  const noPin = setMode('nang-cao', '2468', 'Lan');
+  assert.equal(noPin.ok, false, 'máy chưa có PIN thì bấm Nâng cao không tự đặt PIN (G-09)');
+  assert.match(noPin.error!, /chưa đặt mã PIN/);
+  assert.equal(hasLeadPin(), false);
+  assert.equal(setLeadPin('12', undefined, 'Trinh').ok, false, 'PIN dưới 4 ký tự');
+  assert.deepEqual(setLeadPin('2468', undefined, 'Trinh'), { ok: true, created: true });
+  assert.equal(setLeadPin('1357', '0000', 'Lan').ok, false, 'đổi PIN cần PIN cũ đúng');
+  assert.ok(!fs.readFileSync('.runner/workbench-settings.json', 'utf8').includes('2468'), 'không lưu PIN dạng chữ');
+  assert.equal(setMode('nang-cao', '1111', 'Lan').ok, false);
+  assert.equal(getMode(), 'nguoi-moi');
   assert.equal(setMode('nang-cao', ' 2468 ', 'Trinh').ok, true);
-  const log = modeLog() as { to: string; who?: string; ok?: boolean; pinCreated?: boolean }[];
-  assert.equal(log.length, 5);
-  assert.deepEqual(log.map((x) => [x.to, x.who, x.ok === false]), [['nang-cao', 'Trinh', false], ['nang-cao', 'Lan', true], ['nang-cao', 'Lan', true], ['nguoi-moi', 'Lan', false], ['nang-cao', 'Trinh', false]]);
-  assert.ok(!fs.readFileSync('.runner/mode-log.jsonl', 'utf8').includes('2468'), 'log không chứa PIN');
+  assert.equal(setMode('nguoi-moi', undefined, 'Trinh').ok, true);
+  assert.deepEqual(setLeadPin('1357', '2468', 'Trinh'), { ok: true, created: false });
+  assert.equal(setMode('nang-cao', '2468', 'Trinh').ok, false, 'PIN cũ hết hiệu lực');
+  const log = modeLog() as { to?: string; event?: string; who?: string; ok?: boolean; host?: string }[];
+  assert.deepEqual(log.map((x) => [x.event ?? x.to, x.who, x.ok !== false]).reverse(), [
+    ['nang-cao', 'Lan', false], ['dat-pin', 'Trinh', true], ['doi-pin', 'Lan', false], ['nang-cao', 'Lan', false],
+    ['nang-cao', 'Trinh', true], ['nguoi-moi', 'Trinh', true], ['doi-pin', 'Trinh', true], ['nang-cao', 'Trinh', false],
+  ]);
+  assert.ok(log.every((x) => x.host === os.hostname()), 'log ghi tên máy');
+  const raw = fs.readFileSync('.runner/mode-log.jsonl', 'utf8');
+  assert.ok(!/2468|1357/.test(raw), 'log không chứa PIN');
 }));
 
 test('TC-WB-E01 form tài khoản: ghi đúng ô, giữ dòng khác, ô trống giữ giá trị cũ, không trả lại mật khẩu', () => inTmp(() => {
@@ -229,3 +240,179 @@ test('TC-WB-Y01 Đồng bộ lên: chỉ đẩy file testcase/suite lên nhánh 
   assert.deepEqual(files, ['qa/suites.json', 'specs/modules/Thử nghiệm có dấu.xlsx']);
   assert.match(g(work, 'status', '--porcelain'), /server\.ts/, 'file code vẫn chưa commit trên máy');
 }));
+
+// ---------- Đợt 3: U.6 testcase theo module, U.7 câu tiếng Việt, U.8 catalog theo module ----------
+import { loadCatalog } from '../runner/core/catalog';
+import { expandAndValidate, loadFlows } from '../runner/core/steps';
+import { readTestCases } from '../runner/excel/reader';
+import { fromLine, toLine, type Sentence } from './sentences';
+import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, checkSentences, linesToSentences, nextTcId, promotePlanned, saveModuleCase, sheetNameFor, startHarvest, harvestStatus, TEMPLATES, unitReadiness, getUnit, unitsOverview } from './tc-module';
+import { deleteCase, listCases } from './tc-store';
+import { WORKBENCH_HTML } from './ui';
+
+const MODULE_FILES = ['specs/modules/Partner.xlsx', 'specs/modules/Rate-Cost/Tariff.xlsx', 'specs/modules/Rate-Cost/Rate-Cost.xlsx', 'specs/modules/Document/Workspace.xlsx', 'specs/modules/Document/Pending-Approval.xlsx', 'specs/modules/System-Admin/Sales-Config.xlsx'];
+const norm = (lines: string[]) => expandAndValidate(lines, loadCatalog(), loadFlows()).steps.map((s) => [s.action, s.component, s.name, s.data].join(' ¦ '));
+
+test('TC-WB-U01 mở lại testcase cũ hiện đúng thành câu: mọi dòng của specs/modules đổi sang câu rồi ghi lại vẫn y nghĩa', async () => {
+  const cat = loadCatalog(); const flows = loadFlows();
+  let lines = 0, manual = 0, autoTc = 0;
+  for (const f of MODULE_FILES) {
+    for (const c of await listCases(f)) {
+      const raw = (c.fields['Test Steps'] ?? '').split('\n').filter((x) => x.trim());
+      const ss = raw.map((l) => fromLine(l, cat, flows));
+      const back = ss.map((s) => toLine(s));
+      back.forEach((r, i) => assert.ok(r.line, `${c.id} bước ${i + 1}: ${r.error}`));
+      lines += raw.length; manual += ss.filter((s) => s.kind === 'tay').length;
+      if (c.auto === 'Yes') {
+        autoTc++;
+        assert.ok(!ss.some((s) => s.kind === 'tay'), `${c.id}: testcase tự động không được có bước làm tay`);
+        assert.deepEqual(norm(back.map((r) => r.line!)), norm(raw), `${c.id}: ghi lại phải y nghĩa`);
+        // Ghi lại lần hai không đổi gì nữa (ổn định)
+        assert.deepEqual(back.map((r) => r.line), back.map((r) => toLine(fromLine(r.line!, cat, flows)).line));
+      } else {
+        ss.forEach((s, i) => { if (s.kind === 'tay') assert.equal(back[i].line, raw[i].replace(/^\s*\d+\.\s*/, '').trim()); });
+      }
+    }
+  }
+  assert.ok(lines > 700 && autoTc >= 60, `đã kiểm ${lines} dòng, ${autoTc} TC tự động`);
+  assert.ok(manual > 0, 'bước viết tự do giữ nguyên dạng làm tay');
+});
+
+test('TC-WB-U02 câu thiếu chỗ trống, có ký tự |, sai dạng thì báo bằng câu thường', () => {
+  const s = (kind: string, name = '', data = '', extra: Partial<Sentence> = {}): Sentence => ({ kind, name, data, ...extra });
+  assert.match(toLine(s('nhap', 'Partner Code', '', { component: 'input text' })).error!, /Chưa điền "giá trị"/);
+  assert.match(toLine(s('nhap', 'Partner Code', 'a|b', { component: 'input text' })).error!, /Không gõ ký tự \|/);
+  assert.match(toLine(s('mo-url', '', 'partner')).error!, /bắt đầu bằng \//);
+  assert.match(toLine(s('kt-trang', '', 'hai')).error!, /số nguyên/);
+  assert.match(toLine(s('bam', 'Save', '', { component: '' })).error!, /Chưa chọn loại/);
+  assert.match(toLine(s('xx')).error!, /Chưa chọn loại bước/);
+  assert.equal(toLine(s('kt-cot', '', '', { parts: { items: ['Partner Code', 'Status'] } })).line, 'Kiểm tra | cột |  | Partner Code; Status');
+  assert.equal(toLine(s('tick', 'Select row', '', { component: 'checkbox', parts: { tick: { scope: 'dong', cot: 'Partner Code', giaTri: 'P1' } } })).line, 'Tick | checkbox | Select row | dòng Partner Code = P1');
+  assert.equal(toLine(s('kt-bang', 'Result', '', { parts: { table: { dk: 'chi-co', cot: 'Status', phep: 'là', giaTri: 'Active' } } })).line, 'Kiểm tra | bảng | Result | chỉ có dòng Status là Active');
+  assert.equal(toLine(s('goi', 'Tìm Partner', '', { parts: { flow: { params: [['Partner Code', 'P1'], ['Status', ''], ['Tax Code', '01']], bare: false } } })).line, 'Gọi | luồng | Tìm Partner | Partner Code = P1; Tax Code = 01');
+  assert.equal(toLine(s('xoa-o', 'Partner Name', 'bỏ qua', { component: 'input text' })).line, 'Nhập | input text | Partner Name | (để trống)');
+});
+
+test('TC-WB-U03 lỗi bước báo tại bước với tên màn; nhãn ở màn khác thì nhắc; bước làm tay không cho chạy tự động', () => {
+  const open: Sentence = { kind: 'mo-man', component: 'màn hình', name: 'Partner Search', data: '' };
+  const r1 = checkSentences([open, { kind: 'bam', component: 'nút', name: 'Export', data: '' }, { kind: 'kt-chu', name: '', data: 'OK' }], 'Yes', 'PARTNER');
+  assert.equal(r1.ok, false);
+  assert.ok(r1.issues.some((x) => x.step === 2 && /^Bước 2: màn Partner Search không có nút "Export"/.test(x.message)), JSON.stringify(r1.issues));
+  const r2 = checkSentences([open, { kind: 'bam', component: 'nút', name: 'Save', data: '' }, { kind: 'kt-chu', name: '', data: 'OK' }], 'Yes', 'PARTNER');
+  assert.ok(r2.issues.some((x) => x.level === 'warn' && /màn Partner Search không có nút "Save" \(nhãn này ở màn/.test(x.message)), JSON.stringify(r2.issues));
+  assert.ok(r2.issues.some((x) => /chế độ Người mới sẽ không chạy/.test(x.message)), 'báo trước testcase có ghi dữ liệu');
+  const r3 = checkSentences([open, { kind: 'tay', name: '', data: 'Quan sát màn', raw: 'Quan sát màn' }], 'Yes', 'PARTNER');
+  assert.ok(r3.issues.some((x) => /1 bước làm tay/.test(x.message)) && r3.issues.some((x) => /ít nhất một bước "Kiểm tra/.test(x.message)));
+  assert.equal(checkSentences([open, { kind: 'tay', name: '', data: 'Quan sát màn', raw: 'Quan sát màn' }], 'No').ok, true, 'testcase chạy tay được có bước làm tay');
+  const r4 = checkSentences([{ ...open, name: 'Tariff Search' }, { kind: 'kt-chu', name: '', data: 'x' }], 'Yes', 'PARTNER');
+  assert.ok(r4.issues.some((x) => /màn Tariff Search không thuộc Partner/.test(x.message)));
+});
+
+test('TC-WB-U04 năm mẫu testcase dựng được cho màn Partner, điền chỗ trống bằng chọn (không gõ |) là lưu hợp lệ', () => {
+  assert.equal(TEMPLATES.length, 5);
+  for (const t of TEMPLATES) {
+    const screen = t.id === 'bat-buoc' ? 'Partner Create' : 'Partner Search';
+    const b = buildTemplate(t.id, screen);
+    assert.ok(b.sentences.length >= 3 && b.sentences[0].kind === 'mo-man' && b.summary.includes(screen));
+    const filled = b.sentences.map((s) => {
+      const c: Sentence = JSON.parse(JSON.stringify(s));
+      if (c.kind === 'nhap' && !c.data) c.data = 'AUTO';
+      if (c.parts?.items && !c.parts.items.length) c.parts.items = c.kind === 'kt-form' ? (c.name === 'nút bị khóa' ? ['Change Status'] : ['Partner Name']) : c.kind === 'kt-truong-ds' ? ['Partner Code'] : ['Search'];
+      if (c.parts?.table && !c.parts.table.giaTri) c.parts.table.giaTri = 'AUTO';
+      if (c.parts?.tick?.scope === 'dong' && !c.parts.tick.giaTri) c.parts.tick.giaTri = 'AUTO';
+      return c;
+    });
+    const r = checkSentences(filled, 'Yes', 'PARTNER');
+    assert.equal(r.ok, true, `${t.id}: ${JSON.stringify(r.issues)}`);
+    assert.ok(!r.lines.some((l) => l.split('|').length > 4), 'không có | thừa');
+  }
+  const cols = buildTemplate('mo-kiem-tra', 'Partner Search').sentences[1].parts!.items!;
+  assert.ok(cols.includes('Partner Code') && !cols.includes('#'), 'mẫu 1 lấy đủ cột của bảng kết quả');
+  assert.throws(() => buildTemplate('mo-kiem-tra', 'Quotation Search'), /chưa có trong danh mục/);
+});
+
+/** Thư mục tạm có config + specs/modules giống repo (để ghi Excel mà không đụng file thật) */
+function repoCopy(dir: string) {
+  const src = path.join(__dirname, '..');
+  for (const f of ['config/labels.json', 'config/flows.json', 'config/modules.json', 'config/harvest.json', 'config/overrides.json', 'specs/modules/Partner.xlsx']) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    if (fs.existsSync(path.join(src, f))) fs.copyFileSync(path.join(src, f), path.join(dir, f));
+  }
+}
+
+test('TC-WB-U05 lưu theo module: mã tự sinh, STT tự đánh lại, Lỗi đã biết cần BugID, runner đọc được, mở lại đúng câu', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  assert.equal(sheetNameFor('Quotation: Search/Filter*'), 'TC-Quotation Search Filter');
+  const f1 = await addFunction('SALES.QUO', 'Quotation Search');
+  assert.deepEqual([f1.created, f1.file, f1.sheet], [true, 'specs/modules/Sales/Quotation.xlsx', 'TC-Quotation Search']);
+  await assert.rejects(addFunction('SALES.QUO', 'quotation search'), /đã có/);
+  assert.equal(await nextTcId('SALES.QUO'), 'TC-SALES-QUO-001');
+  assert.equal(await nextTcId('PARTNER'), 'TC-PARTNER-001', 'mã cũ TC-PRS-* không tính vào dãy mới');
+
+  const sentences: Sentence[] = [
+    { kind: 'mo-man', component: 'màn hình', name: 'Partner Search', data: '' },
+    { kind: 'nhap', component: 'input text', name: 'Partner Code', data: 'AUTO' },
+    { kind: 'bam', component: 'nút', name: 'Search', data: '', parts: { vung: '' } },
+    { kind: 'kt-bang', component: 'bảng', name: 'Result', data: '', parts: { table: { dk: 'chi-co', cot: 'Partner Code', phep: 'chứa', giaTri: 'AUTO' } } },
+  ];
+  await addFunction('PARTNER', 'Thử');
+  const base = { unit: 'PARTNER', sheet: 'TC-Thử', fields: { Summary: 'Tìm theo mã', Priority: 'P2', Role: 'Operation', TestcaseID: 'GO-TAY-001' }, sentences, auto: 'Yes' as const };
+  const bad = await saveModuleCase({ ...base, bugKnown: true });
+  assert.equal(bad.ok, false); assert.ok(bad.errors!.some((e) => /cần điền BugID/.test(e)));
+  const a = await saveModuleCase(base); const b = await saveModuleCase(base); const c = await saveModuleCase({ ...base, auto: 'No' });
+  assert.deepEqual([a.id, b.id, c.id], ['TC-PARTNER-001', 'TC-PARTNER-002', 'TC-PARTNER-003'], 'mã người dùng gõ bị bỏ qua, hệ thống tự sinh');
+  await deleteCase('specs/modules/Partner.xlsx', 'TC-Thử', 'TC-PARTNER-002');
+  const cases = (await listCases('specs/modules/Partner.xlsx')).filter((x) => x.sheet === 'TC-Thử');
+  assert.deepEqual(cases.map((x) => [x.fields.STT, x.id]), [['1', 'TC-PARTNER-001'], ['2', 'TC-PARTNER-003']], 'STT đánh lại sau khi xóa');
+  assert.equal(await nextTcId('PARTNER'), 'TC-PARTNER-004', 'không dùng lại mã đã xóa giữa dãy');
+  const edit = await saveModuleCase({ ...base, originalId: 'TC-PARTNER-001', fields: { ...base.fields, Summary: 'Đã sửa' } });
+  assert.equal(edit.id, 'TC-PARTNER-001');
+
+  const runner = (await readTestCases(path.join(dir, 'specs/modules/Partner.xlsx'))).find((x) => x.id === 'TC-PARTNER-001')!;
+  assert.equal(runner.auto, 'Yes');
+  const reopened = linesToSentences((await listCases('specs/modules/Partner.xlsx')).find((x) => x.id === 'TC-PARTNER-001')!.fields['Test Steps']!.split('\n'));
+  assert.deepEqual(reopened.sentences.map((s) => s.kind), ['mo-man', 'nhap', 'bam', 'kt-bang']);
+  assert.deepEqual(reopened.sentences[3].parts?.table, { dk: 'chi-co', cot: 'Partner Code', phep: 'chứa', giaTri: 'AUTO' });
+  assert.deepEqual(reopened.screens, [null, 'Partner Search', 'Partner Search', 'Partner Search']);
+  const sheetHead = (await unitsOverview()).units.find((u) => u.key === 'PARTNER')!.sheets.find((s) => s.name === 'TC-Thử')!;
+  assert.deepEqual([sheetHead.cases, sheetHead.auto, sheetHead.editable], [2, 1, true]);
+}));
+
+test('TC-WB-U06 trạng thái nhãn theo module: Sẵn sàng / Thiếu nhãn (nêu tên màn) / Chưa thu thập', () => {
+  const r = (k: string) => unitReadiness(getUnit(k));
+  assert.equal(r('PARTNER').status, 'san-sang');
+  assert.equal(r('SALES.QUO').status, 'chua-thu-thap');
+  const rc = r('RATE.RC');
+  assert.equal(rc.status, 'thieu-nhan'); assert.deepEqual(rc.missing, ['Rate Search']); assert.match(rc.label, /Rate Search/);
+});
+
+test('TC-WB-U07 cập nhật nhãn: thêm màn, chạy thu thập (giả lập), màn dự kiến vào module, liệt kê testcase bị ảnh hưởng', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  assert.equal(addHarvestScreen('SALES.QUO', 'Quotation Search', 'quotation', 'search').ok, false, 'đường dẫn phải bắt đầu bằng /');
+  assert.equal(addHarvestScreen('SALES.QUO', 'Quotation Search', '/sales/quotation', 'search').ok, true);
+  assert.equal(unitReadiness(getUnit('SALES.QUO')).screens.find((s) => s.name === 'Quotation Search')!.canHarvest, true);
+  // Giả lập công cụ thu thập: thêm màn vào catalog và ghi results/labels-diff.json với nhãn "Search" của Partner Search không còn thấy
+  const fake = (args: string[]) => {
+    assert.ok(args.includes('--merge') && args.includes('Quotation Search') && args[args.indexOf('--role') + 1] === 'ops');
+    const code = `const fs=require('fs');const l=JSON.parse(fs.readFileSync('config/labels.json','utf8'));l.screens['Quotation Search']={url:'/sales/quotation',elements:[{name:'Quotation No',component:'input text'}]};fs.writeFileSync('config/labels.json',JSON.stringify(l));fs.mkdirSync('results',{recursive:true});fs.writeFileSync('results/labels-diff.json',JSON.stringify({at:new Date().toISOString(),screens:{'Partner Search':{fresh:[],missing:[{name:'Search',component:'nút'}],matched:1}}}));console.log('Đang lấy nhãn: Quotation Search ... 1 phần tử');`;
+    return require('node:child_process').spawn(process.execPath, ['-e', code], { cwd: dir });
+  };
+  const st = startHarvest('SALES.QUO', fake); // thư mục tạm không có .auth/test-sales.json → dùng phiên ops
+  assert.equal(st.ok, true);
+  assert.equal(startHarvest('SALES.QUO', fake).ok, false, 'một lượt cập nhật nhãn mỗi lúc');
+  for (let i = 0; i < 100 && harvestStatus()!.status === 'running'; i++) await new Promise((r) => setTimeout(r, 50));
+  const j = harvestStatus()!;
+  assert.equal(j.status, 'done', j.log.join('\n'));
+  assert.deepEqual(j.moved, ['Quotation Search']);
+  assert.ok(getUnit('SALES.QUO').screens.includes('Quotation Search'));
+  assert.deepEqual(promotePlanned(), []);
+  const aff = await affectedTcs('PARTNER');
+  assert.ok(aff.checked >= 50 && aff.harvest);
+  assert.ok(aff.affected.length > 0 && aff.affected.every((a) => a.problems.some((p) => /nút "Search" trên màn Partner Search/.test(p))));
+}));
+
+test('TC-WB-UI01 giao diện không trùng id phần tử', () => {
+  const ids = [...WORKBENCH_HTML.matchAll(/id="([^"]+)"/g)].map((m) => m[1]);
+  const dup = ids.filter((x, i) => ids.indexOf(x) !== i);
+  assert.deepEqual(dup, []);
+});

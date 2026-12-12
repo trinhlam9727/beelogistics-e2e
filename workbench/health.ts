@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { hasLeadPin } from './mode';
 import dotenv from 'dotenv';
 import { readRunLock, describeLock } from '../runner/run-lock';
 
@@ -130,6 +131,11 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
       ? { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'ok', detail: 'Đã bật (git push lên main sẽ bị chặn)' }
       : { id: 'hook', label: 'Chặn đẩy thẳng main', status: 'warn', detail: 'Chưa bật trên máy này: git push lên main vẫn đi thẳng', fix: 'Bấm nút bên cạnh để bật (git config core.hooksPath .githooks)', action: { id: 'install-hook', label: 'Bật chặn' } });
   }
+
+  // G-09: mã PIN Lead QA (bật chế độ Nâng cao)
+  items.push(hasLeadPin()
+    ? { id: 'pin', label: 'Mã PIN Lead QA', status: 'ok', detail: 'Đã đặt (chỉ người có PIN bật được chế độ Nâng cao)' }
+    : { id: 'pin', label: 'Mã PIN Lead QA', status: 'warn', detail: 'Chưa đặt: máy chỉ dùng được chế độ Người mới', fix: 'Lead QA đặt PIN ở khung "Mã PIN Lead QA" bên dưới', action: { id: 'set-pin', label: 'Đặt PIN' } });
 
   // 8. Lượt chạy đang giữ thư mục
   const lock = readRunLock();

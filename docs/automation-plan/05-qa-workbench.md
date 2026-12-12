@@ -154,3 +154,45 @@ Kiểm thử thêm (tổng 27 test trong `npm run test:unit`, đều đạt):
 - TC-WB-H01: repo git tạm: dòng hook vàng có nút, bấm thì xanh, `git push origin main` bị chặn, nhánh riêng vẫn đẩy được.
 - TC-WB-Y01: repo git tạm với remote: Đồng bộ lên chỉ đưa file testcase/suite (kể cả tên file có dấu) lên nhánh `wb/<tên>-<ngày>`, main trên remote không đổi, file code ở lại máy; Lấy bản mới bị chặn khi còn thay đổi.
 - Chạy server và trình duyệt Chromium: chế độ Người mới từ chối tạo suite có TC-PRS-CS-001 kèm lý do; đổi chế độ qua khung PIN (ngắn, đúng, sai) và lịch sử hiển thị đúng; tab Kiểm tra máy hiện nút Bật chặn và 11 ô tài khoản (mật khẩu là ô ẩn). Không có lỗi JavaScript (hai lỗi 403 trên console là hai lần nhập sai PIN có chủ đích).
+
+## Đợt 3 – Viết testcase theo module bằng câu tiếng Việt (12/12)
+
+Tab **Test case** viết lại cho người nghiệp vụ. Code: `workbench/tc-module.ts` (module, mẫu, kiểm tra, nhãn), `workbench/sentences.ts` (câu ↔ cú pháp keyword), `workbench/ui-tc.js` (giao diện, phục vụ ở `/workbench/tc.js`). Runner, catalog, file Excel giữ nguyên (nguyên tắc 3 của file 07).
+
+### U.6 Form testcase theo Module › Submodule
+
+- Chọn **Module**, **Submodule** (ẩn khi module không có submodule), **Chức năng** (= một sheet `TC-<tên>` trong file của submodule). Nút **+ Chức năng** tạo sheet mới; file Excel chưa có thì tạo luôn với đúng 17 cột chuẩn.
+- Form đúng 16 cột chuẩn (STT do hệ thống đánh). Case, Role, Severity, Priority, Status là danh sách chọn; giá trị cũ ngoài danh sách vẫn hiện "(giá trị cũ)" để không mất.
+- **Mã tự sinh** `TC-<MODULE>-<SUB>-NNN` (vd `TC-SALES-QUO-001`, Partner là `TC-PARTNER-001`), tính trên mọi sheet của file, không dùng lại số đã xóa. Sửa testcase thì mã giữ nguyên; người dùng không gõ, không đổi được mã. Testcase cũ giữ mã cũ (`TC-PRS-…`).
+- **STT tự đánh lại** 1..n sau mỗi lần lưu hoặc xóa.
+- Công tắc **Chạy tự động** và ô **Lỗi đã biết** (bắt buộc kèm BugID); hệ thống tự ghi thẻ `[Auto: Yes | Bug-known]` vào cột Note.
+- Sheet không đúng bộ 17 cột chỉ xem. Trình sửa theo cú pháp cũ (W.2) vẫn còn, gom vào mục **Nâng cao** cuối tab, chỉ hiện ở chế độ Nâng cao.
+
+### U.7 Bước bằng câu tiếng Việt
+
+- Mỗi bước: chọn **loại câu** rồi chọn/điền chỗ trống. 24 loại câu phủ đủ 9 hành động của runner (bảng mục 7.2 file 07 và các dạng đang dùng trong bộ Partner/Tariff): Mở màn hình, Mở đường dẫn, Nhập, Xóa trống ô, Chọn, Tick/Bỏ tick (trong vùng / ở dòng có cột = giá trị), Bấm nút/tab/tab con/liên kết/mục menu, Kiểm tra thấy chữ, đang ở trang, ô báo lỗi bắt buộc/bị khóa/thứ tự tab, có các cột/nút/bộ lọc/tab/tab con/trường, nút bấm được, trường có giá trị, danh sách có các lựa chọn, điều kiện bảng (7 dạng), Đóng menu/hộp thoại, Làm sẵn việc (luồng con, từng tham số một ô), Bước làm tay.
+- **Ô tên chỉ cho chọn** từ nhãn của màn đang đứng (màn mở gần nhất, hoặc màn cuối mà luồng con mở), nhóm "Màn khác của module" để dưới; danh sách chọn nhiều có nút "Chọn hết trên màn này". Không gõ ký tự `|`: ô nhập tự bỏ ký tự này và máy chủ từ chối nếu còn.
+- **Mở lại testcase cũ hiện đúng thành câu**: dòng không theo cú pháp keyword (testcase chạy tay viết tự do) thành "Bước làm tay", giữ nguyên chữ. Test TC-WB-U01 đổi toàn bộ 756 dòng của `specs/modules` sang câu rồi ghi lại: mọi testcase tự động cho ra đúng các bước runner hiểu như cũ, ghi lần hai không đổi gì thêm.
+- **5 mẫu dựng sẵn** (chọn mẫu + màn): mở màn và kiểm tra cột, bộ lọc, nút; tìm kiếm theo một điều kiện; mở chi tiết và kiểm tra trường; bỏ trống ô bắt buộc; kiểm tra nút theo trạng thái bản ghi. Mẫu điền sẵn những gì lấy được từ catalog, chỗ còn trống viền đỏ.
+- Nút **Nhân bản testcase** mở bản sao chưa lưu (mã mới khi lưu, Summary thêm "(bản sao)"); nút ⧉ nhân đôi một bước.
+- **Lỗi báo tại bước bằng câu thường**, ví dụ "Bước 2: màn Partner Search không có nút "Export"", "Chưa điền "giá trị"", "Còn 1 bước làm tay: máy không chạy được…"; nhãn có ở màn khác thì nhắc kiểm tra đã mở đúng màn; màn ngoài module thì cảnh báo. Testcase có bước lưu/đổi dữ liệu được báo trước là chế độ Người mới sẽ không chạy. Phần "Máy sẽ làm lần lượt" diễn giải từng bước đã mở rộng luồng.
+
+### U.8 Nhãn màn hình theo module
+
+- `config/modules.json` có thêm `planned`: màn cần cho submodule nhưng catalog chưa có (đề xuất theo menu, Lead sửa). Lint báo màn planned đã vào catalog mà chưa chuyển, hoặc trùng giữa hai submodule.
+- Đầu tab hiện trạng thái từng submodule: 🟢 **Sẵn sàng** (đủ nhãn), 🟡 **Thiếu nhãn** kèm tên màn thiếu, ⚪ **Chưa thu thập**, và từng màn có bao nhiêu nhãn, đã có đường dẫn để thu thập chưa. Hiện tại (12/12): 5/30 Sẵn sàng (Partner, Tariff, Document › Workspace, Document › Pending Approval, Sales Config), 5 Thiếu nhãn (Rate & Cost, SOA, Invoice, Receipt, Dashboard), 20 Chưa thu thập.
+- Khung **Nhãn màn hình của module** (chỉ chế độ Nâng cao): thêm màn cần thu thập (tên, đường dẫn, loại màn bằng lời thường) ghi vào `config/harvest.json` và `planned`; nút **Cập nhật nhãn màn hình** chạy `tools/harvest-labels.ts --merge` cho các màn của submodule (chỉ đọc giao diện, giữ khóa chạy, vai của module chưa có phiên thì dùng phiên ops); xong thì màn dự kiến đã có nhãn tự chuyển sang `screens`. `harvest-labels` nhận nhiều `--screen`, `--role` và ghi thêm `results/labels-diff.json`.
+- Nút **Xem testcase bị ảnh hưởng**: kiểm mọi testcase tự động của submodule, liệt kê testcase có bước dùng nhãn không còn trong danh mục hoặc nhãn mà lần thu thập gần nhất không thấy trên giao diện.
+
+### Điểm giám sát sửa kèm (sổ giám sát 12/12)
+
+- **G-07** (phần còn lại): xem trước và lượt chạy tính trước mã nào chạy (`selectTcIds`); file không còn mã nào thì bỏ hẳn lượt đó, không gọi Playwright, không còn "No tests found". Thiếu biến môi trường thì báo "Máy chưa có địa chỉ môi trường test…: điền ở tab Kiểm tra máy", bỏ dòng ngăn xếp.
+- **G-09**: nút chuyển chế độ không tạo PIN. Máy chưa có PIN thì Kiểm tra máy báo vàng "Mã PIN Lead QA: chưa đặt" kèm nút **Đặt PIN**; khung "Mã PIN Lead QA" đặt PIN lần đầu, đổi PIN phải nhập PIN cũ. Lịch sử ghi giờ, người, **tên máy**, cả lần đặt/đổi PIN và lần nhập sai.
+- **G-10**: bấm liên kết mang tên hành động ghi (Delete, Approve…) tính là có ghi; liên kết mã bản ghi, View vẫn chỉ đọc.
+- Sửa thêm: id `p-msg`, `p-save`, `p-new` của khung PIN trùng với form Test plan, đã đổi sang `pin-*`; test TC-WB-UI01 chặn trùng id về sau.
+
+### Kiểm thử Đợt 3
+
+- `npm run test:unit`: 35 test đạt (10 oracle + 25 Workbench). Mới: U01 (756 dòng cũ đổi sang câu và ghi lại giữ nghĩa), U02 (lỗi câu thiếu/sai bằng câu thường, ghép điều kiện bảng, tick dòng, luồng), U03 (lỗi tại bước có tên màn, nhãn ở màn khác, bước làm tay), U04 (5 mẫu dựng và điền bằng chọn là hợp lệ, không có `|` thừa), U05 (thư mục tạm: tạo file/chức năng, mã tự sinh, mã gõ tay bị bỏ qua, STT đánh lại sau xóa, sửa giữ mã, Lỗi đã biết cần BugID, runner đọc được, mở lại đúng câu), U06 (ba trạng thái nhãn), U07 (thêm màn, thu thập giả lập, màn dự kiến vào module, testcase bị ảnh hưởng), UI01 (không trùng id); P01 viết lại cho G-09.
+- Chạy server trên bản sao repo và Chromium: chọn Partner › thêm chức năng "Thử mẫu" › dùng lần lượt 5 mẫu, chỉ chọn trong danh sách (không gõ `|`), lưu được TC-PARTNER-001…005; `lint-tc` file đó 0 lỗi; mở lại hiện đúng câu; nhân bản ra mã 006; mở TC-PRS-UI-001 cũ hiện 3 câu, kiểm tra hợp lệ; Sales › Quotation hiện "Chưa thu thập"; thêm màn Quotation Search và bấm cập nhật nhãn thì báo đúng lỗi thiếu phiên đăng nhập; chế độ Người mới ẩn khung nhãn và trình sửa cú pháp. Không lỗi JavaScript.
+- Chưa làm được trên cloud: thu thập nhãn thật (cần TEST và phiên đăng nhập trên máy Trinh).
