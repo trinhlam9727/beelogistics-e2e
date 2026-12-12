@@ -155,6 +155,25 @@ Tổng cộng 5–6,5 ngày. Mỗi bước là một PR, kèm unit test và ghi 
 
 **Kiểm tra (12/12 23:4x)**: typecheck đạt; unit 49 + 10 = 59/59 trong thư mục sạch; check-core OK (37 từ cấm); `playwright --list` 170 test.
 
+## 8b. Bộ cài dùng chung và chuyển máy (PR A, 13/12)
+
+Chi tiết và hướng dẫn từng bước: file 11. Tóm tắt:
+- `cai-dat.bat`, `mo-workbench.bat` nhận tên project (mặc định fms); `scripts/run-nightly.ps1 -Project <tên>`.
+- `migrate-layout` có `--dry-run`, `--backup`, `--backup-auto`; mở Workbench và cài đặt đều chuyển file cũ có sao lưu (G-29). Kiểm tra máy báo file kiểu cũ còn ở gốc.
+- `cai-dat.bat` chờ đóng Workbench, dừng hẳn khi lỗi, kiểm đủ thư viện sau npm ci, không dùng npx (G-30).
+- `chuyen-may-tach-loi.bat`: máy bản cũ sang bản mới (mặc định chỉ kiểm, sao lưu, nhánh wb/, quay lại); Lead chuyển nhánh wb/ bố cục cũ bằng `--chuyen-nhanh`.
+
+Bảng kiểm tiêu chí lớn (a)–(f) sau PR A:
+
+| Tiêu chí | Nội dung | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | Chưa làm | PR B (S.6.1–S.6.2); S.6.3–S.6.4 chờ S.5 |
+| (b) | FMS chạy như cũ, 63 TC tự động | Đạt (cloud) | `playwright --list` 170 test / 32 file như trước; unit lõi 54 + FMS 10 + script 13; lint như cũ. Chạy thật trên TEST ở S.7.5 |
+| (c) | Lõi không có chữ riêng FMS | Đạt | `check-core` OK 0.5.2 (37 từ cấm) |
+| (d) | Đổi project không cài lại | Chưa làm | S.5 (builder) |
+| (e) | Lõi dùng được ngoài repo | Đạt ở S.4 | S.4.3; PR A không đổi cách đóng gói (thêm loại trừ file test mới) |
+| (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud kiểm được | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..06, run-nightly chạy thật bằng PowerShell; còn chạy .bat thật trên Windows (S.7.5) |
+
 ## 9. Bảng phân loại file (S.0.1, S.0.2)
 
 Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.
