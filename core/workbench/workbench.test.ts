@@ -861,14 +861,15 @@ async function servePages(pages: Record<string, string>) {
   await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, close: () => srv.close() };
 }
-async function withBrowser<T>(fn: (b: import('@playwright/test').Browser) => Promise<T>) {
-  const exe = process.env.WB_TEST_CHROMIUM || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
+async function withBrowser<T>(t: { skip: (m: string) => void }, fn: (b: import('@playwright/test').Browser) => Promise<T>) {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
   const { chromium } = await import('@playwright/test');
   const b = await chromium.launch(exe ? { executablePath: exe } : {});
   try { return await fn(b); } finally { await b.close(); }
 }
 
-test('TC-CORE-S08 cấu hình đăng nhập FMS trong project.json chạy đúng trên trang giả lập màn login FMS (chọn ENG trước, Username/Password, Login, Dashboard, ENG)', async () => {
+test('TC-CORE-S08 cấu hình đăng nhập FMS trong project.json chạy đúng trên trang giả lập màn login FMS (chọn ENG trước, Username/Password, Login, Dashboard, ENG)', async (t) => {
   // Trang giả lập: mặc định tiếng Việt (nút "Đăng nhập"), chọn ENG trong listbox thì nút thành "Login"
   const login = `<div role="combobox" tabindex="0" onclick="document.getElementById('lb').hidden=false">VIE</div>
     <ul role="listbox" id="lb" hidden><li role="option">VIE</li><li role="option" onclick="document.getElementById('go').textContent='Login';document.getElementById('lb').hidden=true">ENG</li></ul>
@@ -879,7 +880,7 @@ test('TC-CORE-S08 cấu hình đăng nhập FMS trong project.json chạy đúng
   const prev = process.env.QA_PROJECT_DIR;
   process.env.QA_PROJECT_DIR = PROJ;
   try {
-    await withBrowser(async (b) => {
+    await withBrowser(t, async (b) => {
       const { ConfiguredLogin } = await import('../pages/login');
       const page = await b.newPage({ baseURL: srv.url });
       const l = new ConfiguredLogin(page);
@@ -896,7 +897,7 @@ test('TC-CORE-S08 cấu hình đăng nhập FMS trong project.json chạy đúng
   } finally { srv.close(); if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev; }
 });
 
-test('TC-CORE-S09 page object lớp nền trên trang mẫu: BaseUi (field, input, choose, row, confirm, toast), Table (cột, ô, dòng), Select, SideMenu tự dò menu', async () => {
+test('TC-CORE-S09 page object lớp nền trên trang mẫu: BaseUi (field, input, choose, row, confirm, toast), Table (cột, ô, dòng), Select, SideMenu tự dò menu', async (t) => {
   const html = `<aside><ul><li><button aria-expanded="false" onclick="this.setAttribute('aria-expanded','true');this.nextElementSibling.hidden=false">Sales</button>
       <ul hidden><li><a href="/orders">Orders</a></li><li><a href="/customers">Customers</a></li></ul></li><li><a href="/home">Home</a></li></ul></aside>
     <main><h1>Orders</h1>
@@ -912,7 +913,7 @@ test('TC-CORE-S09 page object lớp nền trên trang mẫu: BaseUi (field, inpu
     </main>`;
   const srv = await servePages({ '/orders': html });
   try {
-    await withBrowser(async (b) => {
+    await withBrowser(t, async (b) => {
       const { BaseUi, BasePage } = await import('../pages/BasePage');
       const { SideMenu } = await import('../pages/components/SideMenu');
       const { parseVn } = await import('../pages/text');
