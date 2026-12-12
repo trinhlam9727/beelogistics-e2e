@@ -22,16 +22,30 @@ const REQUIRED_CHECK = new Set(['lỗi bắt buộc', 'có lỗi bắt buộc', 
 const FILL = new Set(['Nhập', 'Chọn', 'Tick', 'Bỏ tick']);
 
 /**
- * G-11: bấm Save trên form vừa mở, chưa điền gì (không có Nhập/Chọn/Tick từ lần Mở gần nhất),
- * và sau đó kiểm ô báo lỗi bắt buộc: form bị chặn lưu, không ghi dữ liệu. Coi là chỉ đọc.
+ * G-11/G-15: bấm Save trên form TẠO MỚI còn trống rồi kiểm ô báo lỗi bắt buộc: form bị chặn lưu, không ghi dữ liệu → chỉ đọc.
+ * Chỉ miễn khi: từ lần Mở gần nhất tới Save không có Nhập/Chọn/Tick nào; màn vừa mở là màn tạo mới (tên có Create/Tạo)
+ * hoặc bước Bấm duy nhất ở giữa là nút tạo mới (Create…/Tạo mới/New/Add); không có bước Bấm nào khác.
+ * Form sửa (Edit) đã có dữ liệu bản ghi thật nên Save là ghi, không miễn.
  */
+const CREATE_SCREEN = /(^|\s)(create|tạo)(\s|$)/i;
+const CREATE_BUTTON = /^(create|tạo mới|new|add)\b/i;
 function emptyFormSave(steps: Step[], i: number): boolean {
   if (!/^(save|lưu)$/i.test((steps[i].name ?? '').trim())) return false;
-  for (let k = i - 1; k >= 0; k--) {
-    if (steps[k].action === 'Mở') break;
-    if (FILL.has(steps[k].action)) return false;
-    if (k === 0) return false;
+  let createClicks = 0;
+  let k = i - 1;
+  for (; k >= 0; k--) {
+    const st = steps[k];
+    if (st.action === 'Mở') break;
+    if (FILL.has(st.action)) return false;
+    if (st.action === 'Bấm') {
+      if (CREATE_BUTTON.test((st.name ?? '').trim())) createClicks++;
+      else return false;
+    }
   }
+  if (k < 0) return false;
+  const opened = steps[k];
+  const createForm = (opened.component === 'màn hình' && CREATE_SCREEN.test(opened.name ?? '')) || createClicks === 1;
+  if (!createForm || createClicks > 1) return false;
   return steps.slice(i + 1).some((s) => s.action === 'Kiểm tra' && s.component === 'hiển thị' && REQUIRED_CHECK.has(s.name));
 }
 

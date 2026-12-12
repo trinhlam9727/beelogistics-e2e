@@ -199,7 +199,7 @@ Tab **Test case** viết lại cho người nghiệp vụ. Code: `workbench/tc-m
 
 ### Sửa điểm giám sát sau Đợt 3 (12/12)
 
-- **G-11**: mẫu "Bỏ trống ô bắt buộc" chạy được ở chế độ Người mới. Bấm Save trên form vừa mở, chưa Nhập/Chọn/Tick gì, rồi kiểm ô báo lỗi bắt buộc thì form bị chặn lưu, nên tính là chỉ đọc (`runner/core/impact.ts`). Đã điền dữ liệu, hoặc không kiểm lỗi bắt buộc, thì vẫn tính là có ghi. Test TC-WB-I03.
+- **G-11, G-15**: mẫu "Bỏ trống ô bắt buộc" chạy được ở chế độ Người mới. Chỉ miễn khi bấm Save trên form TẠO MỚI còn trống (màn tên có Create/Tạo, hoặc bước Bấm duy nhất trước đó là nút tạo mới), không có Nhập/Chọn/Tick hay Bấm nào khác ở giữa, và sau đó kiểm ô báo lỗi bắt buộc (`runner/core/impact.ts`). Form sửa (Edit) có dữ liệu thật nên Save vẫn là ghi. Test TC-WB-I03 có cả các ca Partner Edit → Save và Search → Edit Partner → Save.
 - **G-12**: chọn mẫu trên một màn thì Workbench chuyển sang chức năng (sheet) khớp màn (vd Partner Create → CreateUpdate) và điền Function là tên màn; không có sheet khớp thì nhắc kiểm tra ô Chức năng.
 - **G-13**: Role của testcase mới điền sẵn vai mặc định của module (ops → Operation, sales → Sales, pricing → Pricing, test1 → Finance/Billing, manager → Manager).
 - **G-14**: lưu vào sheet có cột trống thừa sau 17 cột (vd "Cột 1" do Excel thêm) thì bỏ cột thừa; chân trang tab đổi thành câu nghiệp vụ (lưu trên máy, bấm Đồng bộ để Lead duyệt); lưu lỗi chỉ báo "Chưa lưu được. Xem các lỗi bên dưới", lỗi từng bước chỉ hiện một lần. Test TC-WB-U08.
