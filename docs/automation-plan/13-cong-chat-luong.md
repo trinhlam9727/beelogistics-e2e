@@ -18,6 +18,7 @@ Q-GATE sửa cả ba: test hành trình chạy Workbench thật, có job Windows
 | --- | --- | --- |
 | Hành trình demo J1–J13 | `tests-journey/demo.journey.ts` | Ubuntu, Windows |
 | Hành trình FMS F1–F5 | `tests-journey/fms.journey.ts` | Ubuntu, Windows |
+| Hành trình project mới D1–D10 (S.6.3–S.6.4, tiêu chí (a)) | `tests-journey/demo-project.journey.ts` | Ubuntu, Windows |
 | "Máy QA giả" (remote git trần, clone có hook chặn main, Workbench thật) | `tests-journey/world.ts` | dùng chung |
 | Cài và mở như QA bấm đúp | `cai-dat.bat demo /ci`, `mo-workbench.bat demo /ci`, `mo-workbench.bat fms /ci` (`scripts/kiem-workbench.js`) | Windows |
 | typecheck, check-core, unit, test:imports, lint-modules, lint-qa | `.github/workflows/playwright.yml` | Ubuntu, Windows |

@@ -204,14 +204,21 @@ Bằng chứng (máy cloud, 13/12):
 - TC-BAT-07, G-35: `.gitattributes` mã LF, `.bat/.cmd/.ps1` CRLF, xlsx/ảnh nhị phân; không còn file chữ nào lưu CRLF trong repo (16 file cũ đã chuẩn hóa); `cai-dat.bat` đặt `core.fileMode false` để Windows không coi đổi quyền chạy (core/bin/qa.js) là sửa file.
 - Toàn bộ: typecheck, check-core, unit lõi 62 + FMS 10 + script 19, test:imports (fms 3 đạt; demo 2 đạt, 1 bỏ qua có lý do), lint-scenarios/rules/qa/permissions/modules, dashboard, `playwright --list` FMS 170 test / 32 file như trước.
 
-Bảng kiểm tiêu chí lớn (a)–(f), cập nhật 13/12 sau khi PR 51 merge (@qa/core 0.6.1). "Đạt" chỉ ghi khi giám sát đã tự kiểm lại; còn chờ gì thì ghi rõ.
+### S.6.3–S.6.4: project demo và project mới trên Workbench (13/12)
+
+Làm hoàn toàn bằng giao diện Workbench, kiểm bằng Q-GATE `tests-journey/demo-project.journey.ts` (chạy trên CI Ubuntu và Windows):
+
+- S.6.3 (D1–D3b): project demo, điền tài khoản ở 1.4, đăng nhập bằng nút ở 1.7, Lead bật Nâng cao bằng PIN; xóa nhãn rồi tick cả 2 màn của Customer, bấm "Thu nhãn 2 màn đã chọn" → mỗi màn có nhãn; nhãn thu bằng nút trùng từng phần tử với `projects/demo/config/labels.json` trong repo (nên không phải sửa file này); gom suite Customer, Chạy, Fail 0 → Tổng quan: Customer **Sẵn sàng**.
+- S.6.4 (D4–D10), tiêu chí (a) đầy đủ: "+ Tạo project mới" (Demo 2, mã demo2, địa chỉ web mẫu) → Mở → tài khoản DEMO2_USER/DEMO2_PASS → đăng nhập theo khung đăng nhập mặc định → thêm màn Customer List ở Màn & nhãn, thu nhãn → "+ Chức năng" Customer Search, viết 2 testcase bằng câu (1 đúng, 1 cố ý sai chữ để có lỗi) → suite → Chạy: Đạt 1, Fail 1 → trang kết quả có câu lỗi dễ hiểu, bước lỗi, ảnh chụp tải được. `git status core/` trước và sau như nhau; file của demo2 sẽ lên git chỉ là cấu hình và Excel (không có .ts/.js).
+
+Bảng kiểm tiêu chí lớn (a)–(f), cập nhật 13/12 sau khi PR 51 merge (@qa/core 0.6.1), sửa lại sau S.6.3–S.6.4. "Đạt" chỉ ghi khi giám sát đã tự kiểm lại; còn chờ gì thì ghi rõ.
 
 | Tiêu chí | Nội dung | Trạng thái | Bằng chứng | Còn chờ |
 |---|---|---|---|---|
-| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | **Đạt** (giám sát kiểm 13/12) | Giám sát tự tạo `projects/demo3` chỉ bằng chép cấu hình (cổng 4339, biến DEMO3_*), `qa test` 3 passed, `git status core` không đổi. TC-DEMO-02/03 chạy thật trên CI (không bỏ qua) | Chọn project demo ngay trên Workbench (S.6.3–S.6.4) sau S.5 |
+| (a) | Project demo chỉ bằng cấu hình, viết/chạy/xem 1 TC không sửa lõi | **Đạt** (giám sát kiểm 13/12) | Giám sát tự tạo `projects/demo3` chỉ bằng chép cấu hình (cổng 4339, biến DEMO3_*), `qa test` 3 passed, `git status core` không đổi. TC-DEMO-02/03 chạy thật trên CI (không bỏ qua). S.6.3–S.6.4 (13/12): Q-GATE D1–D10 (`tests-journey/demo-project.journey.ts`) làm cả vòng trên giao diện: thu nhãn demo bằng nút → Customer 🟢 Sẵn sàng; "Tạo project mới" demo2 → Mở → đăng nhập → thêm màn, thu nhãn → viết TC bằng câu → suite → Chạy → kết quả có ảnh chụp; `git status core` không đổi, demo2 không có file mã | Giám sát kiểm lại D1–D10 |
 | (b) | FMS chạy như cũ, 63 TC tự động | Đạt phần cloud, chưa nghiệm thu | `playwright --list` 170 test / 32 file như trước tách; unit FMS 10/10; lint-scenarios/rules/qa/permissions/modules như cũ | Chạy thật trên TEST bằng máy Trinh (SUITE-SMOKE-MENU, đăng nhập kiểu mới) ở S.7.5, chỉ khi Trinh yêu cầu |
-| (c) | Lõi không có chữ riêng FMS | Đạt (tự động trên CI) | `check-core` chạy mỗi PR: 39 từ cấm, không import ngược, có version/CHANGELOG | Giám sát chưa ghi nghiệm thu riêng |
-| (d) | Đổi project không cài lại | Chưa làm | Lõi đọc lại `projectRoot()` mỗi lần gọi (S.1.3) | S.5 (builder): chọn project trên Workbench; sau đó S.6.3–S.6.4 |
+| (c) | Lõi không có chữ riêng FMS | **Đạt** (giám sát kiểm 12/12) | `check-core` chạy mỗi PR trên Ubuntu và Windows: 39 từ cấm, không import ngược, có version/CHANGELOG. Giám sát chèn thử "Oxen One" vào core/paths.ts, check-core báo lỗi | Không |
+| (d) | Đổi project không cài lại | Đạt (cloud, CI Ubuntu + Windows) | S.5 (PR 58): TC-WB-S5-03, TC-WB-UI-22, Q-GATE J14 và D4 (tạo project trên trang 1.1, bấm Mở, Workbench sang project mới không cài lại, quay lại project cũ còn nguyên dữ liệu) | Thử trên máy Windows của Trinh (S.7.5), chỉ khi Trinh yêu cầu |
 | (e) | Lõi dùng được ngoài repo | **Đạt** (giám sát kiểm 13/12) | `npm run core:pack` ra gói chỉ .js + .d.ts; TC-PACK-02 cài vào thư mục trống ngoài repo, chạy TC-CUSTOMER-001 qua Playwright 2 passed, chạy thật trên CI | Không |
 | (f) | Máy Trinh không gãy khi lấy bản mới | Đạt phần cloud, chưa nghiệm thu | TC-MIG-01..07, TC-CORE-S12/S13, TC-BAT-01..07, run-nightly chạy thật bằng PowerShell trên cloud | Chạy `cai-dat.bat`, `mo-workbench.bat`, `chuyen-may-tach-loi.bat` thật trên máy Windows của Trinh (S.7.5), chỉ khi Trinh yêu cầu |
 
