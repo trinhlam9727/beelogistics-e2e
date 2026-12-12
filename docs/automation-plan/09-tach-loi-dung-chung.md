@@ -144,7 +144,18 @@ Tổng cộng 5–6,5 ngày. Mỗi bước là một PR, kèm unit test và ghi 
 
 **Chưa làm, ghi rõ**: các lớp màn FMS (InquiryCreatePage…) chưa đổi sang `extends BasePage`. Chúng kế thừa qua `Ui`. Đổi từng lớp sẽ làm khi có lần chạy thật để đối chiếu, không đổi mù.
 
-## 8. Bảng phân loại file (S.0.1, S.0.2)
+## 8. Kết quả S.4 (12/12)
+
+| Mã | Đã làm | Bằng chứng |
+|---|---|---|
+| S.4.1 | `core/tools/check-core.ts` (`npm run check-core`, bước riêng trong job CI `typecheck`): (1) lõi không có chữ riêng project, từ cấm lấy từ chính các project.json (`coreForbiddenWords`, tên máy chủ trong `baseUrl`, biến tài khoản của vai), so nguyên từ; (2) lõi không import từ `projects/` hay alias của project; (3) sửa mã lõi phải tăng `version` và có mục CHANGELOG (so với `origin/main`, CI lấy đủ lịch sử) | TC-CORE-S10 (project giả "shop": bắt chữ, bỏ qua "basketball" và fixtures, bắt import ngược, bắt quên tăng version/CHANGELOG), TC-CORE-S11 (lõi thật sạch) |
+| S.4.2 | Nhắc version/CHANGELOG nằm trong check-core (mục 3 ở trên) | TC-CORE-S10 |
+| S.4.3 | Đóng gói: `npm run core:pack` ra `dist/qa-core-<version>.tgz` (bỏ test lõi, dữ liệu test). Gói có lệnh `qa` (`qa workbench`, `qa lint-qa`, `qa harvest-labels`, `qa dashboard`, `qa migrate`, `qa check-core`, `qa version`), phụ thuộc dotenv/read-excel-file/write-excel-file/tsx, `@playwright/test` là peer | Cài vào thư mục trống ngoài repo (`/tmp/qa-ext/shop`, chỉ có project.json): `npx qa version` = 0.3.0, `npx qa workbench` mở trang "QA Workbench – Shop thử", `/api/status` liệt kê CLERK_USER/CLERK_PASS của project đó. Chạy testcase demo từ gói cài ngoài repo: nghiệm thu (e) ở S.6 |
+| S.4.4 | Test lõi tự chuyển vào project dùng thử qua `workbench/fixtures/use-test-project.ts` (biến `QA_TEST_PROJECT`), script `test:unit` của lõi không còn tên FMS | Unit chạy trong thư mục sạch (không .env, không .auth) |
+
+**Kiểm tra (12/12 23:4x)**: typecheck đạt; unit 49 + 10 = 59/59 trong thư mục sạch; check-core OK (37 từ cấm); `playwright --list` 170 test.
+
+## 9. Bảng phân loại file (S.0.1, S.0.2)
 
 Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.
 

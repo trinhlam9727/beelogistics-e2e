@@ -241,5 +241,27 @@
     "^Void\\b",
     "^Cancel\\s+\\S",
     "^Delete\\b"
+  ],
+  "coreForbiddenWords": [
+    "Oxen",
+    "Oxen One",
+    "Partner",
+    "Quotation",
+    "Inquiry",
+    "Tariff",
+    "Booking",
+    "Shipment",
+    "Billing",
+    "Consol",
+    "Freight",
+    "Invoice",
+    "Receipt",
+    "FCL",
+    "LCL",
+    "sale01",
+    "operator01",
+    "alfinac",
+    "sonner",
+    "FMS"
   ]
 }

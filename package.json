@@ -40,7 +40,9 @@
     "p2:export": "npm run -s -w projects/fms p2:export --",
     "dashboard:build": "npm run -s -w projects/fms dashboard:build --",
     "lint-modules": "npm run -s -w projects/fms lint-modules --",
-    "migrate": "tsx core/tools/migrate-layout.ts --to fms"
+    "migrate": "tsx core/tools/migrate-layout.ts --to fms",
+    "check-core": "npm run -s -w core check-core",
+    "core:pack": "npm pack -w core --pack-destination dist"
   },
   "keywords": [],
   "author": "",

@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # check-core so lõi với nhánh main để nhắc tăng version
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
@@ -23,6 +25,8 @@ jobs:
       run: npx playwright install --with-deps chromium
     - name: Typecheck
       run: npm run typecheck
+    - name: Kiểm lõi sạch (check-core)
+      run: npm run check-core
     - name: Unit tests (Oracle)
       run: npm run test:unit
     - name: Lint scenarios

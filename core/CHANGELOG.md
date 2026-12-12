@@ -2,6 +2,10 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.4.0 – 12/12/2026
+- `tools/check-core.ts`: kiểm lõi sạch (chữ riêng project lấy từ project.json, import ngược, version/CHANGELOG). Project khai thêm từ cấm bằng `coreForbiddenWords`.
+- Gói cài được: `bin/qa.js` (lệnh `qa`), `files`, `dependencies`, `peerDependencies`.
+
 ## 0.3.0 – 12/12/2026
 - Page object 2 tầng (S.3): `pages/BasePage.ts` (`BaseUi`, `BasePage`), `pages/components/Table.ts`, `pages/components/Select.ts`, `pages/text.ts`.
 - `pages/login.ts`: thêm `loginRole(page, role)` (đăng nhập theo project.json và lưu phiên); bước đăng nhập chung dùng hàm này.
