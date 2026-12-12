@@ -131,7 +131,20 @@ Tổng cộng 5–6,5 ngày. Mỗi bước là một PR, kèm unit test và ghi 
 
 **Còn lại cho bước sau**: page object 2 tầng (S.3), lệnh `check-core` tự grep và chặn import ngược trong CI (S.4), test lõi dùng project demo thay FMS (S.4/S.6).
 
-## 7. Bảng phân loại file (S.0.1, S.0.2)
+## 7. Kết quả S.3 (12/12)
+
+| Mã | Đã làm | Bằng chứng |
+|---|---|---|
+| S.3.1 | Lớp nền trong lõi: `core/pages/BasePage.ts` (`BaseUi`: field, input, choose có gõ lọc và thử lại, select, table, row, confirm, toast theo chuẩn ARIA; `BasePage`: path + heading + open), `components/Table.ts`, `components/Select.ts` (dùng chung cách đọc bảng và chọn dropdown với bộ chạy keyword), `pages/text.ts` (escapeRe, parseVn, parseEn), `SideMenu` | TC-CORE-S09 trên trang mẫu: điền theo nhãn, chọn dropdown, đọc cột/ô/số dòng, báo thiếu cột, hộp xác nhận, thông báo, tự dò 3 mục menu |
+| S.3.2 | FMS kế thừa: `projects/fms/pages/fms/ui.ts` thành `class Ui extends BaseUi`, chỉ còn phần riêng FMS (gõ mã chọn gợi ý, hộp lookup, chờ API action-process, lịch react-day-picker, toast sonner). Các màn FMS dùng `Ui` nên kế thừa lớp nền mà không đổi chỗ gọi. `parseVn`/`escapeRe` vẫn import được từ chỗ cũ | Typecheck đạt; `playwright --list` 170 test trùng S.2 |
+| S.3.3 | Testcase keyword chỉ cần catalog nhãn, không cần page object (spec ở lõi từ S.2, không import `pages/`) | 63 TC tự động như cũ |
+| S.2.4 (bổ sung theo giám sát) | FMS đăng nhập qua `ConfiguredLogin` theo project.json: 5 bước setup (ops, sales, manager, pricing, test1) gọi `fmsLogin()` → `loginRole()` của lõi. Cách viết tay cũ giữ trong `pages/auth/legacy-login.ts`, chỉ dùng khi đặt `FMS_LEGACY_LOGIN=1` | TC-CORE-S08: cấu hình login FMS chạy đúng trên trang giả lập màn login (chọn ENG, Username/Password, Login, Dashboard, ENG) và dừng với câu báo rõ khi không chọn được ENG. Chạy trên TEST thật: đưa vào bước Trinh thử S.7.5 cùng SUITE-SMOKE-MENU |
+
+**Kiểm tra (12/12 23:3x)**: typecheck đạt; unit 47 + 10 = 57/57; `playwright --list` trùng S.2; lint-qa, lint-modules, dashboard như cũ; grep từ khoá FMS (thêm alfinac, sonner) trong mã lõi = 0; lõi không import gì từ `projects/`.
+
+**Chưa làm, ghi rõ**: các lớp màn FMS (InquiryCreatePage…) chưa đổi sang `extends BasePage`. Chúng kế thừa qua `Ui`. Đổi từng lớp sẽ làm khi có lần chạy thật để đối chiếu, không đổi mù.
+
+## 8. Bảng phân loại file (S.0.1, S.0.2)
 
 Bảng gồm mọi file của `runner/`, `workbench/`, `tools/`, `utils/`, `fixtures/`, `pages/`, `server.ts` và `playwright.config.ts` trên main trước khi tách: 91 file và cấu hình Playwright. Không tính `workbench/fixtures/`, vì đó là dữ liệu test của lõi và nằm cùng lõi.
 

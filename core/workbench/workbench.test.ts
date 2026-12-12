@@ -853,3 +853,95 @@ test('TC-CORE-S07 đăng nhập theo project.json (ConfiguredLogin) trên trang 
     } finally { await browser.close(); srv.close(); }
   });
 });
+
+/** Máy chủ trang mẫu cho test page object: trả HTML theo đường dẫn */
+async function servePages(pages: Record<string, string>) {
+  const http = await import('node:http');
+  const srv = http.createServer((q, s) => { s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(pages[(q.url ?? '/').split('?')[0]] ?? '<h1>404</h1>'); });
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  return { url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, close: () => srv.close() };
+}
+async function withBrowser<T>(t: { skip: (m: string) => void }, fn: (b: import('@playwright/test').Browser) => Promise<T>) {
+  const exe = chromiumExe();
+  if (exe === null) { t.skip('máy không có Chromium cho Playwright'); return; }
+  const { chromium } = await import('@playwright/test');
+  const b = await chromium.launch(exe ? { executablePath: exe } : {});
+  try { return await fn(b); } finally { await b.close(); }
+}
+
+test('TC-CORE-S08 cấu hình đăng nhập FMS trong project.json chạy đúng trên trang giả lập màn login FMS (chọn ENG trước, Username/Password, Login, Dashboard, ENG)', async (t) => {
+  // Trang giả lập: mặc định tiếng Việt (nút "Đăng nhập"), chọn ENG trong listbox thì nút thành "Login"
+  const login = `<div role="combobox" tabindex="0" onclick="document.getElementById('lb').hidden=false">VIE</div>
+    <ul role="listbox" id="lb" hidden><li role="option">VIE</li><li role="option" onclick="document.getElementById('go').textContent='Login';document.getElementById('lb').hidden=true">ENG</li></ul>
+    <input placeholder="Enter username" id="u"><input placeholder="Enter password" type="password" id="p">
+    <button id="go" onclick="if(u.value&&p.value&&this.textContent==='Login')location.href='/dashboard'">Đăng nhập</button>`;
+  const dash = '<header><span>ENG</span></header><main><h1>Dashboard</h1></main>';
+  const srv = await servePages({ '/login': login, '/dashboard': dash });
+  const prev = process.env.QA_PROJECT_DIR;
+  process.env.QA_PROJECT_DIR = PROJ;
+  try {
+    await withBrowser(t, async (b) => {
+      const { ConfiguredLogin } = await import('../pages/login');
+      const page = await b.newPage({ baseURL: srv.url });
+      const l = new ConfiguredLogin(page);
+      await l.goto();
+      await l.login('x', 'y');
+      await l.expectLoggedIn();
+      assert.match(page.url(), /\/dashboard$/);
+      // Không chọn được ENG thì dừng ngay ở bước trước đăng nhập với câu báo rõ
+      const p2 = await b.newPage({ baseURL: srv.url });
+      await p2.route('**/login', (r) => r.fulfill({ contentType: 'text/html', body: login.replace('>ENG<', '>DEU<') }));
+      const l2 = new ConfiguredLogin(p2);
+      await assert.rejects(l2.goto(), (e: Error) => /ENG|ANH/.test(e.message) || /Không chuyển được sang giao diện English/.test(e.message));
+    });
+  } finally { srv.close(); if (prev === undefined) delete process.env.QA_PROJECT_DIR; else process.env.QA_PROJECT_DIR = prev; }
+});
+
+test('TC-CORE-S09 page object lớp nền trên trang mẫu: BaseUi (field, input, choose, row, confirm, toast), Table (cột, ô, dòng), Select, SideMenu tự dò menu', async (t) => {
+  const html = `<aside><ul><li><button aria-expanded="false" onclick="this.setAttribute('aria-expanded','true');this.nextElementSibling.hidden=false">Sales</button>
+      <ul hidden><li><a href="/orders">Orders</a></li><li><a href="/customers">Customers</a></li></ul></li><li><a href="/home">Home</a></li></ul></aside>
+    <main><h1>Orders</h1>
+      <div><span>Customer *</span><input></div>
+      <label for="ref">Reference</label><input id="ref">
+      <div><span>Status</span><button role="combobox" id="st" onclick="lb.hidden=false">All</button></div>
+      <ul role="listbox" id="lb" hidden><li role="option" onclick="st.textContent='Open';lb.hidden=true">Open</li><li role="option" onclick="st.textContent='Closed';lb.hidden=true">Closed</li></ul>
+      <table><thead><tr><th>No</th><th>Customer</th><th>Amount</th></tr></thead>
+        <tbody><tr><td>ORD-1</td><td>Alpha</td><td>1.664,00</td></tr><tr><td>ORD-2</td><td>Beta</td><td>4.924.314</td></tr></tbody></table>
+      <button onclick="dlg.hidden=false">Delete</button>
+      <div role="alertdialog" aria-label="Confirm delete" id="dlg" hidden><button onclick="dlg.hidden=true;msg.hidden=false">Yes</button></div>
+      <div role="status" id="msg" hidden>Deleted</div>
+    </main>`;
+  const srv = await servePages({ '/orders': html });
+  try {
+    await withBrowser(t, async (b) => {
+      const { BaseUi, BasePage } = await import('../pages/BasePage');
+      const { SideMenu } = await import('../pages/components/SideMenu');
+      const { parseVn } = await import('../pages/text');
+      const page = await b.newPage({ baseURL: srv.url });
+      // tsx (chạy unit test) giữ tên hàm bằng __name trong hàm gửi vào trình duyệt; Playwright test không làm vậy nên chỉ test cần dòng này
+      await page.addInitScript('window.__name = (f) => f');
+      class OrdersPage extends BasePage { readonly path = '/orders'; readonly heading = 'Orders'; }
+      const op = new OrdersPage(page);
+      await op.open();
+      const ui: InstanceType<typeof BaseUi> = op.ui;
+      await ui.field('Customer *').locator('input').fill('Alpha');
+      await ui.input('Reference').fill('R-1');
+      assert.equal(await page.locator('#ref').inputValue(), 'R-1');
+      await ui.choose(page.locator('#st'), 'Closed', undefined, 5_000);
+      assert.equal(await page.locator('#st').textContent(), 'Closed');
+      const t = await ui.table();
+      assert.deepEqual(await t.columns(), ['No', 'Customer', 'Amount']);
+      assert.deepEqual(await t.column('No'), ['ORD-1', 'ORD-2']);
+      assert.equal(parseVn(await t.cell('Beta', 'Amount')), 4924314);
+      assert.equal(parseVn(await t.cell('ORD-1', 'Amount')), 1664);
+      assert.equal(await t.rowCount(), 2);
+      await assert.rejects(t.column('Tax'), /không có cột 'Tax'/);
+      assert.equal(await ui.row('Beta').locator('td').first().textContent(), 'ORD-2');
+      await page.getByRole('button', { name: 'Delete' }).click();
+      await ui.confirm('Confirm delete', 'Yes');
+      assert.equal(await ui.toast().textContent(), 'Deleted');
+      const menu = await new SideMenu(page).discoverAll();
+      assert.deepEqual(menu.map((m) => m.path).sort(), ['/customers', '/home', '/orders']);
+    });
+  } finally { srv.close(); }
+});

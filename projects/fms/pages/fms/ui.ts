@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
+import { BaseUi } from '@qa/core/pages/BasePage';
+import { escapeRe } from '@qa/core/pages/text';
 
 /**
  * Thao tác dùng chung cho các màn FMS (OXEN ONE admin, giao diện English).
@@ -10,38 +12,12 @@ import { expect, type Locator, type Page, type Response } from '@playwright/test
  * - Ô lookup (kính lúp) mở hộp thoại tìm kiếm có cột chọn dạng checkbox và nút Apply.
  * - Lưới danh sách (Order, BC…) chọn dòng bằng radio.
  */
-export class Ui {
-  readonly main: Locator;
-  constructor(readonly page: Page) {
-    this.main = page.locator('main');
+export class Ui extends BaseUi {
+  constructor(page: Page) {
+    super(page);
   }
 
-  /** Khối chứa nhãn `label` (nhãn đúng chữ, kể cả dấu *) */
-  field(label: string, scope: Locator = this.main): Locator {
-    return scope.getByText(label, { exact: true }).first().locator('xpath=ancestor::div[1]');
-  }
-
-  /**
-   * Mở combobox rồi chọn tùy chọn theo tên. Danh sách có lúc mở chậm hoặc đóng ngay khi màn đang vẽ lại,
-   * nên thử lại (Escape → mở → chọn) tới 30 giây.
-   */
-  async choose(combo: Locator, option: string | RegExp, typeFirst?: string) {
-    const opt = typeof option === 'string'
-      ? this.page.getByRole('option', { name: option, exact: true }).first()
-      : this.page.getByRole('option', { name: option }).first();
-    let attempt = 0;
-    await expect(async () => {
-      // Lần thử lại: đóng danh sách đang mở (kể cả khi chỉ có vòng tải) để ô combobox bấm được lại
-      if (attempt++ > 0) await this.page.keyboard.press('Escape');
-      await combo.click();
-      if (typeFirst) {
-        await this.page.keyboard.press('Control+A');
-        await this.page.keyboard.type(typeFirst, { delay: 60 });
-      }
-      // Danh sách tải từ API code-define; trên TEST có lúc mất hơn 10 giây
-      await opt.click({ timeout: 20_000 });
-    }).toPass({ timeout: 60_000 });
-  }
+  // field(), choose(), row(), confirm() lấy từ lớp nền BaseUi của lõi (S.3); dưới đây là phần riêng FMS
 
   /**
    * Ô gõ mã (location, charge code…) có gợi ý: gõ từng phím (điền nhanh bằng fill không ra gợi ý) rồi chọn
@@ -119,20 +95,8 @@ export class Ui {
     if (await cal.isVisible()) await this.page.keyboard.press('Escape');
   }
 
-  /** Hộp xác nhận (alertdialog) có tiêu đề `title`: bấm nút `button` */
-  async confirm(title: string | RegExp, button: string | RegExp) {
-    const d = this.page.getByRole('alertdialog', { name: title });
-    await d.getByRole('button', { name: button }).click();
-    await expect(d).toBeHidden();
-  }
-
-  /** Dòng trong lưới chứa `text` */
-  row(text: string, scope: Locator = this.main): Locator {
-    return scope.getByRole('row').filter({ hasText: text }).first();
-  }
-
-  /** Thông báo toast (sonner) mới nhất */
-  toast(): Locator {
+  /** Thông báo toast (sonner) mới nhất; ghi đè toast() chuẩn ARIA của lớp nền */
+  override toast(): Locator {
     return this.page.locator('[data-sonner-toast]').last();
   }
 }
@@ -144,11 +108,5 @@ function ordinal(n: number) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-/** Đọc số kiểu Việt Nam trên màn ("4.924.314" hoặc "1.664,00") thành number */
-export function parseVn(text: string): number {
-  return Number(text.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
-}
-
-export function escapeRe(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+// Giữ chỗ import cũ: hàm chung nằm ở lõi
+export { escapeRe, parseVn } from '@qa/core/pages/text';
