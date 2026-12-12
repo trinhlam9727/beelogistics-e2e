@@ -1,15 +1,17 @@
 import type * as http from 'node:http';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import {
   deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, normalizePlan, normalizeSuite, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
 } from './store';
 import { WORKBENCH_HTML } from './ui';
+import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, CASE_OPTIONS, checkSentences, harvestStatus, linesToSentences, nextTcId, PRIORITY_OPTIONS, ROLE_OPTIONS, saveModuleCase, SCREEN_KINDS, SEVERITY_OPTIONS, startHarvest, STATUS_OPTIONS, TEMPLATES, unitCatalog, unitsOverview } from './tc-module';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
 import { checkMachine, envFormState, installHook, saveEnvForm } from './health';
-import { fileWriteMap, suiteImpactDeep } from './impact';
+import { selectTcIds, suiteImpactDeep } from './impact';
 import { syncDown, syncStatus, syncUp } from './sync';
-import { getMode, hasLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
+import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suiteImpact, tcOnlySuite } from './mode';
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
 
 const ROOT = process.cwd();
@@ -38,29 +40,23 @@ async function previewSuite(s: Suite) {
   const tests: { title: string; file: string; tags: string[] }[] = [];
   const errors: string[] = [];
   const args: string[] = [];
-  for (const [file, ids] of r.byFile) {
-    const one = await listSuiteTests({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: ids, tcFile: file } });
-    for (const t of one.tests ?? []) tests.push({ ...t, file });
-    if (one.error) errors.push(one.error);
-    args.push(`TC_FILE=${file}`, ...one.args);
-  }
-  // G-07: mã đã chọn mà không có trong danh sách chạy thì nói rõ lý do bằng câu thường
-  const listed = new Set(tests.map((t) => t.title.split(/\s+/)[0]));
   const excluded: { id: string; reason: string }[] = [];
   const novice = getMode() === 'nguoi-moi';
   for (const [file, ids] of r.byFile) {
-    const m = await fileWriteMap(file);
-    for (const id of ids) {
-      if (listed.has(id)) continue;
-      let reason = 'không khớp bộ lọc của suite';
-      if (!m.auto.includes(id)) reason = 'chưa bật Chạy tự động (cột Note chưa có [Auto: Yes]) hoặc còn lỗi cú pháp';
-      else if (/-CS-\d+$/.test(id) && (!s.filter.project || s.filter.project === 'chromium')) reason = 'testcase đổi trạng thái, chỉ chạy ở project state-change (chế độ nâng cao)';
-      else if (novice && m.writes.get(id)?.length) reason = `có bước lưu/đổi dữ liệu (${m.writes.get(id)![0]}), chế độ người mới không chạy`;
-      excluded.push({ id, reason: `${reason} – ${file}` });
-    }
+    // G-07: tính trước mã nào chạy; file không còn mã nào thì không gọi Playwright (không có lỗi "No tests found")
+    const sel = await selectTcIds(file, ids, s, novice);
+    for (const x of sel.excluded) excluded.push({ id: x.id, reason: `${x.reason} – ${file}` });
+    if (!sel.run.length) continue;
+    const one = await listSuiteTests({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: sel.run, tcFile: file } });
+    for (const t of one.tests ?? []) tests.push({ ...t, file });
+    if (one.error) errors.push(one.error);
+    args.push(`TC_FILE=${file}`, ...one.args);
+    const listed = new Set((one.tests ?? []).map((t) => t.title.split(/\s+/)[0]));
+    if (!one.error) for (const id of sel.run) if (!listed.has(id)) excluded.push({ id, reason: `không khớp bộ lọc của suite (tag, project) – ${file}` });
   }
   if (r.missing.length) errors.push('Không tìm thấy trong file Excel nào: ' + r.missing.join(', '));
   if (r.duplicates.length) errors.push('Mã có ở nhiều file (dùng file trong specs/modules/): ' + r.duplicates.join('; '));
+  if (r.byFile.size && !tests.length && !errors.length) errors.push('Không có testcase nào sẽ chạy: xem bảng lý do bên dưới');
   return { ok: r.byFile.size > 0, tests, args, excluded, ...(errors.length ? { error: errors.join('\n') } : {}) };
 }
 
@@ -78,9 +74,12 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
       const start = stdout.indexOf('{');
       if (start < 0) {
         const raw = stderr || stdout || String(err);
+        const envMiss = /Thiếu biến (\w+) cho môi trường "([\w-]+)"/.exec(raw);
+        if (envMiss) return resolve({ ok: false, error: `Máy chưa có ${envMiss[1] === 'BASE_URL' ? 'địa chỉ môi trường test' : envMiss[1]} (môi trường ${envMiss[2]}): điền ở tab Kiểm tra máy, khung Tài khoản đăng nhập`, args });
         // G-07: không đưa lỗi Playwright thô tiếng Anh cho người dùng khi chỉ là không có test nào khớp
         if (/No tests found/i.test(raw)) return resolve({ ok: true, tests: [], args });
-        return resolve({ ok: false, error: raw.split('\n').slice(0, 6).join('\n'), args });
+        // Bỏ dòng ngăn xếp (at …) và tiền tố Error: để người dùng chỉ thấy câu báo
+        return resolve({ ok: false, error: raw.split('\n').filter((l) => l.trim() && !/^\s+at /.test(l)).slice(0, 4).join('\n').replace(/^Error: /, ''), args });
       }
       try {
         const json = JSON.parse(stdout.slice(start));
@@ -99,7 +98,7 @@ function listSuiteTests(s: Suite): Promise<{ ok: boolean; tests?: { title: strin
           for (const s2 of suite.suites ?? []) walk(s2, f);
         };
         for (const s1 of json.suites ?? []) walk(s1, s1.file ?? '');
-        const loadErrors = (json.errors ?? []).map((e: any) => String(e.message ?? '').split('\n')[0]);
+        const loadErrors = (json.errors ?? []).map((e: any) => String(e.message ?? '').split('\n')[0]).filter((m: string) => !/No tests found/i.test(m));
         resolve({ ok: true, tests, args, ...(loadErrors.length ? { error: loadErrors.join('\n') } : {}) });
       } catch (e) {
         resolve({ ok: false, error: 'Không đọc được kết quả --list: ' + String(e), args });
@@ -119,6 +118,11 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(WORKBENCH_HTML);
     return true;
   }
+  if (p === '/workbench/tc.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, 'ui-tc.js'), 'utf8'));
+    return true;
+  }
   if (!p.startsWith('/api/qa/')) return false;
   const method = req.method ?? 'GET';
   if (method !== 'GET' && req.headers['x-workbench'] !== '1') {
@@ -128,6 +132,11 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
   const [kind, id, action] = seg;
 
+  if (kind === 'mode' && id === 'pin' && method === 'POST') {
+    const b = await readBody(req);
+    const r = setLeadPin(b?.pin, b?.oldPin, b?.who);
+    return send(res, r.ok ? 200 : 403, r), true;
+  }
   if (kind === 'mode') {
     if (method === 'GET') return send(res, 200, { mode: getMode(), hasPin: hasLeadPin(), log: modeLog() }), true;
     if (method === 'POST') {
@@ -171,6 +180,40 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     try { return send(res, 200, readResult(id)), true; } catch (e) { return send(res, 404, { error: String((e as Error).message) }), true; }
   }
 
+  // Đợt 3 (U.6–U.8): testcase theo Module › Submodule, câu tiếng Việt, catalog theo module
+  if (kind === 'units' || kind === 'harvest') {
+    try {
+      if (kind === 'harvest' && method === 'GET') return send(res, 200, { job: harvestStatus() }), true;
+      if (kind === 'units' && !id && method === 'GET') return send(res, 200, await unitsOverview()), true;
+      if (kind === 'units' && id) {
+        if (method === 'GET' && action === 'catalog') return send(res, 200, unitCatalog(id)), true;
+        if (method === 'GET' && action === 'next-id') return send(res, 200, { id: await nextTcId(id) }), true;
+        if (method === 'GET' && action === 'affected') return send(res, 200, await affectedTcs(id)), true;
+        if (method === 'POST' && action === 'function') { const b = await readBody(req); return send(res, 200, await addFunction(id, String(b?.name ?? ''))), true; }
+        if (method === 'POST' && (action === 'screen' || action === 'harvest')) {
+          if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA hoặc người làm automation (chế độ Nâng cao) cập nhật nhãn màn hình' }), true;
+          if (action === 'screen') { const b = await readBody(req); const r = addHarvestScreen(id, b?.name, b?.url, b?.kind); return send(res, r.ok ? 200 : 400, r), true; }
+          const r = startHarvest(id);
+          return send(res, r.ok ? 200 : 409, r), true;
+        }
+      }
+    } catch (e) {
+      return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
+    }
+  }
+  if (kind === 'tc' && method === 'POST' && ['sentences', 'check-sentences', 'template', 'save-module'].includes(id ?? '')) {
+    try {
+      const b = await readBody(req);
+      if (id === 'sentences') return send(res, 200, linesToSentences(Array.isArray(b?.lines) ? b.lines.map(String) : [])), true;
+      if (id === 'check-sentences') return send(res, 200, checkSentences(Array.isArray(b?.sentences) ? b.sentences : [], b?.auto === 'Yes' ? 'Yes' : 'No', b?.unit ? String(b.unit) : undefined)), true;
+      if (id === 'template') return send(res, 200, buildTemplate(String(b?.id ?? ''), String(b?.screen ?? ''))), true;
+      const r = await saveModuleCase(b);
+      return send(res, r.ok ? 200 : 400, r), true;
+    } catch (e) {
+      return send(res, 400, { ok: false, error: e instanceof Error ? e.message : String(e) }), true;
+    }
+  }
+  if (kind === 'tc' && method === 'GET' && id === 'templates') return send(res, 200, { templates: TEMPLATES, options: { roles: ROLE_OPTIONS, cases: CASE_OPTIONS, severities: SEVERITY_OPTIONS, priorities: PRIORITY_OPTIONS, statuses: STATUS_OPTIONS }, screenKinds: SCREEN_KINDS }), true;
   if (kind === 'tc') {
     try {
       if (method === 'GET' && id === 'catalog') return send(res, 200, catalogForForm()), true;

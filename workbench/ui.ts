@@ -35,6 +35,20 @@ export const WORKBENCH_HTML = `<!doctype html>
   .muted { color: #6b7280; font-size: 12px; }
   code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   .hide { display: none; }
+  .step { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #eef0f3; border-radius: 6px; margin-bottom: 6px; background: #fff; }
+  .step.manual { background: #fafafa; }
+  .step.bad { border-color: #fca5a5; background: #fef2f2; }
+  .step .n { color: #6b7280; width: 22px; font-size: 12px; }
+  .step select.kind { width: 210px; flex: none; }
+  .step .body { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: 1; }
+  .step .body select, .step .body input { width: auto; }
+  .step .w { font-size: 13px; color: #374151; }
+  .step .tools { display: flex; gap: 3px; }
+  .need { border-color: #f87171 !important; }
+  details.mp { position: relative; display: inline-block; }
+  details.mp > summary { list-style: none; cursor: pointer; border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 13px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details.mp > summary.need { border-color: #f87171; }
+  details.mp .mpbody { position: absolute; z-index: 5; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; max-height: 260px; overflow: auto; min-width: 240px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
 </style>
 </head>
 <body>
@@ -48,6 +62,61 @@ export const WORKBENCH_HTML = `<!doctype html>
 
   <section id="v-tc" class="hide">
     <div class="card">
+      <div class="row">
+        <div style="flex:1"><label>Module</label><select id="u-mod"></select></div>
+        <div style="flex:1" id="u-subbox"><label>Submodule</label><select id="u-sub"></select></div>
+        <div style="flex:1"><label>Chức năng</label><select id="u-fn"></select></div>
+        <div style="align-self:flex-end"><button class="s" id="u-fnnew">+ Chức năng</button></div>
+      </div>
+      <div id="u-ready"></div>
+      <div id="u-fnbox" class="hide row"><input id="u-fnname" placeholder="Tên chức năng, ví dụ Quotation Search" style="flex:1" /><button class="b" id="u-fnadd">Thêm</button><button class="s" id="u-fncancel">Hủy</button></div>
+      <div id="u-msg"></div>
+      <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
+        <select id="u-tpl" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" style="width:auto"></select>
+        <button class="b" id="u-new">+ Testcase mới</button></div>
+      <div style="max-height:320px;overflow:auto"><table><thead><tr><th style="width:40px">STT</th><th>Mã</th><th>Summary</th><th>Ưu tiên</th><th>Tự động</th></tr></thead><tbody id="u-body"></tbody></table></div>
+    </div>
+    <div class="card hide" id="t-form">
+      <div class="row"><strong id="t-title" style="flex:1">Testcase</strong><span id="t-where" class="muted"></span></div>
+      <div class="grid3">
+        <div><label>Mã testcase</label><input id="t-id" disabled /></div>
+        <div><label>Chức năng (Function)</label><input id="t-Function" /></div>
+        <div><label>Nhóm kiểm tra (Coverage Category)</label><input id="t-Coverage Category" list="t-covlist" /><datalist id="t-covlist"></datalist></div>
+        <div><label>Loại case (Case)</label><select id="t-Case"></select></div>
+        <div><label>Vai thực hiện (Role)</label><select id="t-Role"></select></div>
+        <div><label>Mức độ (Severity)</label><select id="t-Severity"></select></div>
+        <div><label>Ưu tiên (Priority)</label><select id="t-Priority"></select></div>
+        <div><label>Tham chiếu yêu cầu (Requirement Ref)</label><input id="t-Requirement Ref" /></div>
+        <div><label>Kết quả chạy tay (Status)</label><select id="t-Status"></select></div>
+      </div>
+      <label>Mô tả ngắn (Summary) *</label><input id="t-Summary" />
+      <div class="grid3">
+        <div><label>Điều kiện trước (Precondition)</label><textarea id="t-Precondition"></textarea></div>
+        <div><label>Dữ liệu (Input Data)</label><textarea id="t-Input Data"></textarea></div>
+        <div><label>Kết quả mong đợi (Expected Results)</label><textarea id="t-Expected Results"></textarea></div>
+      </div>
+      <div class="grid3">
+        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-auto" style="width:auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
+        <div><label style="display:flex;gap:6px;align-items:center;font-size:13px;color:#111827"><input type="checkbox" id="t-bug" style="width:auto" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
+        <div><label>Ghi chú (Note)</label><input id="t-note" /></div>
+      </div>
+      <div class="row" style="margin-top:14px"><strong style="flex:1">Các bước (Test Steps)</strong><span class="muted" id="t-screen"></span></div>
+      <div id="t-steps"></div>
+      <div class="row" style="margin-top:8px"><button class="s" id="t-addstep">+ Thêm bước</button></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="t-save">Lưu vào Excel</button><button class="s" id="t-check">Kiểm tra các bước</button><button class="s" id="t-clone">Nhân bản testcase</button><button class="s" id="t-close">Đóng</button><span style="flex:1"></span><button class="d" id="t-del">Xóa testcase</button></div>
+      <div id="t-msg"></div>
+      <div id="t-out"></div>
+    </div>
+    <div class="card hide" id="u-catalog">
+      <strong>Nhãn màn hình của module (Lead QA / Automation)</strong>
+      <p class="muted">Cập nhật nhãn mở từng màn của module trên môi trường test bằng phiên đã đăng nhập, chỉ đọc giao diện, không lưu dữ liệu. Màn chưa có đường dẫn thì thêm ở dưới trước.</p>
+      <div class="row"><button class="b" id="u-harvest">Cập nhật nhãn màn hình</button><button class="s" id="u-affected">Xem testcase bị ảnh hưởng</button></div>
+      <div class="grid3"><div><label>Tên màn</label><input id="u-scname" placeholder="Quotation Search" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="u-scurl" placeholder="/sales/quotation" /></div><div><label>Loại màn</label><select id="u-sckind"></select></div></div>
+      <div class="row" style="margin-top:8px"><button class="s" id="u-scadd">Thêm màn cần thu thập</button></div>
+      <div id="u-catmsg"></div>
+    </div>
+    <details class="card hide" id="c-legacy"><summary><strong>Nâng cao: sửa theo cú pháp keyword ở file Excel bất kỳ</strong></summary>
+    <div>
       <div class="row">
         <label style="margin:0">File</label><select id="c-file" style="width:auto;min-width:320px"></select>
         <select id="c-sheet" style="width:auto"></select>
@@ -91,6 +160,7 @@ export const WORKBENCH_HTML = `<!doctype html>
       <div id="c-msg"></div>
       <div id="c-check-out"></div>
     </div>
+    </details>
   </section>
 
   <section id="v-suite">
@@ -184,6 +254,11 @@ export const WORKBENCH_HTML = `<!doctype html>
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra máy trước khi chạy test</strong><button class="b" id="h-run">Kiểm tra lại</button></div>
     <p class="muted">Xanh là sẵn sàng, vàng là nên xem lại, đỏ là phải sửa trước khi chạy. Trang này không hiện mật khẩu.</p>
     <table><thead><tr><th style="width:28px"></th><th>Mục</th><th>Tình trạng</th><th>Cách sửa</th></tr></thead><tbody id="h-body"></tbody></table><div id="h-msg"></div></div>
+    <div class="card" id="pin-card"><strong>Mã PIN Lead QA</strong>
+      <p class="muted">Chỉ người có mã PIN mới bật được chế độ Nâng cao trên máy này. Lead QA đặt một lần khi cài máy; đổi PIN cần nhập PIN hiện tại. Mã chỉ lưu dạng mã hóa trên máy, không lên GitHub.</p>
+      <div class="row"><div style="flex:1" id="pin-oldbox"><label>PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label>PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label>Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
+      <div class="row" style="margin-top:12px"><button class="b" id="pin-save">Lưu PIN</button></div><div id="pin-msg"></div>
+    </div>
     <div class="card"><strong>Tài khoản đăng nhập môi trường test</strong>
       <p class="muted">Điền tên đăng nhập và mật khẩu cho từng vai trò. Ô mật khẩu luôn để trống khi mở trang: ô nào để trống thì giữ nguyên giá trị cũ. Mật khẩu chỉ lưu trên máy này (file <code id="e-file">config/.env.test</code>), không đưa lên GitHub, không hiện lại ở đây.</p>
       <div id="e-fields"></div>
@@ -206,7 +281,7 @@ export const WORKBENCH_HTML = `<!doctype html>
   <section id="v-lint" class="hide">
     <div class="card"><div class="row"><strong style="flex:1">Kiểm tra qa/suites.json và qa/plans.json</strong><button class="b" id="l-run">Kiểm tra lại</button></div><div id="l-out"></div></div>
   </section>
-  <p class="muted">Suite và plan lưu ở <code>qa/suites.json</code>, <code>qa/plans.json</code>; testcase lưu thẳng vào file Excel trong <code>specs/</code> (sao lưu ở <code>.runner/backup/</code>). Nhớ commit sau khi sửa.</p>
+  <p class="muted">Testcase, suite và plan lưu ngay trên máy này (mỗi lần lưu testcase có bản sao lưu tự động). Khi xong việc, bấm tab Đồng bộ để gửi lên cho Lead QA duyệt.</p>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -223,9 +298,9 @@ async function api(method, url, body) {
 function tab(name) {
   for (const t of ['health', 'tc', 'suite', 'plan', 'lint', 'run', 'sync']) { $('v-' + t).classList.toggle('hide', t !== name); $('t-' + t).classList.toggle('on', t === name); }
   if (name === 'lint') runLint();
-  if (name === 'health') { runHealth(); loadEnvForm(); }
+  if (name === 'health') { runHealth(); loadEnvForm(); loadPinCard(); }
   if (name === 'sync') loadSync(true);
-  if (name === 'tc' && !CAT) initTc();
+  if (name === 'tc') { if (!CAT) initTc(); initModuleTc(); }
   if (name === 'run') { pollRun(); loadResults(); }
 }
 $('t-health').onclick = () => tab('health'); $('t-sync').onclick = () => tab('sync'); $('t-tc').onclick = () => tab('tc'); $('t-suite').onclick = () => tab('suite'); $('t-plan').onclick = () => tab('plan'); $('t-lint').onclick = () => tab('lint'); $('t-run').onclick = () => tab('run');
@@ -600,11 +675,20 @@ async function runHealth() {
 }
 $('h-run').onclick = runHealth;
 async function healthAction(id, btn) {
+  if (id === 'set-pin') { $('pin-card').scrollIntoView({ behavior: 'smooth' }); $('pin-new').focus(); return; }
   btn.disabled = true;
   const r = await api('POST', '/api/qa/health/' + id);
   msg('h-msg', r.ok ? 'ok' : 'err', r.ok ? (r.message || 'Đã xong.') : (r.error || 'Không làm được'));
   if (r.ok) setTimeout(runHealth, 600); else btn.disabled = false;
 }
+function loadPinCard() { $('pin-oldbox').classList.toggle('hide', !modeInfo.hasPin); $('pin-save').textContent = modeInfo.hasPin ? 'Đổi PIN' : 'Đặt PIN'; }
+$('pin-save').onclick = async () => {
+  if ($('pin-new').value !== $('pin-new2').value) return msg('pin-msg', 'err', 'Hai lần nhập PIN mới không giống nhau');
+  const r = await api('POST', '/api/qa/mode/pin', { pin: $('pin-new').value, oldPin: $('pin-old').value, who: $('pin-who').value });
+  for (const k of ['pin-old', 'pin-new', 'pin-new2']) $(k).value = '';
+  msg('pin-msg', r.ok ? 'ok' : 'err', r.ok ? (r.created ? 'Đã đặt PIN. Từ giờ bật Nâng cao cần PIN này.' : 'Đã đổi PIN.') : (r.error || 'Lỗi'));
+  await loadMode(); loadPinCard(); if (r.ok) runHealth();
+};
 async function loadEnvForm() {
   const r = await api('GET', '/api/qa/env');
   const box = $('e-fields'); box.innerHTML = '';
@@ -660,13 +744,13 @@ let modeInfo = { mode: 'nguoi-moi', hasPin: false, log: [] };
 async function loadMode() {
   modeInfo = await api('GET', '/api/qa/mode'); $('mode').value = modeInfo.mode || 'nguoi-moi';
   const lg = $('m-log'); lg.innerHTML = '';
-  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (sai PIN, không đổi)' : '') + (x.pinCreated ? ' (đặt PIN mới)' : '')));
+  for (const x of (modeInfo.log || []).slice(0, 10)) lg.appendChild(el('div', new Date(x.at).toLocaleString('vi-VN') + ' · ' + (x.who || 'không ghi tên') + ' · ' + (x.event === 'dat-pin' ? 'đặt PIN' : x.event === 'doi-pin' ? 'đổi PIN' : x.to === 'nang-cao' ? 'bật Nâng cao' : 'về Người mới') + (x.ok === false ? ' (không được: ' + (x.reason || 'sai PIN') + ')' : '') + (x.host ? ' · máy ' + x.host : '')));
 }
 $('mode').onchange = async () => {
   const m = $('mode').value;
   if (m === 'nang-cao') {
     $('mode').value = modeInfo.mode || 'nguoi-moi';
-    $('m-hint').textContent = modeInfo.hasPin ? 'Nhập mã PIN Lead QA đã đặt trên máy này.' : 'Máy này chưa có mã PIN. Mã bạn nhập bây giờ (ít nhất 4 ký tự) sẽ thành mã PIN của Lead QA.';
+    $('m-hint').textContent = modeInfo.hasPin ? 'Nhập mã PIN Lead QA đã đặt trên máy này.' : 'Máy này chưa đặt mã PIN Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở tab Kiểm tra máy.';
     $('m-pin').value = ''; msg('m-msg', '', ''); $('m-card').classList.remove('hide'); $('m-pin').focus();
     return;
   }
@@ -685,5 +769,6 @@ pollRun();
 loadAll();
 if (location.hash === '#health') tab('health');
 </script>
+<script src="/workbench/tc.js"></script>
 </body>
 </html>`;

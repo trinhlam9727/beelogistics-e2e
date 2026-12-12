@@ -5,7 +5,7 @@ import { loadPlans, loadSuites, playwrightArgs, suiteEnv, type Suite } from './s
 import { acquireRunLock, releaseRunLock } from '../runner/run-lock';
 import { getMode, suiteImpact, tcOnlySuite } from './mode';
 import { locateTcIds } from './tc-store';
-import { suiteImpactDeep } from './impact';
+import { selectTcIds, suiteImpactDeep } from './impact';
 
 /**
  * QA Workbench W.3 – chạy suite hoặc plan bằng Playwright trên máy đang mở Workbench.
@@ -117,10 +117,17 @@ async function expandSuites(list: Suite[]): Promise<{ list: Suite[]; notes: stri
     if (r.missing.length) notes.push(`${s.id}: không tìm thấy ${r.missing.join(', ')} trong file Excel nào ở specs/`);
     if (r.duplicates.length) notes.push(`${s.id}: mã có ở nhiều file, dùng file trong specs/modules/: ${r.duplicates.join('; ')}`);
     if (!r.byFile.size) return { list: [], notes, error: `${s.id}: không tìm thấy mã TC nào trong các file Excel (${(s.filter.tcIds ?? []).join(', ')})` };
+    let parts = 0;
     for (const [file, ids] of r.byFile) {
-      out.push({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: ids, tcFile: file } });
-      notes.push(`${s.id}: ${ids.length} TC trong ${file}`);
+      // G-07: mã chưa tự động hoặc đổi trạng thái (ở chromium) không chạy; file không còn mã nào thì bỏ hẳn lượt đó
+      const sel = await selectTcIds(file, ids, s, false);
+      for (const x of sel.excluded) notes.push(`${s.id}: bỏ ${x.id} – ${x.reason}`);
+      if (!sel.run.length) { notes.push(`${s.id}: không có testcase nào chạy được trong ${file}, bỏ lượt file này`); continue; }
+      out.push({ ...s, filter: { ...s.filter, files: ['tests/tc.spec.ts'], tcIds: sel.run, tcFile: file } });
+      notes.push(`${s.id}: ${sel.run.length} TC trong ${file}`);
+      parts++;
     }
+    if (!parts) return { list: [], notes, error: `${s.id}: không có testcase nào chạy được` };
   }
   return { list: out, notes };
 }
