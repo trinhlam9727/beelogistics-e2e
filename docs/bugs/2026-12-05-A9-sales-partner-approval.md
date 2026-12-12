@@ -27,6 +27,7 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 ### BUG-APR-03 (Medium): Task Detail loại Job Charges hiện thông báo của Shipment
 
 - Thực tế: `/task-management/task-detail/08967bd6-…` chỉ có "No revenue information yet. Please save the Shipment before entering selling charges."
+- Cập nhật 08/12: màn này giờ hiện JSON thô (job_charge_id 96, JOB_2610_0005, LSS 5.000 USD, debtor P_2610_0013), không còn thông báo Shipment, vẫn không có nút duyệt. Lỗi chuyển thành giống BUG-APR-02.
 - Mong đợi: hiện dòng phí cần duyệt, số Job/Shipment, người yêu cầu.
 
 ### BUG-APR-04 (Low): Phân trang và ngày hiển thị sai
@@ -46,6 +47,26 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Thực tế: lần 1 báo "With Standard tariff type, at least one condition or commodity is required"; lần 2 (đã có Commodity) báo "At least one condition required".
 - Mong đợi: một quy tắc duy nhất, thông báo đúng quy tắc.
 - Ghi chú: sau khi thêm Condition POL = VNSGN, Submit tạo task "Tao tariff" Pending b46e0240-6893-42b8-8d82-f3bff40280c1, nhưng không duyệt được vì BUG-APR-01 → Tariff kẹt Pending.
+
+### BUG-APR-06 (Medium): Phí Incidental chờ duyệt không có trong Approval Management
+
+- Ngày: 08/12/2026, TC_APR_024. Người tạo test1, người duyệt trinhlt.
+- Bước: Billing > Accounts > Revenue (AR) > SHP_2612_0040 > Add Incidental / Collect on behalf > Job AIR-2612-0008, Incidental Cost, HANDLING, "AUTO_A9_APR024 phi phat sinh", Debtor SAINEWSGN, 1 x 100.000 VND, thuế 8% > Save.
+- Thực tế:
+  1. Thông báo "Incidental charge created and sent for approval", phí #947 Pending approval, test1 chỉ còn View detail và Clone.
+  2. Approval Management (cả test1 lẫn trinhlt) không có task cho phí này.
+  3. trinhlt nhận thông báo ở chuông: "Phí phát sinh cần duyệt 1779 ... HANDLING #947 (Shipment SHP_2612_0040)". View details mở /shipment-management/shipments/detail/SHP_2612_0040?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở ở tab Service Jobs, kèm cảnh báo "You are not responsible for this Shipment ... view only".
+  4. Phải tự cuộn xuống, bấm Commercial AR, rồi tab Incidental charges mới thấy "Approval Mode: You can only approve or reject the incidental charge #947" với nút Approve/Reject.
+- Mong đợi: yêu cầu duyệt có trong Approval Management cùng các loại khác; link thông báo mở thẳng tab Incidental với dòng phí cần duyệt; không hiện cảnh báo view only cho người duyệt.
+- Ghi chú UX: form tạo ghi sẵn "Approved by: trinhlt" trước khi duyệt; người gửi không rút lại được yêu cầu.
+
+### BUG-APR-07 (High): Link thông báo duyệt phí mở sai chỗ, người duyệt bị báo "view only"
+
+- Ngày: 08/12/2026, trinhlt, phí #947 (SHP_2612_0040). Trinh xác nhận đây là vấn đề chính của luồng duyệt.
+- Bước: đăng nhập người duyệt > chuông > "Phí phát sinh cần duyệt 1779" > View details.
+- Thực tế: URL có ?fin=AR&tab=incidental&charge=947&approve=947 nhưng màn mở tab Service Jobs ở đầu trang, kèm cảnh báo "You are not responsible for this Shipment ... view only". Phải tự cuộn xuống, bấm Commercial AR > Incidental charges mới thấy dòng phí và nút Approve/Reject. Duyệt xong vẫn hiện "Approval Mode" và hai nút, nhưng bấm Approve/Reject lần nữa không có tác dụng (Trinh kiểm 08/12), nên không duyệt trùng được, chỉ gây rối mắt.
+- Mong đợi: link mở thẳng tab Commercial AR > Incidental charges, cuộn tới và tô sáng dòng phí #947, nút Approve/Reject sẵn sàng; không hiện cảnh báo view only cho người được giao duyệt; sau khi duyệt ẩn Approval Mode.
+- Vì sao High: đây là đường duy nhất để duyệt phí Incidental (xem BUG-APR-06), người duyệt mới dễ hiểu là không có quyền và bỏ qua.
 
 ### BUG-QUO-01 (High): Suggest Rate thêm dòng cost thiếu Charge Code, Unit, sai số lượng
 
@@ -74,13 +95,13 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Mong đợi: popup mở trống, mặc định Accept như lần đầu.
 - Ảnh hưởng: dễ ghi nhầm phản hồi khách.
 
-### BUG-QUO-05 (Low): Pricing Prepare không tải dữ liệu ngay sau Send to Pricing
+### BUG-QUO-08 (Low): Pricing Prepare không tải dữ liệu ngay sau Send to Pricing
 
 - Bước: Q-2612-0066, Costing 1 dòng 1.000 USD → Validate Costing → Send to Pricing → Confirm.
 - Thực tế: tab Pricing Prepare hiện Total Buying Cost 0,00 và bảng Selling trống; tải lại trang thì có 1.000 USD và dòng Seafreight kế thừa.
 - Mong đợi: hiện ngay dữ liệu kế thừa, không cần tải lại.
 
-### BUG-QUO-06 (Low): Calculate báo dữ liệu bị người khác cập nhật sau Edit Pricing
+### BUG-QUO-09 (Low): Calculate báo dữ liệu bị người khác cập nhật sau Edit Pricing
 
 - Bước: Q-2612-0066 ở QUOTING → Edit Pricing → Confirm (về PRICING_PREPARE) → Calculate ngay.
 - Thực tế: báo lỗi "Dữ liệu đã được người khác cập nhật. Vui lòng tải lại trang."; tải lại thì làm tiếp được.
@@ -109,3 +130,16 @@ TEST sập 13:57–15:50 (524, 503). Các lỗi dưới đây ghi lúc TEST đã
 - Bước: Create Partner, nhập tên rồi rời ô.
 - Thực tế: "SANME Company Limited" → popup khớp DANASGN (DA NA VI SERVICE AND TRADING COMPANY LIMITED) 91%, PACINTHPH 77%, SHASAFSHA 72%. "Saigon Newport AUTO A9" → khớp HANHOASGN (Tân Sơn Nhất TCS) 71%. Tiêu đề popup "Duplicate Lead Detected" trên màn Partner.
 - Mong đợi (BR-PAR-01): chỉ cảnh báo khi tên thật sự gần giống; bỏ các từ chung (Company, Limited, Co., Ltd.) khi so; tiêu đề ghi Partner.
+
+## Commission (08/12)
+
+### BUG-COM-01 (Medium): Create Commission lỗi vẫn sinh task duyệt
+
+- Bước: Create Commission AUTO_A9_COM01 (Inactive, Air, Customer SAINEWSGN, 1 dòng Employee sale01 Fixed 10 USD Per Shipment Monthly), để Valid From/To mặc định 08/12 → Create Commission.
+- Thực tế: báo "Valid From and Valid To have passed", Commission không được tạo; nhưng Approval Management có task "Tao Commission" e0276ada-23b8-4121-8914-d03a3b49ebe0 (Approved, AUTO_APPROVED, valid_to 2026-12-08). Sửa Valid To 31/12 rồi tạo lại → task thứ hai f8e30b3a-8c67-4c71-be6f-d09be70fcb64.
+- Mong đợi: lưu lỗi thì không sinh task duyệt.
+
+### BUG-COM-02 (Low): Ngày mặc định bị coi là quá hạn, thiếu dấu bắt buộc
+
+- Thực tế: Valid From/To mặc định là hôm nay nhưng bị báo "have passed". Partner Role, Partner ID, Payment Frequency báo "This field is required" nhưng nhãn không có dấu *.
+- Mong đợi: ngày hôm nay hợp lệ; trường bắt buộc có dấu *.
