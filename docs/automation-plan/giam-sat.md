@@ -132,3 +132,4 @@ Tiêu chí nghiệm thu giám sát:
 - Chuỗi merge sáng: 55 → 56 → 57 → 58 → 59.
 - S.6.3–S.6.4 (thread bộ cài, commit bd38b3a, journey 31/31 trên cloud theo báo cáo): bị chặn push nhánh mới. Giám sát chọn: builder áp patch lên nhánh từ 429f2da, mở PR 60 xếp sau 59. Tiêu chí (a) **chưa nghiệm thu** tới khi giám sát tự chạy D1–D10 trên PR 60.
 - Nhận xét nhỏ (không chặn): form TC mới để trống Mức độ và Kết quả chạy tay; ô BugID có chữ mờ "BUG-QUO-05" dễ hiểu nhầm là giá trị.
+- 13/12 ~04:30: PR 60 @82d9bea (S.6.3–S.6.4, patch của thread bộ cài do builder áp): diff chỉ demo-project.journey.ts + docs 09, 13; base main, clean; CI typecheck + windows xanh. Giám sát tự chạy `playwright test -c tests-journey demo-project`: 11/11 đạt, 0 bỏ qua; `git status core/` và cây làm việc sạch sau khi chạy. S.6.3 **Đạt**; S.6.4 **Đạt một phần** (hành trình tự động đạt, còn thiếu lượt giám sát tự bấm tay theo tài liệu S.7.2 chưa viết). Chuỗi sáng: 55 → 56 → 57 → 58 → 59 → 60.
