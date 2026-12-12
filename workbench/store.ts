@@ -140,6 +140,10 @@ export function validateSuite(s: Suite, all: Suite[], isNew: boolean): Finding[]
     else if (!fs.existsSync(path.join(ROOT, f.tcFile))) e(`Không thấy file ${f.tcFile}`);
     if (f.files?.length && !f.files.includes('tests/tc.spec.ts')) e('Có file testcase Excel nhưng danh sách spec thiếu tests/tc.spec.ts', 'warn');
   }
+  // Mã TC trong Excel (TC-…) chỉ chạy qua tests/tc.spec.ts, và runner chỉ đọc một file Excel mỗi lượt (TC_FILE)
+  if (f.tcIds?.some((x) => /^TC-/i.test(x)) && !f.tcFile) {
+    e('Suite chọn theo mã TC nhưng chưa chọn "File testcase Excel": runner sẽ chỉ đọc file Partner mặc định và có thể không tìm thấy test nào', 'warn');
+  }
   if (f.grep) {
     try { new RegExp(f.grep); } catch { e(`Grep "${f.grep}" không phải regex hợp lệ`); }
   }
