@@ -79,11 +79,11 @@ Tiêu chí nghiệm thu giám sát:
 | Mã | Tiêu chí | Trạng thái |
 | --- | --- | --- |
 | (a) | Project giả thứ hai (demo) chỉ bằng file cấu hình, không sửa lõi; viết, chạy, xem kết quả 1 TC | Chưa giao |
-| (b) | FMS sau tách: 63 TC tự động, unit/lint giữ nguyên | Chưa giao |
+| (b) | FMS sau tách: 63 TC tự động, unit/lint giữ nguyên | Đạt ở S.1 (PR 41 `9085569`): --list 170/32 trùng main, 63 TC, unit 50/50 |
 | (c) | Grep lõi không còn chuỗi FMS | Chưa giao |
 | (d) | Đổi project trên Workbench không cần cài lại | Chưa giao |
 | (e) | Lõi dùng được ngoài repo này: `npm pack` `@qa/core` → cài vào một thư mục trống bên ngoài, chạy được project demo. Bù cho chỗ lệch: Trinh chọn phương án ghi "lõi thành repo riêng", builder đề xuất chung repo | Chưa giao |
-| (f) | Máy Trinh không gãy: S.1 tự chuyển `config/.env.*`, `.auth/`, `.runner/` (không có trong git) sang chỗ mới hoặc đọc được ở chỗ cũ; `run-nightly.ps1` cập nhật đường dẫn; tên check CI `typecheck` giữ nguyên để bảo vệ main không chặn mọi PR | Chưa giao |
+| (f) | (Đạt ở S.1, PR 41: giám sát giả lập máy cũ, migrate đúng) Máy Trinh không gãy: S.1 tự chuyển `config/.env.*`, `.auth/`, `.runner/` (không có trong git) sang chỗ mới hoặc đọc được ở chỗ cũ; `run-nightly.ps1` cập nhật đường dẫn; tên check CI `typecheck` giữ nguyên để bảo vệ main không chặn mọi PR | Chưa giao |
 
 ## Nhật ký giám sát
 
@@ -98,3 +98,4 @@ Tiêu chí nghiệm thu giám sát:
 | 12/12 22:12 | Kiểm lại PR 36 `0d96f61` (G-16) | Đóng G-16. Đợt 3 xong phía giám sát |
 | 12/12 22:50 | Kiểm PR 39 (Đợt 4 U.9–U.11, Đợt 5 U.13): typecheck, unit 47/47, lint; bấm thử tab Test suite, chạy suite và plan (lỗi môi trường cố ý), xem 7 fail mẫu; đọc tài liệu nhập môn; kiểm bảo vệ main qua API | U.9 đạt; U.10, U.11 đạt một phần; U.13 đạt về tài liệu. Mở G-17, G-18, G-19, G-21; G-02 một phần |
 | 12/12 22:55 | Kiểm PR 40 (G-17, G-18, G-19, G-21): typecheck, unit 48/48, lint; chạy lại plan lỗi môi trường. Đọc kế hoạch tách lõi 09 | Đóng 4 lỗ hổng; U.10, U.11 lên Đạt. Thêm tiêu chí (e), (f) cho tách lõi |
+| 12/12 23:05 | Lập tab "Tách lõi" (38 việc S.0–S.7) theo yêu cầu Trinh 22:55. Kiểm PR 41 (S.1) | (b), (f) đạt ở S.1. Chưa đạt: S.1.3 (40 process.cwd() trong core), S.0.1 thiếu bảng phân loại |
