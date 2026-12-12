@@ -3,7 +3,7 @@
 Môi trường TEST `https://oxenone-admin.alfinac.com/`, user `test1`, giao diện English. Dữ liệu tạo mới gắn tiền tố `AUTO_A8`.
 Kết quả từng test case: `docs/qa-release-0812/ket-qua-vai/ket-qua-A8-freight-shipment.md`. Chuẩn đối chiếu: `docs/qa-release-0812/buc-tranh-nghiep-vu.md`. Lỗi xảy ra trong lúc TEST sập (13:38–15:20) không tính.
 
-Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC. Consol + Job LCL: 7 Pass, 9 Fail (3 tham chiếu lỗi A3), 3 Blocked, 3 không áp dụng (hỏi BA), 4 chưa chạy.
+Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC, tất cả đã có kết quả (08/12: SHP_004/005 Fail, CSL_007/019/020/021 Blocked). Consol + Job LCL: 7 Pass, 9 Fail (3 tham chiếu lỗi A3), 3 Blocked, 3 không áp dụng (hỏi BA), 4 chưa chạy.
 
 | Mã | Mức | Bước | Mô tả | Chứng từ | Quy tắc |
 |---|---|---|---|---|---|
@@ -20,6 +20,9 @@ Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC. Consol + Job LCL:
 | BUG-A8-11 | Cao (Trinh 05/12: Cancel Batch thuộc release 08/12) | LCL Consol Batch → Split/Merge | Split và Merge Batch chạy được, nhưng Batch không có thao tác Cancel và không có trạng thái CANCELLED (chỉ OPEN / EXPIRED / CONVERTED). Merge để Batch nguồn rỗng vẫn ở OPEN. TC_CSL_022/023 Blocked | BATCH_2612_0015, BATCH_2612_0016 | BR-CSL-07 |
 | BUG-A8-12 | Trung bình | Consol ↔ Freight Job | Sửa SEA-2612-0048 từ 5 lên 6 CBM: Cargo Summary của Consol thành 9 CBM, không có cảnh báo lệch | CSL_2612_0021 | BR-CSL-05 |
 | BUG-A8-13 | Thấp | Freight Job LCL | Job LCL có tab Consol (CSL_2612_0021) nhưng không có trường Consol mode và không có link Consol batch | SEA-2612-0047 | BR-JOB-05 |
+| BUG-A8-14 | Trung bình | Shipment → Milestones (08/12) | Shipment có cảng chuyển tải: milestone xếp Booking confirmed → Departure from POL → Arrival at POD → Cargo delivered → Arrival at POT (SGSCT) → Departure from POT. Mốc chuyển tải nằm sau POD; mốc cuối tên "Cargo delivered" thay vì "Shipment completed". TEST không có SGSIN nên dùng SGSCT | SHP_2612_0043, SEA-2612-0048 | BR-SHP-04 |
+| BUG-A8-15 | Trung bình | Freight Job ATD → Shipment milestone (08/12) | Nhập ATD 2026-12-08 cho chặng 1 và Save: Job chuyển Departed nhưng milestone Departure from POL của Shipment vẫn NEW, màu xám; Shipment vẫn New (gần BUG-STS-02) | SHP_2612_0043, SEA-2612-0048 | BR-SHP-04 |
+| BUG-A8-16 | Cao (BA xác nhận phạm vi) | Consol → tài liệu (08/12) | Không có Arrival notice cho Consol Import, không in B/L, không Generate AWB. System generate chỉ có AP Invoice, AR Receipt, BC Route Upload, Collect on behalf, Manifest Consol Document. TC_CSL_019/020/021 Blocked | CSL_2612_0022 (Import, AUTO_A8_IMP) | BR-CSL-03, BR-CSL-06 |
 
 ## Lỗi của vai khác được tham chiếu
 - TC_CSL_016: BUG-STS-07 (Consol LOCKED vẫn sửa được). TC_CSL_017/018: BUG-STS-01 (Close chỉ chạy từ DRAFT). Xem `docs/bugs/2026-12-04-status-transitions.md`.
@@ -37,3 +40,9 @@ Tổng hợp: SHP 5, JOB 12, SVC 2, CSL 23, JOB_LCL 3 = 45 TC. Consol + Job LCL:
 - TC_JOB_002: đã chốt (Trinh 05/12) Job không cần cờ "hàng chỉ định" → không áp dụng.
 - BUG-A8-05: Trinh 05/12 trả lời Shipment không cần cargo summary (còn dấu hỏi) → rút lại, BA xác nhận.
 - BUG-A8-11: Trinh 05/12 xác nhận Cancel Consol Batch thuộc release 08/12.
+
+## Ghi nhận 08/12
+- Sau khi nhập ATD, Job chuyển Departed; Save lại báo "Saved General information, but Parties failed ... DEPARTED" dù không sửa parties.
+- Lưu chặng chưa nối tới POD có cảnh báo "the legs do not run from POL ... to POD ... yet": cần xem lại BUG-A8-03.
+- Danh sách Consol trống khi mở trang, phải bấm Search. Danh mục cảng không có SGSIN.
+- TC_CSL_007 Blocked: popup Search Orders của Batch không liệt kê Order đã nằm trong Batch khác; Order có Shipment chưa vào Batch đều thuộc vai khác.
