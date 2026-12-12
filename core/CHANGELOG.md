@@ -2,6 +2,22 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.8.2 – 13/12/2026 (chưa phát hành, G-45 + G-46, merge sau PR 62)
+- G-45 (Trung bình): lưu testcase ở 2.1, rồi sang 3.1 Suite trong cùng phiên trang, ô Module vẫn ghi "(chưa có testcase tự động)" cho tới khi tải lại trang.
+  - Nguyên nhân: danh sách module kèm số testcase (`SCOPES`) chỉ lấy một lần khi mở trang.
+  - Sửa: mỗi lần mở 3.1 Suite hoặc 3.2 Plan, Workbench lấy lại module, suite và plan từ máy chủ (`refreshSuitePlan`). Module và bộ lọc đang chọn được giữ nguyên.
+  - Ô "Lọc suite theo module" dựng lại, không còn nhân đôi lựa chọn.
+  - Q-GATE D8: ngay sau D7 (lưu 2 testcase, không tải lại trang), ô Module phải ghi "(2 tự động)". Bước này đỏ trên code cũ.
+- G-46 (Thấp, DS §11): mọi ô nhập, ô chọn, ô chữ dài đều có tên truy cập.
+  - 72 nhãn gắn `for=` với ô của nó.
+  - Ô không có nhãn hiện (lọc, tìm, PIN thu nhãn, tick chọn màn, chế độ) có `aria-label` hoặc `aria-labelledby`.
+  - Ô trong câu của bước testcase tự có tên "Bước N: <chữ đứng trước ô>".
+  - TC-WB-UI-26 quét toàn DOM ở mọi trang (chế độ Nâng cao), các form mở bằng nút (1.1, 1.3, 3.1, 3.2) và mọi loại câu của bước. Test này đỏ trên code cũ với khoảng 100 ô.
+- Lỗi lộ ra khi chạy UI-26 cùng cả bộ test: quay lại 2.1 rồi bấm ngay "+ Testcase mới" trong lúc danh sách testcase còn đang tải thì form vừa mở bị đóng.
+  - Nguyên nhân: lượt tải trang kết thúc sau đó và đóng form.
+  - Sửa: lượt tải chỉ đóng form khi không có form nào được mở từ lúc bắt đầu tải (`FORM_SHOWN`).
+  - TC-WB-UI-27 cho máy chủ trả danh sách chậm. Test này đỏ trên code cũ.
+
 ## 0.8.1 – 13/12/2026 (chưa phát hành, G-44, merge sau PR 60)
 - Sửa lỗi G-44 (mức Cao). Project mới tạo ở trang 1.1 không gửi lên GitHub được bằng Workbench, và còn chặn "Lấy bản mới nhất" của project đang mở:
   - file của project mới bị tính là "file không phải testcase bị sửa";

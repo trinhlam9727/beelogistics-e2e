@@ -206,9 +206,12 @@ test('D7 (S.6.4) demo2: tạo chức năng, viết testcase bằng câu (1 testc
 let suiteId = '';
 
 test('D8 (S.6.4) demo2: gom suite cho module, Lưu', async () => {
+  // G-45: D7 vừa lưu testcase, không tải lại trang. Sang 3.1 Suite thì ô Module phải thấy ngay 2 testcase tự động
   await page.click('#t-suite');
   await page.click('#s-new-top');
   const opt = page.locator('#s-unit option', { hasText: 'Module đầu tiên' }).first();
+  await expect(opt).toContainText('(2 tự động)');
+  await expect(opt).not.toContainText('chưa có testcase tự động');
   await page.selectOption('#s-unit', (await opt.getAttribute('value'))!);
   await page.fill('#s-name', 'Demo 2 – Q-GATE');
   await page.check('#s-pick-all');

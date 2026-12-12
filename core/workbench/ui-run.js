@@ -36,20 +36,27 @@ function impactCell(s) {
   return ti;
 }
 
-async function loadScopes() {
-  if (SCOPES) return SCOPES;
+/** Danh sách module kèm số testcase tự động. Lấy lại từ máy chủ mỗi khi mở trang 3.1/3.2
+ * (G-45: lưu testcase rồi sang Suite trong cùng phiên trang phải thấy số mới, không cần tải lại trang). */
+async function loadScopes(force) {
+  if (SCOPES && !force) return SCOPES;
   SCOPES = (await api('GET', '/api/qa/scopes')).scopes || [];
-  const sel = $('s-unit'); sel.innerHTML = '';
+  const sel = $('s-unit'); const keep = sel.value; sel.innerHTML = '';
   const o0 = el('option', '– Chọn module –'); o0.value = ''; sel.appendChild(o0);
-  for (const c of SCOPES) { const o = el('option', (c.subId ? '   ' : '') + c.label + (c.auto ? '  (' + c.auto + ' tự động)' : '  (chưa có testcase tự động)')); o.value = c.unit; sel.appendChild(o); }
+  for (const c of SCOPES) { const o = el('option', (c.subId ? '   ' : '') + c.label + (c.auto ? '  (' + c.auto + ' tự động)' : '  (chưa có testcase tự động)')); o.value = c.unit; sel.appendChild(o); }
   const o1 = el('option', 'Không theo module (bộ kỹ thuật – mục Nâng cao)'); o1.value = '-'; sel.appendChild(o1);
-  const mf = $('s-mfilter');
+  sel.value = keep;
+  const mf = $('s-mfilter'); const keepMf = mf.value;
+  mf.innerHTML = ''; const m0 = el('option', 'Mọi module'); m0.value = ''; mf.appendChild(m0);
   for (const c of SCOPES) if (!c.subId) { const o = el('option', c.label.replace(' (cả module)', '')); o.value = c.moduleId; mf.appendChild(o); }
+  mf.value = keepMf;
   return SCOPES;
 }
+/** Gọi khi mở trang 3.1 Suite hoặc 3.2 Plan: lấy lại module, suite, plan từ máy chủ */
+function refreshSuitePlan() { return loadAll(true); }
 
-async function loadAll() {
-  await loadScopes();
+async function loadAll(force) {
+  await loadScopes(force);
   const [rs, rp] = await Promise.all([api('GET', '/api/qa/suites'), api('GET', '/api/qa/plans')]);
   suites = rs.suites || []; plans = rp.plans || [];
   const mf = $('s-mfilter').value;
@@ -80,7 +87,7 @@ async function loadAll() {
   }
   renderPlanList();
 }
-$('s-mfilter').onchange = loadAll; $('s-showempty').onchange = loadAll;
+$('s-mfilter').onchange = () => loadAll(); $('s-showempty').onchange = () => loadAll();
 /** Thứ tự theo config/modules.json: module, rồi submodule; suite mặc định trước suite tự tạo */
 function bySuiteOrder(a, b) {
   const idx = (u) => { const i = (SCOPES || []).findIndex((x) => x.unit === u); return i < 0 ? 999 : i; };

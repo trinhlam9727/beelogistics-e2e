@@ -70,10 +70,10 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="card" id="l-tab-list">
       <p class="muted">Mỗi màn cần đường dẫn để bộ thu nhãn mở được. Thu nhãn chỉ đọc giao diện trên môi trường test, không lưu dữ liệu. Bấm tên một màn để xem nhãn.</p>
       <div class="row">
-        <div style="flex:1"><label>Module</label><select id="l-mod"></select></div>
-        <div style="flex:1" id="l-subbox"><label>Submodule</label><select id="l-sub"></select></div>
+        <div style="flex:1"><label for="l-mod">Module</label><select id="l-mod"></select></div>
+        <div style="flex:1" id="l-subbox"><label for="l-sub">Submodule</label><select id="l-sub"></select></div>
       </div>
-      <table style="margin-top:10px"><thead><tr><th class="adv-only" style="width:28px"><input type="checkbox" id="l-all" title="Chọn tất cả" style="width:auto" /></th><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
+      <table style="margin-top:10px"><thead><tr><th class="adv-only" style="width:28px"><input type="checkbox" id="l-all" title="Chọn tất cả" aria-label="Chọn tất cả màn" style="width:auto" /></th><th>Màn</th><th>Đường dẫn</th><th>Loại màn</th><th style="width:70px">Số nhãn</th><th style="width:170px">Trạng thái</th><th style="width:130px">Lần thu gần nhất</th><th style="width:80px">Testcase dùng</th><th class="adv-only" style="width:120px"></th></tr></thead><tbody id="l-screens"></tbody></table>
       <div class="row adv-only" style="margin-top:10px"><button class="b" id="l-harvest">Thu nhãn 0 màn đã chọn</button></div>
       <p class="muted novice-only">Thêm, sửa, xoá màn và thu nhãn do Lead QA làm ở chế độ Nâng cao. Người mới xem được danh sách màn và nhãn.</p>
       <div id="l-prog"></div>
@@ -81,12 +81,12 @@ export const workbenchHtml = () => `<!doctype html>
     </div>
     <div class="card hide adv-only" id="l-form">
       <strong id="l-ftitle">Thêm màn</strong>
-      <div class="grid3"><div><label>Tên màn</label><input id="l-name" placeholder="${ph('screenName', 'Order Search')}" /></div><div><label>Đường dẫn (sau tên miền)</label><input id="l-url" placeholder="${ph('screenUrl', '/sales/orders')}" /></div><div><label>Loại màn</label><select id="l-kind"></select></div></div>
+      <div class="grid3"><div><label for="l-name">Tên màn</label><input id="l-name" placeholder="${ph('screenName', 'Order Search')}" /></div><div><label for="l-url">Đường dẫn (sau tên miền)</label><input id="l-url" placeholder="${ph('screenUrl', '/sales/orders')}" /></div><div><label for="l-kind">Loại màn</label><select id="l-kind"></select></div></div>
       <div id="l-fwarn"></div>
-      <div class="row" style="margin-top:8px"><input id="l-pin" type="password" placeholder="Mã PIN Lead QA" class="hide" style="width:180px" autocomplete="off" /><button class="b" id="l-save">Lưu màn</button><button class="s" id="l-cancel">Hủy</button></div>
+      <div class="row" style="margin-top:8px"><input id="l-pin" type="password" placeholder="Mã PIN Lead QA" aria-label="Mã PIN Lead QA" class="hide" style="width:180px" autocomplete="off" /><button class="b" id="l-save">Lưu màn</button><button class="s" id="l-cancel">Hủy</button></div>
     </div>
     <div class="card hide" id="l-detail" data-lt-card="labels">
-      <div class="row"><strong style="flex:1" id="l-dtitle">Nhãn</strong><input id="l-q" placeholder="Tìm nhãn" style="width:220px" /><button class="s" id="l-dclose">Đóng</button></div>
+      <div class="row"><strong style="flex:1" id="l-dtitle">Nhãn</strong><input id="l-q" placeholder="Tìm nhãn" aria-label="Tìm nhãn" style="width:220px" /><button class="s" id="l-dclose">Đóng</button></div>
       <div id="l-diff"></div>
       <div style="max-height:420px;overflow:auto"><table><thead><tr><th>Nhãn</th><th style="width:150px">Loại</th><th>Vùng</th><th style="width:110px">Testcase dùng</th></tr></thead><tbody id="l-lbody"></tbody></table></div>
     </div>
@@ -101,42 +101,42 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="phead"><span class="pc">2.1</span><div><h2>Testcase theo module</h2><p>Chọn module, submodule và chức năng để xem, thêm hoặc sửa testcase. Bước tự động viết bằng câu có sẵn.</p></div><div class="pa"><button class="b" id="u-new-top">+ Testcase mới</button></div></div>
     <div class="card">
       <div class="row">
-        <div style="flex:1"><label>Module</label><select id="u-mod"></select></div>
-        <div style="flex:1" id="u-subbox"><label>Submodule</label><select id="u-sub"></select></div>
-        <div style="flex:1"><label>Chức năng</label><select id="u-fn"></select></div>
+        <div style="flex:1"><label for="u-mod">Module</label><select id="u-mod"></select></div>
+        <div style="flex:1" id="u-subbox"><label for="u-sub">Submodule</label><select id="u-sub"></select></div>
+        <div style="flex:1"><label for="u-fn">Chức năng</label><select id="u-fn"></select></div>
         <div style="align-self:flex-end"><button class="s" id="u-fnnew">+ Chức năng</button></div>
       </div>
       <div id="u-ready"></div>
-      <div id="u-fnbox" class="hide row"><input id="u-fnname" placeholder="${ph('functionName', 'Tên chức năng, ví dụ Order Search')}" style="flex:1" /><button class="b" id="u-fnadd">Thêm</button><button class="s" id="u-fncancel">Hủy</button></div>
+      <div id="u-fnbox" class="hide row"><input id="u-fnname" aria-label="Tên chức năng mới" placeholder="${ph('functionName', 'Tên chức năng, ví dụ Order Search')}" style="flex:1" /><button class="b" id="u-fnadd">Thêm</button><button class="s" id="u-fncancel">Hủy</button></div>
       <div id="u-msg"></div>
-      <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
-        <select id="u-tpl" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" style="width:auto"></select>
+      <div class="row" style="margin-top:8px"><input id="u-q" placeholder="Lọc theo mã hoặc Summary" aria-label="Lọc testcase theo mã hoặc Summary" style="width:260px" /><span style="flex:1"></span>
+        <select id="u-tpl" aria-label="Tạo testcase từ mẫu" style="width:auto"><option value="">Tạo từ mẫu…</option></select><select id="u-tplscreen" aria-label="Màn dùng cho mẫu" style="width:auto"></select>
         <button class="b hide" id="u-new" aria-hidden="true" tabindex="-1">+ Testcase mới</button></div>
       <div style="max-height:320px;overflow:auto"><table><thead><tr><th style="width:40px">STT</th><th>Mã</th><th>Summary</th><th>Ưu tiên</th><th>Tự động</th></tr></thead><tbody id="u-body"></tbody></table></div>
     </div>
     <div class="card hide" id="t-form">
       <div class="row"><strong id="t-title" style="flex:1">Testcase</strong><span id="t-where" class="muted"></span></div>
       <div class="grid3">
-        <div><label>Mã testcase</label><input id="t-id" disabled /></div>
-        <div><label>Chức năng (Function)</label><input id="t-Function" /></div>
-        <div><label>Nhóm kiểm tra (Coverage Category)</label><input id="t-Coverage Category" list="t-covlist" /><datalist id="t-covlist"></datalist></div>
-        <div><label>Loại case (Case)</label><select id="t-Case"></select></div>
-        <div><label>Vai thực hiện (Role)</label><select id="t-Role"></select></div>
-        <div><label>Mức độ (Severity)</label><select id="t-Severity"></select></div>
-        <div><label>Ưu tiên (Priority)</label><select id="t-Priority"></select></div>
-        <div><label>Tham chiếu yêu cầu (Requirement Ref)</label><input id="t-Requirement Ref" /></div>
-        <div><label>Kết quả chạy tay (Status)</label><select id="t-Status"></select></div>
+        <div><label for="t-id">Mã testcase</label><input id="t-id" disabled /></div>
+        <div><label for="t-Function">Chức năng (Function)</label><input id="t-Function" /></div>
+        <div><label for="t-Coverage Category">Nhóm kiểm tra (Coverage Category)</label><input id="t-Coverage Category" list="t-covlist" /><datalist id="t-covlist"></datalist></div>
+        <div><label for="t-Case">Loại case (Case)</label><select id="t-Case"></select></div>
+        <div><label for="t-Role">Vai thực hiện (Role)</label><select id="t-Role"></select></div>
+        <div><label for="t-Severity">Mức độ (Severity)</label><select id="t-Severity"></select></div>
+        <div><label for="t-Priority">Ưu tiên (Priority)</label><select id="t-Priority"></select></div>
+        <div><label for="t-Requirement Ref">Tham chiếu yêu cầu (Requirement Ref)</label><input id="t-Requirement Ref" /></div>
+        <div><label for="t-Status">Kết quả chạy tay (Status)</label><select id="t-Status"></select></div>
       </div>
-      <label>Mô tả ngắn (Summary) *</label><input id="t-Summary" />
+      <label for="t-Summary">Mô tả ngắn (Summary) *</label><input id="t-Summary" />
       <div class="grid3">
-        <div><label>Điều kiện trước (Precondition)</label><textarea id="t-Precondition"></textarea></div>
-        <div><label>Dữ liệu (Input Data)</label><textarea id="t-Input Data"></textarea></div>
-        <div><label>Kết quả mong đợi (Expected Results)</label><textarea id="t-Expected Results"></textarea></div>
+        <div><label for="t-Precondition">Điều kiện trước (Precondition)</label><textarea id="t-Precondition"></textarea></div>
+        <div><label for="t-Input Data">Dữ liệu (Input Data)</label><textarea id="t-Input Data"></textarea></div>
+        <div><label for="t-Expected Results">Kết quả mong đợi (Expected Results)</label><textarea id="t-Expected Results"></textarea></div>
       </div>
       <div class="grid3">
         <div><label class="chk-line"><input type="checkbox" id="t-auto" /> Chạy tự động</label><p class="muted" style="margin:2px 0">Bật thì máy chạy testcase này; mọi bước phải là câu có sẵn và có ít nhất một bước Kiểm tra.</p></div>
-        <div><label class="chk-line"><input type="checkbox" id="t-bug" /> Lỗi đã biết</label><label>Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
-        <div><label>Ghi chú (Note)</label><input id="t-note" /></div>
+        <div><label class="chk-line"><input type="checkbox" id="t-bug" /> Lỗi đã biết</label><label for="t-BugID">Mã lỗi (BugID)</label><input id="t-BugID" placeholder="BUG-QUO-05" /></div>
+        <div><label for="t-note">Ghi chú (Note)</label><input id="t-note" /></div>
       </div>
       <div class="row" style="margin-top:14px"><strong style="flex:1">Các bước (Test Steps)</strong><span class="muted" id="t-screen"></span></div>
       <div id="t-steps"></div>
@@ -148,11 +148,11 @@ export const workbenchHtml = () => `<!doctype html>
     <details class="card hide" id="c-legacy"><summary><strong>Nâng cao: sửa theo cú pháp keyword ở file Excel bất kỳ</strong></summary>
     <div>
       <div class="row">
-        <label style="margin:0">File</label><select id="c-file" style="width:auto;min-width:320px"></select>
-        <select id="c-sheet" style="width:auto"></select>
-        <input id="c-search" placeholder="Lọc theo mã hoặc Summary" style="width:220px" />
+        <label for="c-file" style="margin:0">File</label><select id="c-file" style="width:auto;min-width:320px"></select>
+        <select id="c-sheet" aria-label="Sheet" style="width:auto"></select>
+        <input id="c-search" placeholder="Lọc theo mã hoặc Summary" aria-label="Lọc testcase theo mã hoặc Summary" style="width:220px" />
         <span style="flex:1"></span>
-        <input id="c-module" placeholder="${ph('module', 'Module (vd Bán hàng)')}" style="width:170px" /><button class="s" id="c-newfile">+ File mới</button>
+        <input id="c-module" aria-label="Module" placeholder="${ph('module', 'Module (vd Bán hàng)')}" style="width:170px" /><button class="s" id="c-newfile">+ File mới</button>
         <button class="b" id="c-new">+ TC mới</button>
       </div>
       <div id="c-filemsg"></div>
@@ -161,30 +161,30 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="card hide" id="c-form">
       <strong id="c-title">Test case</strong> <span id="c-ro" class="muted"></span>
       <div class="grid3">
-        <div><label>TestcaseID *</label><input id="f-TestcaseID" placeholder="TC-QUO-VIEW-001" /></div>
-        <div><label>Function</label><input id="f-Function" /></div>
-        <div><label>Coverage Category</label><input id="f-Coverage Category" /></div>
-        <div><label>Case</label><select id="f-Case"><option></option><option>Positive</option><option>Negative</option><option>Permission</option><option>Boundary</option></select></div>
-        <div><label>Role</label><input id="f-Role" placeholder="${ph('role', 'Vai, ví dụ Nhân viên / Quản lý')}" /></div>
-        <div><label>Severity</label><select id="f-Severity"><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
-        <div><label>Priority</label><select id="f-Priority"><option></option><option>P1</option><option>P2</option><option>P3</option></select></div>
-        <div><label>Requirement Ref</label><input id="f-Requirement Ref" /></div>
-        <div><label>Status (kết quả tay)</label><input id="f-Status" placeholder="PASS / FAIL" /></div>
+        <div><label for="f-TestcaseID">TestcaseID *</label><input id="f-TestcaseID" placeholder="TC-QUO-VIEW-001" /></div>
+        <div><label for="f-Function">Function</label><input id="f-Function" /></div>
+        <div><label for="f-Coverage Category">Coverage Category</label><input id="f-Coverage Category" /></div>
+        <div><label for="f-Case">Case</label><select id="f-Case"><option></option><option>Positive</option><option>Negative</option><option>Permission</option><option>Boundary</option></select></div>
+        <div><label for="f-Role">Role</label><input id="f-Role" placeholder="${ph('role', 'Vai, ví dụ Nhân viên / Quản lý')}" /></div>
+        <div><label for="f-Severity">Severity</label><select id="f-Severity"><option></option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+        <div><label for="f-Priority">Priority</label><select id="f-Priority"><option></option><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div><label for="f-Requirement Ref">Requirement Ref</label><input id="f-Requirement Ref" /></div>
+        <div><label for="f-Status">Status (kết quả tay)</label><input id="f-Status" placeholder="PASS / FAIL" /></div>
       </div>
-      <label>Summary *</label><input id="f-Summary" />
+      <label for="f-Summary">Summary *</label><input id="f-Summary" />
       <div class="grid3">
-        <div><label>Precondition</label><textarea id="f-Precondition"></textarea></div>
-        <div><label>Input Data</label><textarea id="f-Input Data"></textarea></div>
-        <div><label>Expected Results</label><textarea id="f-Expected Results"></textarea></div>
+        <div><label for="f-Precondition">Precondition</label><textarea id="f-Precondition"></textarea></div>
+        <div><label for="f-Input Data">Input Data</label><textarea id="f-Input Data"></textarea></div>
+        <div><label for="f-Expected Results">Expected Results</label><textarea id="f-Expected Results"></textarea></div>
       </div>
       <div class="grid3">
-        <div><label>Auto</label><select id="c-auto"><option>Yes</option><option>No</option></select></div>
-        <div><label>BugID</label><input id="f-BugID" placeholder="BUG-XXX-01" /><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="c-bug" style="width:auto" /> Bug-known (test viết theo kỳ vọng đúng, dự kiến fail)</label></div>
-        <div><label>Ghi chú (sau thẻ [Auto])</label><input id="c-note" /></div>
+        <div><label for="c-auto">Auto</label><select id="c-auto"><option>Yes</option><option>No</option></select></div>
+        <div><label for="f-BugID">BugID</label><input id="f-BugID" placeholder="BUG-XXX-01" /><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="c-bug" style="width:auto" /> Bug-known (test viết theo kỳ vọng đúng, dự kiến fail)</label></div>
+        <div><label for="c-note">Ghi chú (sau thẻ [Auto])</label><input id="c-note" /></div>
       </div>
       <div class="row" style="margin-top:14px"><strong style="flex:1">Test Steps (keyword)</strong><button class="s" id="c-addstep">+ Bước</button><button class="s" id="c-rawtoggle">Dán dạng chữ</button></div>
       <table id="c-steps"><thead><tr><th>#</th><th style="width:110px">Hành động</th><th style="width:140px">Component</th><th>Tên (nhãn trên màn)</th><th>Dữ liệu</th><th style="width:90px"></th></tr></thead><tbody></tbody></table>
-      <div id="c-rawbox" class="hide"><p class="muted">Mỗi dòng một bước: Hành động | Component | Tên | Dữ liệu. Bấm "Áp dụng" để đổ vào bảng.</p><textarea id="c-raw" style="min-height:140px;font-family:monospace"></textarea><button class="s" id="c-rawapply">Áp dụng</button></div>
+      <div id="c-rawbox" class="hide"><p class="muted">Mỗi dòng một bước: Hành động | Component | Tên | Dữ liệu. Bấm "Áp dụng" để đổ vào bảng.</p><textarea id="c-raw" aria-label="Các bước dạng keyword, mỗi dòng một bước" style="min-height:140px;font-family:monospace"></textarea><button class="s" id="c-rawapply">Áp dụng</button></div>
       <datalist id="dl-names"></datalist>
       <div class="row" style="margin-top:12px"><button class="b" id="c-save">Lưu vào Excel</button><button class="s" id="c-check">Kiểm tra bước</button><button class="s" id="c-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="c-del">Xóa TC</button></div>
       <div id="c-msg"></div>
@@ -196,16 +196,16 @@ export const workbenchHtml = () => `<!doctype html>
   <section id="v-suite" class="hide">
     <div class="phead"><span class="pc">3.1</span><div><h2>Suite</h2><p>Nhóm testcase để chạy cùng nhau. Mỗi module có sẵn suite "Tất cả testcase tự động".</p></div><div class="pa"><button class="b" id="s-new-top">+ Suite mới</button></div></div>
     <div class="card">
-      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b hide" id="s-new" aria-hidden="true" tabindex="-1">+ Suite mới</button></div>
+      <div class="row"><strong style="flex:1">Suite theo module</strong><select id="s-mfilter" aria-label="Lọc suite theo module" style="width:auto"><option value="">Mọi module</option></select><label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" id="s-showempty" style="width:auto" /> Hiện cả module chưa có testcase tự động</label><button class="b hide" id="s-new" aria-hidden="true" tabindex="-1">+ Suite mới</button></div>
       <p class="muted">Mỗi module và submodule có sẵn suite "Tất cả testcase tự động" (dòng có nhãn Mặc định). Bấm một dòng để xem, chạy, hoặc tạo suite riêng từ đó. <span id="s-emptynote"></span></p>
       <table><thead><tr><th>Suite</th><th>Module › Submodule</th><th>Chọn testcase</th><th>Số testcase sẽ chạy</th><th>Dữ liệu trên TEST</th><th>Cập nhật</th></tr></thead><tbody id="s-body"></tbody></table>
     </div>
     <div class="card hide" id="s-form">
       <div class="row"><strong id="s-title" style="flex:1">Suite</strong><span id="s-badge"></span></div>
       <div class="grid3">
-        <div><label>Module › Submodule *</label><select id="s-unit"></select></div>
-        <div><label>Tên suite *</label><input id="s-name" placeholder="${ph('suiteName', 'Ví dụ: Khách hàng – kiểm tra nhanh P1')}" /></div>
-        <div><label>Ưu tiên của suite</label><select id="s-priority"><option value="">–</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div><label for="s-unit">Module › Submodule *</label><select id="s-unit"></select></div>
+        <div><label for="s-name">Tên suite *</label><input id="s-name" placeholder="${ph('suiteName', 'Ví dụ: Khách hàng – kiểm tra nhanh P1')}" /></div>
+        <div><label for="s-priority">Ưu tiên của suite</label><select id="s-priority"><option value="">–</option><option>P1</option><option>P2</option><option>P3</option></select></div>
       </div>
       <div id="s-modbox">
         <div class="grid3">
@@ -219,24 +219,24 @@ export const workbenchHtml = () => `<!doctype html>
           <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="radio" name="s-pick" id="s-pick-tick" value="tick" style="width:auto" /> Chỉ những testcase tôi tick</label>
         </div>
         <div id="s-count" class="msg ok">Chọn module để xem testcase</div>
-        <div class="row" style="margin:8px 0 4px"><input id="s-cq" placeholder="Tìm mã hoặc nội dung testcase" style="flex:1" /><button class="s" id="s-tickall">Tick hết đang hiện</button><button class="s" id="s-untick">Bỏ tick hết</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="s-showall" style="width:auto" /> Hiện cả testcase không chạy</label></div>
+        <div class="row" style="margin:8px 0 4px"><input id="s-cq" placeholder="Tìm mã hoặc nội dung testcase" aria-label="Tìm mã hoặc nội dung testcase" style="flex:1" /><button class="s" id="s-tickall">Tick hết đang hiện</button><button class="s" id="s-untick">Bỏ tick hết</button><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="s-showall" style="width:auto" /> Hiện cả testcase không chạy</label></div>
         <div class="box-scroll"><table><thead><tr><th style="width:28px"></th><th>Mã</th><th>Nội dung</th><th>Priority</th><th>Case</th><th>Role</th><th>Chạy?</th></tr></thead><tbody id="s-cases"></tbody></table></div>
       </div>
       <div class="grid2">
-        <div><label>Mô tả</label><textarea id="s-desc"></textarea></div>
-        <div><label>Người phụ trách</label><input id="s-owner" /><p class="muted" id="s-idnote"></p></div>
+        <div><label for="s-desc">Mô tả</label><textarea id="s-desc"></textarea></div>
+        <div><label for="s-owner">Người phụ trách</label><input id="s-owner" /><p class="muted" id="s-idnote"></p></div>
       </div>
       <details id="s-adv" style="margin-top:8px"><summary class="muted">Nâng cao (ô kỹ thuật cũ: chỉ dùng cho bộ kỹ thuật, chọn "Không theo module" ở ô Module)</summary>
         <div class="grid3">
-          <div><label>Mã suite</label><input id="s-id" placeholder="để trống thì tự sinh" /></div>
-          <div><label>Nhóm (module tự do)</label><input id="s-module" /></div>
-          <div><label>Project</label><input id="s-project" placeholder="chromium" /></div>
+          <div><label for="s-id">Mã suite</label><input id="s-id" placeholder="để trống thì tự sinh" /></div>
+          <div><label for="s-module">Nhóm (module tự do)</label><input id="s-module" /></div>
+          <div><label for="s-project">Project</label><input id="s-project" placeholder="chromium" /></div>
         </div>
         <div class="grid2">
-          <div><label>File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
-          <div><label>Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
-          <div><label>Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
-          <div><label>Grep (regex, tùy chọn)</label><input id="s-grep" /><label>File testcase Excel (để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist></div>
+          <div><label for="s-files">File spec (mỗi dòng một file, trong tests/)</label><textarea id="s-files" placeholder="tests/tc.spec.ts"></textarea></div>
+          <div><label for="s-tags">Tag (mỗi dòng một tag)</label><textarea id="s-tags" placeholder="@smoke"></textarea></div>
+          <div><label for="s-tcids">Mã TC (mỗi dòng một mã)</label><textarea id="s-tcids" placeholder="TC-PRS-BV-003"></textarea></div>
+          <div><label for="s-grep">Grep (regex, tùy chọn)</label><input id="s-grep" /><label for="s-tcfile">File testcase Excel (để trống thì Workbench tự tìm file theo mã TC)</label><input id="s-tcfile" list="dl-tcfiles" placeholder="để trống" /><datalist id="dl-tcfiles"></datalist></div>
         </div>
         <p class="muted">Các điều kiện cộng dồn: file VÀ tag VÀ mã TC VÀ grep. Trong một ô, các giá trị là HOẶC.</p>
       </details>
@@ -255,11 +255,11 @@ export const workbenchHtml = () => `<!doctype html>
     <div class="card hide" id="p-form">
       <strong id="p-title">Plan</strong>
       <div class="grid3">
-        <div><label>Mã plan *</label><input id="p-id" placeholder="PLAN-REL-0812" /></div>
-        <div><label>Build / release</label><input id="p-build" placeholder="release-0812" /></div>
-        <div><label>Môi trường *</label><select id="p-env"><option value="test">test</option><option value="uat">uat</option></select></div>
+        <div><label for="p-id">Mã plan *</label><input id="p-id" placeholder="PLAN-REL-0812" /></div>
+        <div><label for="p-build">Build / release</label><input id="p-build" placeholder="release-0812" /></div>
+        <div><label for="p-env">Môi trường *</label><select id="p-env"><option value="test">test</option><option value="uat">uat</option></select></div>
       </div>
-      <label>Tên *</label><input id="p-name" />
+      <label for="p-name">Tên *</label><input id="p-name" />
       <label>Chọn module hoặc suite cho plan *</label>
       <div class="grid2">
         <div><div class="muted" style="margin-bottom:4px">Theo module (suite mặc định và suite tự tạo)</div><div id="p-suites" class="box-scroll pad"></div>
@@ -267,16 +267,16 @@ export const workbenchHtml = () => `<!doctype html>
         <div><div class="muted" style="margin-bottom:4px">Tổng testcase theo module</div><div id="p-count"></div></div>
       </div>
       <div class="grid3">
-        <div><label>Ngày bắt đầu</label><input id="p-start" type="date" /></div>
-        <div><label>Ngày kết thúc</label><input id="p-end" type="date" /></div>
-        <div><label>Trạng thái <span class="muted">(tự chuyển Running khi chạy, Done khi xong; chọn tay để ghi đè)</span></label><select id="p-status"><option>Draft</option><option>Ready</option><option>Running</option><option>Done</option><option>Cancelled</option></select></div>
+        <div><label for="p-start">Ngày bắt đầu</label><input id="p-start" type="date" /></div>
+        <div><label for="p-end">Ngày kết thúc</label><input id="p-end" type="date" /></div>
+        <div><label for="p-status">Trạng thái <span class="muted">(tự chuyển Running khi chạy, Done khi xong; chọn tay để ghi đè)</span></label><select id="p-status"><option>Draft</option><option>Ready</option><option>Running</option><option>Done</option><option>Cancelled</option></select></div>
       </div>
       <div class="grid2">
-        <div><label>Lịch chạy (mô tả)</label><input id="p-schedule" placeholder="Hằng ngày 20:00" /></div>
-        <div><label>Người phụ trách</label><input id="p-owner" /></div>
+        <div><label for="p-schedule">Lịch chạy (mô tả)</label><input id="p-schedule" placeholder="Hằng ngày 20:00" /></div>
+        <div><label for="p-owner">Người phụ trách</label><input id="p-owner" /></div>
       </div>
-      <label>Tiêu chí đạt (exit criteria)</label><textarea id="p-exit"></textarea>
-      <label>Ghi chú</label><textarea id="p-notes"></textarea>
+      <label for="p-exit">Tiêu chí đạt (exit criteria)</label><textarea id="p-exit"></textarea>
+      <label for="p-notes">Ghi chú</label><textarea id="p-notes"></textarea>
       <div class="row" style="margin-top:12px"><button class="b" id="p-save">Lưu</button><button class="s" id="p-preview">Hỏi bộ chạy: xem test trong plan</button><button class="b" id="p-run">▶ Chạy plan</button><button class="s" id="p-cancel">Đóng</button><span style="flex:1"></span><button class="d" id="p-del">Xóa plan</button></div>
       <div id="p-msg"></div>
       <div id="p-summary"></div>
@@ -311,7 +311,7 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="r-env"></div>
       <div id="r-sum"></div>
       <div id="r-groups"></div>
-      <div class="row" style="margin-top:10px"><select id="r-filter" style="width:auto"><option value="">Tất cả kết quả</option><option value="failed">Fail</option><option value="flaky">Flaky</option><option value="passed">Pass</option><option value="skipped">Bỏ qua</option></select><select id="r-cause" style="width:auto"><option value="">Mọi nguyên nhân</option></select><input id="r-q" placeholder="Lọc mã/tiêu đề/bug" style="width:220px" /><span id="r-gsel" class="muted"></span></div>
+      <div class="row" style="margin-top:10px"><select id="r-filter" aria-label="Lọc theo kết quả" style="width:auto"><option value="">Tất cả kết quả</option><option value="failed">Fail</option><option value="flaky">Flaky</option><option value="passed">Pass</option><option value="skipped">Bỏ qua</option></select><select id="r-cause" aria-label="Lọc theo nguyên nhân" style="width:auto"><option value="">Mọi nguyên nhân</option></select><input id="r-q" placeholder="Lọc mã/tiêu đề/bug" aria-label="Lọc theo mã, tiêu đề hoặc bug" style="width:220px" /><span id="r-gsel" class="muted"></span></div>
       <table><thead><tr><th>Mã</th><th>Testcase</th><th>Module › Submodule</th><th>Kết quả</th><th>Nguyên nhân gợi ý</th><th>Thời gian</th><th>Bug</th></tr></thead><tbody id="r-tests"></tbody></table>
     </div>
   </section>
@@ -333,7 +333,7 @@ export const workbenchHtml = () => `<!doctype html>
 
   <section id="v-env" class="hide">
     <div class="phead"><span class="pc">1.4</span><div><h2>Môi trường &amp; tài khoản</h2><p>Chọn môi trường test, điền tài khoản từng vai và đăng nhập để lưu phiên. Mật khẩu chỉ lưu trên máy này.</p></div><div class="pa"></div></div>
-    <div class="card"><div class="row"><div style="width:260px"><label>Môi trường đang dùng</label><select id="e-env"></select></div><div id="e-envmsg" style="flex:1;align-self:flex-end"></div></div></div>
+    <div class="card"><div class="row"><div style="width:260px"><label for="e-env">Môi trường đang dùng</label><select id="e-env"></select></div><div id="e-envmsg" style="flex:1;align-self:flex-end"></div></div></div>
     <div class="card"><div class="row"><strong style="flex:1">Phiên đăng nhập từng vai</strong><button class="s" id="e-refresh">Làm mới</button></div>
       <table data-search="Tìm vai"><thead><tr><th>Vai</th><th style="width:140px">Tài khoản</th><th style="width:220px">Phiên đăng nhập</th><th style="width:190px"></th></tr></thead><tbody id="e-sessions"></tbody></table><div id="e-loginmsg"></div>
     </div>
@@ -348,16 +348,16 @@ export const workbenchHtml = () => `<!doctype html>
 
   <section id="v-pin" class="hide">
     <div class="phead"><span class="pc">1.5</span><div><h2>Chế độ &amp; PIN</h2><p>Người mới chỉ chạy được testcase chỉ đọc. Nâng cao (Lead QA, cần mã PIN) sửa được cấu hình và chạy bộ ghi dữ liệu.</p></div><div class="pa"></div></div>
-    <div class="card" id="m-card"><div class="row"><strong style="flex:1">Chế độ đang dùng</strong><select id="mode" style="width:180px"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select></div>
+    <div class="card" id="m-card"><div class="row"><strong style="flex:1" id="mode-lbl">Chế độ đang dùng</strong><select id="mode" aria-labelledby="mode-lbl" style="width:180px"><option value="nguoi-moi">Người mới</option><option value="nang-cao">Nâng cao</option></select></div>
       <div id="m-pinbox" class="hide"><p class="muted" id="m-hint"></p>
-        <div class="row"><div style="flex:1"><label>Mã PIN của Lead QA</label><input id="m-pin" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên người bật</label><input id="m-who" placeholder="Trinh" /></div></div>
+        <div class="row"><div style="flex:1"><label for="m-pin">Mã PIN của Lead QA</label><input id="m-pin" type="password" autocomplete="off" /></div><div style="flex:1"><label for="m-who">Tên người bật</label><input id="m-who" placeholder="Trinh" /></div></div>
         <div class="row" style="margin-top:12px"><button class="b" id="m-ok">Bật Nâng cao</button><button class="s" id="m-cancel">Hủy, giữ Người mới</button></div></div>
       <div id="m-msg"></div>
       <details style="margin-top:8px"><summary class="muted">Nhật ký đổi chế độ trên máy này</summary><div id="m-log" class="muted"></div></details>
     </div>
     <div class="card" id="pin-card"><strong>Mã PIN Lead QA</strong>
       <p class="muted">Chỉ người có mã PIN mới bật được chế độ Nâng cao trên máy này. Lead QA đặt một lần khi cài máy; đổi PIN cần nhập PIN hiện tại. Mã chỉ lưu dạng mã hóa trên máy.</p>
-      <div class="row"><div style="flex:1" id="pin-oldbox"><label>PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label>PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label>Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label>Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
+      <div class="row"><div style="flex:1" id="pin-oldbox"><label for="pin-old">PIN hiện tại</label><input id="pin-old" type="password" autocomplete="off" /></div><div style="flex:1"><label for="pin-new">PIN mới (ít nhất 4 ký tự)</label><input id="pin-new" type="password" autocomplete="off" /></div><div style="flex:1"><label for="pin-new2">Nhập lại PIN mới</label><input id="pin-new2" type="password" autocomplete="off" /></div><div style="flex:1"><label for="pin-who">Tên Lead QA</label><input id="pin-who" placeholder="Trinh" /></div></div>
       <div class="row" style="margin-top:12px"><button class="b" id="pin-save">Lưu PIN</button></div><div id="pin-msg"></div>
     </div>
     <div class="card hist" data-page="mode"><div class="row"><strong style="flex:1">Lịch sử thay đổi gần nhất</strong><a href="#" class="hist-all">Xem tất cả</a></div><table data-search="Tìm trong lịch sử"><thead><tr><th style="width:150px">Lúc</th><th style="width:130px">Ai</th><th>Đổi gì</th></tr></thead><tbody class="hist-body"></tbody></table></div>
@@ -370,8 +370,8 @@ export const workbenchHtml = () => `<!doctype html>
       <div id="y-status"></div>
       <p class="muted">Đồng bộ lên chỉ gửi testcase, suite, plan và cấu hình màn &amp; nhãn lên một <b>bản riêng</b> trên GitHub, không bao giờ ghi thẳng vào bản chính. Sau đó bấm link để Lead QA xem và gộp.</p>
       <p class="muted adv-only">Thư mục và file được gửi: ${DATA_PATHS.join(', ')}. Không bao giờ gửi file .env (trừ .env.example), .auth, .runner. Nhánh riêng dạng wb/&lt;tên&gt;-&lt;thời điểm&gt;, không đẩy main.</p>
-      <label>Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="${ph('syncMessage', 'Thêm 5 testcase tìm kiếm')}" />
-      <label>Tên bạn</label><input id="y-who" placeholder="Lan" />
+      <label for="y-msg">Bạn đã thay đổi gì (ghi ngắn)</label><input id="y-msg" placeholder="${ph('syncMessage', 'Thêm 5 testcase tìm kiếm')}" />
+      <label for="y-who">Tên bạn</label><input id="y-who" placeholder="Lan" />
       <div class="row" style="margin-top:12px"><button class="b" id="y-up">⬆ Đồng bộ lên</button><button class="s" id="y-down">⬇ Lấy bản mới nhất</button></div>
       <div id="y-msgbox"></div>
     </div>
@@ -404,7 +404,7 @@ export const workbenchHtml = () => `<!doctype html>
   <section id="v-modules" class="hide">
     <div class="phead"><span class="pc">1.2</span><div><h2>Module &amp; Submodule</h2><p>Cây Module › Submodule dùng để chia testcase, suite và màn. Mỗi submodule một file testcase.</p></div><div class="pa"><button class="b adv-only" id="md-addmod">+ Module</button></div></div>
     <div class="card hide adv-only" id="md-form"><strong id="md-ftitle">Thêm module</strong>
-      <div class="grid3"><div><label id="md-lname">Tên module</label><input id="md-name" /></div><div id="md-subbox"><label>Submodule đầu tiên (để trống nếu module chỉ có một file testcase)</label><input id="md-sub" /></div><div style="align-self:flex-end" class="row"><button class="b" id="md-save">Lưu</button><button class="s" id="md-cancel">Hủy</button></div></div>
+      <div class="grid3"><div><label id="md-lname" for="md-name">Tên module</label><input id="md-name" /></div><div id="md-subbox"><label for="md-sub">Submodule đầu tiên (để trống nếu module chỉ có một file testcase)</label><input id="md-sub" /></div><div style="align-self:flex-end" class="row"><button class="b" id="md-save">Lưu</button><button class="s" id="md-cancel">Hủy</button></div></div>
       <div id="md-fmsg"></div></div>
     <div class="card"><table data-search="Tìm module hoặc submodule"><thead><tr><th>Module › Submodule</th><th style="width:110px">Testcase</th><th style="width:90px">Số màn</th><th style="width:340px" class="adv-only"></th></tr></thead><tbody id="md-body"></tbody></table><div id="md-msg"></div>
       <p class="muted novice-only">Thêm, đổi tên và đổi thứ tự module do Lead QA làm ở chế độ Nâng cao.</p></div>
@@ -490,6 +490,7 @@ function tab(name) {
   if (name === 'health') runHealth();
   if (name === 'sync') loadSync(true);
   if (name === 'tc') { if (!CAT) initTc(); initModuleTc(); }
+  if (name === 'suite' || name === 'plan') refreshSuitePlan();
   if (name === 'run') pollRun();
   if (name === 'results') loadResults();
   if (HIST_PAGE[name]) loadHist(HIST_PAGE[name]);

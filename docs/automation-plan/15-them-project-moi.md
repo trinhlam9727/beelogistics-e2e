@@ -74,7 +74,7 @@ Project mới có sẵn một module mẫu tên "Module đầu tiên". Sau khi b
 ![Trang 1.5: đặt PIN, bật Nâng cao](hinh-project-moi/f-pin.png)
 
 **Bước 6. Màn và nhãn (trang 1.3 Màn & nhãn)**
-1. Chọn module, bấm **+ Thêm màn** (góc phải đầu trang). Điền tên màn (ví dụ "Customer List") và đường dẫn tính từ địa chỉ web (ví dụ `/customers`), rồi **Lưu**.
+1. Chọn module, bấm **+ Thêm màn** (góc phải đầu trang). Điền tên màn (ví dụ "Customer List") và đường dẫn tính từ địa chỉ web (ví dụ `/customers`). Ở ô **Loại màn**, chọn đúng kiểu trang: trang tìm kiếm (bộ lọc + bảng), trang chi tiết (có tab, trường), biểu mẫu tạo/sửa, hoặc trang thường. Loại màn giúp Workbench thu nhãn đúng chỗ. Rồi bấm **Lưu màn**.
 2. Tick các màn vừa thêm, bấm **Thu nhãn N màn đã chọn**. Bộ thu nhãn mở từng màn trên môi trường test, ghi lại tên ô, nút, cột. Nó chỉ đọc, không lưu dữ liệu gì trên môi trường test.
 3. Xong thì mỗi màn có dòng 🟢 kèm số nhãn, cột Trạng thái là "Đã thu". Bấm tên màn để xem nhãn.
 
