@@ -13,13 +13,12 @@ import { locateTcIds } from './tc-store';
  * không chỉ theo tên file spec. Kết quả theo từng file được nhớ theo thời điểm sửa file.
  */
 
-const ROOT = process.cwd();
 const cache = new Map<string, { mtime: number; writes: Map<string, string[]>; auto: string[] }>();
 let registry: ReturnType<typeof buildRegistry> | null = null;
 
 /** Mã TC tự động trong file → lý do ghi dữ liệu (mảng rỗng là chỉ đọc) */
 export async function fileWriteMap(rel: string): Promise<{ writes: Map<string, string[]>; auto: string[] }> {
-  const abs = path.resolve(ROOT, rel);
+  const abs = path.resolve(process.cwd(), rel);
   const mtime = fs.statSync(abs).mtimeMs;
   const hit = cache.get(abs);
   if (hit && hit.mtime === mtime) return hit;
@@ -43,6 +42,8 @@ export interface DeepImpact { readOnly: boolean; reason: string; writing: { id: 
 
 /** Chỉ đọc theo testcase thực chọn. Suite không chạy testcase Excel thì dùng suiteImpact theo file spec. */
 export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
+  // U.9: suite theo module tính theo đúng testcase được chọn (nạp lúc gọi để tránh vòng import)
+  if (s.scope) return (await import('./suite-module')).scopeImpact(s);
   const base = suiteImpact(s);
   const files = s.filter.files ?? [];
   const usesTc = tcOnlySuite(s) || (files.length === 1 && files[0] === 'tests/tc.spec.ts');
@@ -55,7 +56,7 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
 
   const writing: DeepImpact['writing'] = [];
   for (const [file, ids] of plan) {
-    if (!fs.existsSync(path.resolve(ROOT, file))) continue;
+    if (!fs.existsSync(path.resolve(process.cwd(), file))) continue;
     const m = await fileWriteMap(file);
     for (const id of ids ?? m.auto) {
       const r = m.writes.get(id);
@@ -65,6 +66,14 @@ export async function suiteImpactDeep(s: Suite): Promise<DeepImpact> {
   if (!writing.length) return { readOnly: true, reason: 'mọi testcase được chọn chỉ mở màn, tìm, xem, kiểm tra', writing };
   const list = writing.slice(0, 5).map((w) => `${w.id} (${w.reasons[0]})`).join('; ');
   return { readOnly: false, reason: `${writing.length} testcase có bước lưu/đổi dữ liệu: ${list}${writing.length > 5 ? '; …' : ''}`, writing };
+}
+
+/** Mã TC đang cách ly (config/quarantine.json): project chromium bỏ qua, giống playwright.config.ts */
+export function quarantinedIds(): Set<string> {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config', 'quarantine.json'), 'utf8'));
+    return new Set((raw.quarantined ?? []).map((q: { id?: string }) => String(q.id ?? '').trim()).filter(Boolean));
+  } catch { return new Set(); }
 }
 
 export interface TcSelection { run: string[]; excluded: { id: string; reason: string }[] }
@@ -78,9 +87,11 @@ export async function selectTcIds(file: string, ids: string[] | null, s: Suite, 
   const chromium = !s.filter.project || s.filter.project === 'chromium';
   const run: string[] = [];
   const excluded: TcSelection['excluded'] = [];
+  const quarantined = chromium ? quarantinedIds() : new Set<string>();
   for (const id of ids ?? m.auto) {
     if (!m.auto.includes(id)) excluded.push({ id, reason: 'chưa bật Chạy tự động (cột Note chưa có [Auto: Yes]) hoặc còn lỗi cú pháp' });
     else if (/-CS-\d+$/.test(id) && chromium) excluded.push({ id, reason: 'testcase đổi trạng thái, chỉ chạy ở project state-change (chế độ nâng cao)' });
+    else if (quarantined.has(id)) excluded.push({ id, reason: 'đang cách ly vì chạy chập chờn (config/quarantine.json), chạy riêng ở project quarantine' })
     else if (novice && m.writes.get(id)?.length) excluded.push({ id, reason: `có bước lưu/đổi dữ liệu (${m.writes.get(id)![0]}), chế độ người mới không chạy` });
     else run.push(id);
   }

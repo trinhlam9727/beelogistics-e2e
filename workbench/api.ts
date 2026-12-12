@@ -3,8 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFile } from 'node:child_process';
 import {
-  deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, normalizePlan, normalizeSuite, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
+  allSuites, deletePlan, deleteSuite, lintAll, loadPlans, loadSuites, nextSuiteId, normalizePlan, normalizeSuite, playwrightArgs, suiteEnv, upsertPlan, upsertSuite, type Suite,
 } from './store';
+import { countSuite, planCount, scopeCaseList, scopeOptions, selectScope } from './suite-module';
+import { effectiveStatus, planRuns, planSummary } from './results';
 import { WORKBENCH_HTML } from './ui';
 import { addFunction, addHarvestScreen, affectedTcs, buildTemplate, CASE_OPTIONS, checkSentences, harvestStatus, linesToSentences, nextTcId, PRIORITY_OPTIONS, ROLE_OPTIONS, saveModuleCase, SCREEN_KINDS, SEVERITY_OPTIONS, startHarvest, STATUS_OPTIONS, TEMPLATES, unitCatalog, unitsOverview } from './tc-module';
 import { listResults, readResult, runHistory, runStatus, startRun, stopRun } from './run';
@@ -34,7 +36,26 @@ async function readBody(req: http.IncomingMessage): Promise<any> {
 }
 
 /** Xem trước suite; suite chỉ có mã TC thì tìm file Excel cho từng mã như khi chạy thật */
-async function previewSuite(s: Suite) {
+export async function previewSuite(s: Suite) {
+  // U.9: suite theo module – hỏi chính Playwright (--list) từng file để xác nhận con số trên form
+  if (s.scope) {
+    const novice = getMode() === 'nguoi-moi';
+    const sel = await selectScope(s, novice);
+    const tests: { title: string; file: string; tags: string[] }[] = [];
+    const errors: string[] = [];
+    const args: string[] = [];
+    const excluded = sel.excluded.map((x) => ({ id: x.id, reason: `${x.reason} – ${x.unitLabel}` }));
+    for (const part of sel.parts) {
+      if (!part.run.length) continue;
+      const one = await listSuiteTests({ ...s, scope: undefined, filter: { files: ['tests/tc.spec.ts'], tcIds: part.run, tcFile: part.file } });
+      for (const t of one.tests ?? []) tests.push({ ...t, file: part.file });
+      if (one.error) errors.push(one.error);
+      args.push(`TC_FILE=${part.file}`, ...one.args);
+    }
+    if (sel.missing.length) errors.push('Testcase đã tick nhưng không còn trong file: ' + sel.missing.join(', '));
+    if (!tests.length && !errors.length) errors.push('Không có testcase nào sẽ chạy: xem bảng lý do bên dưới');
+    return { ok: true, tests, args, excluded, planned: sel.total, ...(errors.length ? { error: errors.join('\n') } : {}) };
+  }
   if (!tcOnlySuite(s)) return listSuiteTests(s);
   const r = await locateTcIds(s.filter.tcIds ?? []);
   const tests: { title: string; file: string; tags: string[] }[] = [];
@@ -58,6 +79,17 @@ async function previewSuite(s: Suite) {
   if (r.duplicates.length) errors.push('Mã có ở nhiều file (dùng file trong specs/modules/): ' + r.duplicates.join('; '));
   if (r.byFile.size && !tests.length && !errors.length) errors.push('Không có testcase nào sẽ chạy: xem bảng lý do bên dưới');
   return { ok: r.byFile.size > 0, tests, args, excluded, ...(errors.length ? { error: errors.join('\n') } : {}) };
+}
+
+/**
+ * "Dữ liệu trên TEST" của suite như người đang dùng sẽ thấy khi chạy.
+ * Suite theo module ở chế độ người mới: lượt chạy tự bỏ testcase có bước lưu/đổi dữ liệu nên luôn chỉ đọc.
+ */
+async function noviceImpact(s: Suite, novice: boolean): Promise<{ readOnly: boolean; reason: string }> {
+  const full = await suiteImpactDeep(s).catch(() => suiteImpact(s));
+  if (!novice || !s.scope || full.readOnly) return full;
+  const n = 'writing' in full ? (full as { writing: unknown[] }).writing.length : 0;
+  return { readOnly: true, reason: `Chế độ người mới chỉ chạy testcase chỉ đọc: bỏ ${n} testcase có bước lưu/đổi dữ liệu (ở chế độ Nâng cao suite này có ghi dữ liệu)` };
 }
 
 /** Liệt kê test mà suite chọn (playwright --list), không chạy test. Cần config/.env.<env> như khi chạy thật. */
@@ -118,9 +150,9 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(WORKBENCH_HTML);
     return true;
   }
-  if (p === '/workbench/tc.js') {
+  if (p === '/workbench/tc.js' || p === '/workbench/run.js') {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(fs.readFileSync(path.join(__dirname, 'ui-tc.js'), 'utf8'));
+    res.end(fs.readFileSync(path.join(__dirname, p.endsWith('tc.js') ? 'ui-tc.js' : 'ui-run.js'), 'utf8'));
     return true;
   }
   if (!p.startsWith('/api/qa/')) return false;
@@ -174,6 +206,15 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       const r = await startRun(k, String(body?.id ?? '').trim().toUpperCase());
       return send(res, r.ok ? 200 : 400, r.ok ? { ok: true, id: r.run!.id } : r), true;
     }
+  }
+  // U.11: ảnh chụp lúc fail (chỉ ảnh trong results/)
+  if (kind === 'file' && method === 'GET') {
+    const rel = String(url.searchParams.get('path') ?? '').replace(/\\/g, '/');
+    const abs = path.resolve(ROOT, rel);
+    if (!/^results\/[^]+\.(png|jpe?g)$/i.test(rel) || rel.includes('..') || !abs.startsWith(path.join(ROOT, 'results') + path.sep) || !fs.existsSync(abs)) return send(res, 404, { error: 'Không có ảnh này' }), true;
+    res.writeHead(200, { 'Content-Type': /\.png$/i.test(rel) ? 'image/png' : 'image/jpeg', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(abs));
+    return true;
   }
   if (kind === 'results' && method === 'GET') {
     if (!id) return send(res, 200, { results: listResults() }), true;
@@ -248,20 +289,51 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     }
   }
 
+  // U.9: module/submodule và testcase để tick trên form suite
+  if (kind === 'scopes' && method === 'GET' && !id) return send(res, 200, { scopes: await scopeOptions() }), true;
+  if (kind === 'suites' && method === 'POST' && id === 'count') {
+    try {
+      const b = await readBody(req);
+      const s = normalizeSuite({ ...b, id: b?.id || 'SUITE-DEM-THU' });
+      const novice = getMode() === 'nguoi-moi';
+      const c = await countSuite(s, novice);
+      const cases = s.scope ? await scopeCaseList(s, novice) : undefined;
+      const imp = await noviceImpact(s, novice);
+      return send(res, 200, { ...c, cases, impact: imp, nextId: s.scope ? nextSuiteId(s.scope.unit) : undefined }), true;
+    } catch (e) { return send(res, 400, { error: e instanceof Error ? e.message : String(e) }), true; }
+  }
+  if (kind === 'plans' && method === 'POST' && id === 'count') {
+    const b = await readBody(req);
+    return send(res, 200, await planCount(Array.isArray(b?.suites) ? b.suites.map(String) : [], getMode() === 'nguoi-moi')), true;
+  }
+  if (kind === 'plans' && method === 'GET' && id && action === 'summary') {
+    try { return send(res, 200, planSummary(id)), true; } catch (e) { return send(res, 404, { error: (e as Error).message }), true; }
+  }
+
   if (kind === 'suites') {
-    if (method === 'GET' && !id) return send(res, 200, { suites: await Promise.all(loadSuites().map(async (x) => ({ ...x, impact: await suiteImpactDeep(x).catch(() => suiteImpact(x)) }))), mode: getMode() }), true;
+    if (method === 'GET' && !id) {
+      const novice = getMode() === 'nguoi-moi';
+      const list = await Promise.all(allSuites().map(async (x) => ({
+        ...x,
+        impact: await noviceImpact(x, novice),
+        count: await countSuite(x, novice).then((c) => c.total).catch(() => null),
+      })));
+      return send(res, 200, { suites: list, mode: getMode() }), true;
+    }
     if (method === 'GET' && id && action === 'preview') {
-      const s = loadSuites().find((x) => x.id === id);
+      const s = allSuites().find((x) => x.id === id);
       if (!s) return send(res, 404, { error: 'Không có suite này' }), true;
       return send(res, 200, await previewSuite(s)), true;
     }
     if ((method === 'POST' || method === 'DELETE') && getMode() === 'nguoi-moi') {
       // G-05: người mới không sửa/xóa suite kỹ thuật (có test ghi dữ liệu) và chỉ tạo suite chỉ đọc
       const body = method === 'POST' ? await readBody(req) : null;
-      const old = id ? loadSuites().find((x) => x.id === id) : undefined;
+      const old = id ? allSuites().find((x) => x.id === id) : undefined;
+      if (old?.builtin) return send(res, 403, { ok: false, error: 'Suite mặc định theo module không sửa hay xóa được; bấm "Tạo suite từ đây" để tạo suite riêng.' }), true;
       if (old && !(await suiteImpactDeep(old)).readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới: ${old.id} là suite kỹ thuật (có test ghi dữ liệu), chỉ Lead QA sửa hoặc xóa được.` }), true;
       if (body) {
-        const imp = await suiteImpactDeep(normalizeSuite(body));
+        // Suite theo module: ở chế độ người mới lượt chạy tự bỏ testcase ghi dữ liệu, nên cho tạo
+        const imp = await noviceImpact(normalizeSuite({ ...body, id: body?.id || 'SUITE-DEM-THU' }), true);
         if (!imp.readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới chỉ tạo suite chỉ đọc: ${imp.reason}.` }), true;
         const r = upsertSuite(body, !id);
         return send(res, r.ok ? 200 : 400, r), true;
@@ -269,6 +341,7 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
       const r = deleteSuite(id!);
       return send(res, r.ok ? 200 : 400, r), true;
     }
+    if (id && allSuites().find((x) => x.id === id)?.builtin) return send(res, 403, { ok: false, error: 'Suite mặc định theo module không sửa hay xóa được; bấm "Tạo suite từ đây" để tạo suite riêng.' }), true;
     if (method === 'POST') {
       const body = await readBody(req);
       const r = upsertSuite(body, !id);
@@ -281,11 +354,14 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   }
 
   if (kind === 'plans') {
-    if (method === 'GET' && !id) return send(res, 200, { plans: loadPlans() }), true;
+    if (method === 'GET' && !id) {
+      const runs = planRuns();
+      return send(res, 200, { plans: loadPlans().map((p) => { const e = effectiveStatus(p, runs[p.id]); return { ...p, effectiveStatus: e.status, autoStatus: e.auto, lastRun: runs[p.id] ?? null }; }) }), true;
+    }
     if (method === 'GET' && id && action === 'preview') {
       const plan = loadPlans().find((x) => x.id === id);
       if (!plan) return send(res, 404, { error: 'Không có plan này' }), true;
-      const suites = loadSuites();
+      const suites = allSuites();
       const out = [];
       for (const sid of plan.suites) {
         const s = suites.find((x) => x.id === sid);
@@ -296,10 +372,10 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if ((method === 'POST' || method === 'DELETE') && getMode() === 'nguoi-moi') {
       const body = method === 'POST' ? await readBody(req) : null;
       const target = body ? normalizePlan(body) : loadPlans().find((x) => x.id === id);
-      const all = loadSuites();
+      const all = allSuites();
       for (const sid of [...(target?.suites ?? []), ...((id && loadPlans().find((x) => x.id === id)?.suites) || [])]) {
         const su = all.find((x) => x.id === sid);
-        if (su && !(await suiteImpactDeep(su)).readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới: plan có suite kỹ thuật ${sid}, chỉ Lead QA tạo, sửa hoặc xóa được.` }), true;
+        if (su && !(await noviceImpact(su, true)).readOnly) return send(res, 403, { ok: false, error: `Chế độ người mới: plan có suite kỹ thuật ${sid}, chỉ Lead QA tạo, sửa hoặc xóa được.` }), true;
       }
       if (body) { const r = upsertPlan(body, !id); return send(res, r.ok ? 200 : 400, r), true; }
       const r = deletePlan(id!);
