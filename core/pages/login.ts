@@ -2,7 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { defaultRole, loadProject, type LoginStep } from '../project';
-import { authFile, env } from '../env';
 import { inProject } from '../paths';
 import { describeCfg, locateCfg } from '../locator-cfg';
 
@@ -55,6 +54,8 @@ export async function loginRole(page: Page, role: string = defaultRole()): Promi
   const p = loadProject();
   const cfg = p.roles.find((r) => r.id === role);
   if (!cfg) throw new Error(`Vai "${role}" không có trong project.json (roles): ${p.roles.map((r) => r.id).join(', ')}`);
+  // Nạp env lúc gọi, không lúc import: ConfiguredLogin dùng được ở nơi không có file .env (test lõi, project mới)
+  const { env, authFile } = await import('../env');
   const acc = env.users[role];
   if (!acc?.user || !acc?.password) throw new Error(`Thiếu ${cfg.userVar} hoặc ${cfg.passVar} trong config/.env.${env.name} (tab Kiểm tra máy → Tài khoản)`);
   const login = new ConfiguredLogin(page);
