@@ -279,3 +279,23 @@ Làm theo file 07, mục 7.4–7.6 và các việc U.9–U.11.
   - 3 đáp án (`workbench/fixtures/onboarding/dap-an-bai-tap.json`) qua bộ kiểm bước không lỗi và đều chỉ đọc.
   - Tài liệu có đủ 4 hình và ghi đúng đáp án.
 - Còn lại: nghiệm thu "người chưa dùng đọc xong làm được bài tập trong 60 phút" phải do người thật làm, ở U.14 (pilot từ 21/12, cần tên người tham gia).
+
+## Sửa lỗ hổng giám sát G-17, G-18, G-19, G-21 (12/12)
+
+- **G-21**: khi một suite trong plan không đăng nhập được (lỗi môi trường), các suite sau không chạy nữa. Lý do: đăng nhập sai liên tiếp có thể khóa tài khoản TEST. Log ghi một dòng "Dừng các suite còn lại…", và trang kết quả ghi rõ lý do ở từng suite bị bỏ. Test: TC-WB-P04. Đã thử thật bằng plan 3 module với môi trường không vào được: lượt 1 lỗi, 4 lượt sau đều "stopped" và không đăng nhập lại.
+- **G-17**: plan chạy xong thật thì trạng thái tự chuyển Running → Done (TC-WB-P03). Nếu lần chạy bị dừng hoặc lỗi môi trường, plan giữ trạng thái Lead đặt, và danh sách plan ghi thêm một dòng nói rõ lý do ("Lần chạy gần nhất chưa xong (lỗi môi trường), trạng thái giữ nguyên"). Vì vậy không còn trường hợp trạng thái đứng yên mà không có lời giải thích.
+- **G-18**: mục "Nên làm" khớp với từng nguyên nhân:
+
+  | Nguyên nhân | Nên làm |
+  |---|---|
+  | Thiếu trình duyệt | Bấm đúp `cai-dat.bat` |
+  | Sai mật khẩu | Vào tab Kiểm tra máy, và đừng chạy lại khi chưa sửa |
+  | Tài khoản chưa cấu hình | Đăng nhập tay thử, rồi báo dev |
+  | TEST trả 5xx | Báo dev |
+  | Không kết nối được | Kiểm tra mạng hoặc VPN |
+
+  Người mới không còn phải gõ lệnh.
+- **G-19**:
+  - Câu "chưa có keyword cho X | Y" đổi thành "Bộ chạy chưa hỗ trợ loại bước "X Y"".
+  - Chân trang tab Chạy chỉ hiện `config/.env.<môi trường>` và `ALLOW_IRREVERSIBLE` ở chế độ Nâng cao. Người mới thấy câu thường.
+  - Dòng đăng nhập hiện là "(bước chuẩn bị)" và giữ nguyên tiêu đề "Đăng nhập …". Trước đây tiêu đề bị cắt mất chữ đầu, vì chỉ được bỏ mã khi tiêu đề bắt đầu đúng bằng mã đó.
