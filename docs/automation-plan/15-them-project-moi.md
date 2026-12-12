@@ -1,6 +1,6 @@
 # Thêm một project mới vào QA Workbench (S.7.2, dành cho Lead QA)
 
-Tài liệu này dành cho Lead QA. Nó hướng dẫn đưa một hệ thống mới (ví dụ phần mềm kế toán) vào kiểm thử tự động mà không phải sửa mã. Làm hết các bước mất khoảng 30 phút, chưa tính thời gian viết testcase. Hình trong tài liệu chụp trên Workbench thật, với project mẫu "Demo 2". Q-GATE D4–D10 đi đúng các bước này trên Ubuntu và Windows.
+Tài liệu này dành cho Lead QA. Nó hướng dẫn đưa một hệ thống mới (ví dụ phần mềm kế toán) vào kiểm thử tự động mà không phải sửa mã. Làm hết các bước mất khoảng 30 phút, chưa tính thời gian viết testcase. Hình trong tài liệu chụp trên Workbench thật, với project mẫu "Demo 2". Q-GATE D4–D10 (tạo, thiết lập, chạy) và P1–P4 (gửi lên GitHub, máy FMS lấy bản mới) đi đúng các bước này trên Ubuntu và Windows.
 
 ## 1. Lõi là gì, project là gì
 
@@ -94,11 +94,21 @@ Từ đây làm giống FMS, theo [hướng dẫn nhập môn](08-huong-dan-nhap
 
 ![Kết quả lần chạy đầu](hinh-project-moi/l-ket-qua.png)
 
-**Bước 8. Gửi project mới lên GitHub**
-Giới hạn hiện tại (gap G-44, đã báo giám sát): nút **1.6 Đồng bộ GitHub** chỉ gửi testcase, suite, plan, module, màn và nhãn. Nó chưa gửi `project.json` của project mới. Trong lúc G-44 chưa sửa:
-- Gửi thư mục `projects/<mã>` lần đầu bằng GitHub Desktop: tạo nhánh riêng (không dùng main), chọn mọi file trong `projects/<mã>` (Desktop tự bỏ qua `.env`, `.auth`, `.runner`, `results`), commit, đẩy lên, mở PR. Người làm automation duyệt và gộp.
-- Trước khi PR đó gộp, nút "Lấy bản mới nhất" của project khác trên cùng máy có thể báo "Máy có file không phải testcase bị sửa". Đó là các file của project mới, đừng bấm Discard. Chờ PR gộp rồi lấy bản mới lại.
-- Sau lần gửi đầu, các thay đổi testcase, suite, màn và nhãn của project mới gửi bằng 1.6 Đồng bộ GitHub như với FMS.
+**Bước 8. Gửi project mới lên GitHub (trang 1.6 Đồng bộ GitHub)**
+Project mới chỉ có trên máy này cho tới khi được gửi lên. Trong lúc đó, trang 1.6 của project khác (ví dụ FMS) ghi "Project "<mã>" có N file mới hoặc đã sửa trên máy". Dòng này chỉ để nhắc. FMS vẫn bấm "Lấy bản mới nhất" bình thường.
+
+![Trang 1.6 của FMS nhắc project mới chưa gửi](hinh-project-moi/m-dong-bo-fms.png)
+
+1. Đang mở project mới (chân menu ghi tên project mới), chọn **1.6 Đồng bộ GitHub**. Khung trạng thái liệt kê các file sẽ gửi: `project.json`, `README.md`, `config/.env.example`, module, màn, nhãn, testcase, suite.
+2. Ghi ngắn vào ô **Bạn đã thay đổi gì** (ví dụ "Thêm project Kế toán"), ghi **Tên bạn**, rồi bấm **⬆ Đồng bộ lên**.
+3. Thấy "Xong." là đã gửi lên một **bản gửi duyệt** riêng (nhánh `wb/…`), không ghi thẳng vào bản chính. Khung trạng thái ghi "chờ Lead QA gộp". Người làm automation (hoặc Lead) mở link, duyệt và gộp trên GitHub.
+4. Gộp xong, bấm **⬇ Lấy bản mới nhất** để máy về bản chính. Các máy khác bấm "Lấy bản mới nhất" là có project mới.
+
+Mật khẩu, phiên đăng nhập và PIN không bao giờ được gửi. Workbench luôn chặn các file `.env` (trừ `.env.example`), `.auth`, `.runner`. Nếu `config/.env.example` lỡ có giá trị thật ở biến tài khoản hay mật khẩu, Workbench chặn cả lượt gửi và báo tên biến. Xóa giá trị trong file đó rồi gửi lại.
+
+![Trước khi bấm Đồng bộ lên](hinh-project-moi/n-dong-bo-len.png)
+
+![Đã gửi, chờ Lead QA gộp](hinh-project-moi/o-dong-bo-xong.png)
 
 ## 4. Kiểm lại sau khi làm xong
 
@@ -120,3 +130,5 @@ Giới hạn hiện tại (gap G-44, đã báo giám sát): nút **1.6 Đồng b
 | Không đổi được project, có câu báo đang chạy | Đang chạy test, đang đăng nhập hoặc đang thu nhãn. Chờ xong rồi đổi |
 | Đăng nhập báo "không thành công" | Kiểm mật khẩu ở 1.4, rồi kiểm 4 ô trang đăng nhập (bước 1) có đúng chữ trên màn không |
 | Thu nhãn màn báo lỗi | Xem câu lỗi trên dòng màn. Thường là đường dẫn sai: bấm **Sửa** ở dòng màn để sửa đường dẫn |
+| Đồng bộ lên báo ".env.example đang có giá trị thật ở …" | Mở `projects/<mã>/config/.env.example`, xóa giá trị sau dấu `=` của các biến được nêu (mật khẩu điền ở trang 1.4), bấm Đồng bộ lên lại |
+| Đồng bộ lên báo lỗi mạng hoặc quyền | Máy chưa đăng nhập GitHub. Xem trang 1.7 Kiểm tra máy, dòng Git; vẫn lỗi thì nhờ người làm automation gửi giúp thư mục `projects/<mã>` |
