@@ -1335,3 +1335,60 @@ test('TC-WB-G36 Workbench biết đang chạy bản lõi cũ sau khi lấy bản
   assert.ok(html.includes('id="ver-banner"') && html.includes("/api/qa/version"), 'trang có dải nhắc và hỏi phiên bản');
   assert.ok(html.includes('Chưa hỏi lại GitHub sau thao tác vừa rồi'), 'xem nhanh (không fetch) không nói là lỗi mạng');
 });
+
+// ---------- G-37: không kẹt trên bản gửi duyệt; nói rõ máy đang ở đâu; file không phải dữ liệu được giải thích ----------
+import { describeWhere, reviewTime } from './sync';
+test('TC-WB-G37 sau Đồng bộ lên: báo "bản gửi duyệt lúc …"; Lấy bản mới khi chưa gộp thì giữ thay đổi và lấy thêm main; đã gộp (merge hoặc squash) thì về bản chính; file chỉ đổi xuống dòng tự bỏ; file sửa thật thì nói rõ file nào và cách xử lý', () => inTmp(async (dir) => {
+  assert.equal(reviewTime('wb/desktop-jrep4qd-20261213-0003'), '00:03 ngày 13/12');
+  assert.match(describeWhere('main'), /bản chính/);
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work); g(work, 'config', 'core.autocrlf', 'false');
+  fs.mkdirSync(path.join(work, 'qa')); fs.writeFileSync(path.join(work, 'qa', 'suites.json'), '[]');
+  fs.writeFileSync(path.join(work, 'qa.js'), 'a\nb\n');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  // Máy thứ hai (Lead) để đẩy thay đổi lên main
+  const lead = path.join(dir, 'lead'); g(dir, 'clone', '-q', remote, lead); g(lead, 'config', 'user.email', 'l@t'); g(lead, 'config', 'user.name', 'lead');
+  process.chdir(work);
+
+  // 1) Đồng bộ lên → máy ở bản gửi duyệt, câu nói rõ
+  fs.writeFileSync('qa/suites.json', '[{"id":"SUITE-A"}]');
+  const up = await syncUp('Thêm suite A', 'Trinh');
+  assert.equal(up.ok, true, up.error ?? "");
+  let st = await syncStatus(true);
+  assert.equal(st.review?.merged, false);
+  assert.match(st.where!, /bản gửi duyệt lúc \d\d:\d\d ngày \d\d\/\d\d, chưa về bản chính/);
+
+  // 2) Chưa gộp: Lấy bản mới → vẫn ở wb/, giữ suite A, có thêm thay đổi mới của main
+  fs.writeFileSync(path.join(lead, 'NEW.md'), 'x'); g(lead, 'add', '-A'); g(lead, 'commit', '-qm', 'lead'); g(lead, 'push', '-q', 'origin', 'main');
+  let down = await syncDown();
+  assert.equal(down.ok, true, down.error ?? "");
+  assert.match(down.log.join(' '), /chưa được Lead QA gộp: máy vẫn ở bản gửi duyệt/);
+  assert.match(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), /^wb\//);
+  assert.ok(fs.existsSync('NEW.md') && fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'));
+
+  // 3) Lead gộp bản gửi duyệt (squash) → Lấy bản mới đưa máy về main
+  g(lead, 'pull', '-q', 'origin', 'main'); g(lead, 'fetch', '-q', 'origin', up.branch!);
+  g(lead, 'merge', '--squash', `origin/${up.branch}`); g(lead, 'commit', '-qm', 'squash wb'); g(lead, 'push', '-q', 'origin', 'main');
+  st = await syncStatus(true);
+  assert.equal(st.review?.merged, true, 'squash cũng nhận ra đã gộp');
+  assert.match(st.where!, /đã được Lead QA gộp vào bản chính/);
+
+  // 4) File không phải dữ liệu: chỉ đổi xuống dòng → tự bỏ; sửa thật → dừng, nói rõ file và cách xử lý
+  fs.writeFileSync('qa.js', 'a\r\nb\r\n');
+  fs.writeFileSync('server.ts', '//moi');
+  g(work, 'add', 'server.ts'); g(work, 'commit', '-qm', 'tmp'); g(work, 'reset', '-q', '--soft', 'HEAD~1'); g(work, 'reset', '-q');
+  st = await syncStatus(false);
+  assert.deepEqual(st.eolOnly, ['qa.js']);
+  down = await syncDown();
+  assert.equal(down.ok, false);
+  assert.match(down.error!, /file không phải testcase bị sửa: server\.ts.*Discard changes/);
+  assert.match(down.log.join(' '), /chỉ khác ký tự xuống dòng .*qa\.js/);
+  assert.equal(fs.readFileSync('qa.js', 'utf8'), 'a\nb\n', 'đã bỏ thay đổi xuống dòng');
+  fs.rmSync('server.ts');
+  down = await syncDown();
+  assert.equal(down.ok, true, down.error ?? "");
+  assert.equal(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', 'đã về bản chính');
+  assert.match(down.log.join(' '), /đã được gộp vào bản chính: đã đưa máy về bản chính/);
+  assert.match(down.where!, /Máy đang ở bản chính/);
+  assert.ok(fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'), 'thay đổi đã nằm trong main');
+}));

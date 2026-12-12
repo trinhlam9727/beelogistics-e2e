@@ -622,14 +622,19 @@ async function loadSync(fetchMain) {
   box.innerHTML = '';
   if (!r.ok) { box.appendChild(el('div', r.error || 'Lỗi', 'msg err')); return; }
   const lines = [];
-  lines.push('Nhánh đang dùng: ' + r.branch + (r.onMain ? ' (main)' : ''));
+  // G-37: luôn nói máy đang ở bản nào bằng lời thường; tên nhánh chỉ hiện ở Nâng cao
+  lines.push(r.where || '');
+  if (document.body.classList.contains('m-nang-cao')) lines.push('Nhánh: ' + r.branch);
   // G-36: chỉ báo "không kiểm tra được GitHub" khi đã thử lấy bản mới mà lỗi; lần xem nhanh (không hỏi GitHub) thì nói rõ là chưa kiểm
   if (r.behindMain > 0) lines.push('Máy đang chậm ' + r.behindMain + ' thay đổi so với main trên GitHub' + (r.dataChanges.length ? ': bấm Đồng bộ lên, hệ thống tự gộp bản mới.' : ': bấm Lấy bản mới nhất.'));
   else if (r.fetched) lines.push('Đã khớp bản mới nhất của main.');
   else if (fetchMain) lines.push('Không kiểm tra được GitHub (mạng hoặc đăng nhập Git). Bấm Kiểm tra lại sau ít phút.');
   else lines.push('Chưa hỏi lại GitHub sau thao tác vừa rồi; bấm Kiểm tra lại để xem máy có chậm so với main không.');
-  lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ: ' + r.dataChanges.join(', ') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
-  if (r.otherChanges.length) lines.push('Có ' + r.otherChanges.length + ' file khác (code, cấu hình) bị sửa trên máy, sẽ KHÔNG được đồng bộ: ' + r.otherChanges.slice(0, 8).join(', '));
+  const adv = document.body.classList.contains('m-nang-cao');
+  lines.push(r.dataChanges.length ? r.dataChanges.length + ' file testcase/suite/plan chưa đồng bộ' + (adv ? ': ' + r.dataChanges.join(', ') : '.') : 'Không có thay đổi testcase/suite/plan nào chưa đồng bộ.');
+  const real = r.otherChanges.filter((f) => !(r.eolOnly || []).includes(f));
+  if ((r.eolOnly || []).length) lines.push((r.eolOnly || []).length + ' file chỉ khác ký tự xuống dòng (không phải thay đổi thật): "Lấy bản mới nhất" sẽ tự bỏ.');
+  if (real.length) lines.push('Có ' + real.length + ' file không phải testcase bị sửa trên máy, sẽ KHÔNG được đồng bộ' + (adv ? ': ' + real.slice(0, 8).join(', ') : '') + '. Nếu không cố ý sửa: GitHub Desktop → chuột phải file → Discard changes.');
   box.appendChild(el('div', lines.join('\\n'), 'msg ' + (r.behindMain > 0 || r.otherChanges.length || (fetchMain && !r.fetched) ? 'warn' : 'ok')));
   $('sync-dot').textContent = r.dataChanges.length ? '•' : '';
 }

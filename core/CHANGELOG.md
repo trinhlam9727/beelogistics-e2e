@@ -7,7 +7,12 @@ Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/pac
 - G-31: `tools/login-role.ts` và `workbench/session.ts`: nút "Đăng nhập và lưu phiên" ở dòng tài khoản của Kiểm tra máy; Kiểm tra máy nói rõ vai nào chưa có phiên và thu nhãn cần đăng nhập trước.
 - G-33: thu nhãn chọn tất cả hoặc một số màn (`POST units/:key/harvest` nhận `screens`); chỉ màn đã chọn bị ghi lại nhãn; màn không thuộc module hoặc chưa có đường dẫn bị từ chối bằng lời thường.
 - G-36: dải "Có bản mới của Workbench" khi lõi trên đĩa khác bản đang chạy (`GET /api/qa/version`); tab Đồng bộ không còn báo "Không kiểm tra được GitHub" khi chỉ xem nhanh sau thao tác.
+- G-37: tab Đồng bộ luôn nói máy đang ở bản nào bằng lời thường (bản chính / bản gửi duyệt lúc … , đã gộp chưa). "Lấy bản mới nhất" khi đang ở bản gửi duyệt: đã được gộp (merge hoặc squash) thì đưa máy về bản chính; chưa gộp thì giữ thay đổi và lấy thêm bản mới của main. File không phải dữ liệu chỉ khác ký tự xuống dòng thì tự bỏ; sửa thật thì nói rõ file nào và cách xử lý.
 - Lệnh con (thu nhãn, đăng nhập) tìm `tsx` cả trong project và trong lõi.
+
+## 0.5.3 – 13/12/2026
+- G-32: `package.json` có `exports` (`"./*": "./*.ts"`): `import('@qa/core/...')` chạy được cả khi Playwright nạp mã (trước đây báo "Cannot find module", đăng nhập kiểu mới của project hỏng trên máy thật). (Gói pack cài ngoài repo còn cần bản JS dựng sẵn: G-34, thread bộ cài.)
+- `tests-pw/`: kiểm import qua Playwright cho từng project (`npm run -w core test:imports`): mọi đường `@qa/core/*` project dùng nạp được bằng import động; mọi file của project có dùng lõi nạp được bằng import tĩnh với tsconfig của project. CI chạy bước này.
 
 ## 0.5.2 – 13/12/2026
 - `tools/migrate-layout.ts`: thêm `--dry-run` (chỉ in việc sẽ làm), `--backup <thư mục>` và `--backup-auto` (sao lưu đúng các mục sẽ chuyển ra thư mục `-sao-luu-<giờ>` cạnh repo; không có gì chuyển thì không tạo). Hàm mới `legacyLocalItems()`, `legacyLeftovers()`.

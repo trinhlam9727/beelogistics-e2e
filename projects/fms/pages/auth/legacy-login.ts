@@ -2,6 +2,8 @@ import { expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { env, authFile } from '@utils/env';
+// G-32: import tĩnh. `await import('@qa/core/pages/login')` hỏng khi chạy qua Playwright (đường con của gói không có đuôi .ts)
+import { loginRole } from '@qa/core/pages/login';
 
 /**
  * Cách đăng nhập cũ viết tay (trước S.3), giữ làm phương án dự phòng.
@@ -30,6 +32,5 @@ export async function legacyLogin(page: Page, role: string): Promise<string> {
 /** Đăng nhập một vai: mặc định theo project.json, FMS_LEGACY_LOGIN=1 thì theo cách cũ */
 export async function fmsLogin(page: Page, role: string): Promise<string> {
   if (process.env.FMS_LEGACY_LOGIN === '1') return legacyLogin(page, role);
-  const { loginRole } = await import('@qa/core/pages/login');
   return loginRole(page, role);
 }
