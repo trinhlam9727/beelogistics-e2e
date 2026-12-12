@@ -33,13 +33,15 @@ test('TC-PACK-01 npm run core:pack dựng gói JS: không còn .ts nguồn, mỗ
   const r = spawnSync(process.execPath, [path.join(__dirname, 'dong-goi-loi.js')], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.ok(fs.existsSync(tgz), `không có ${tgz}`);
-  const list = spawnSync('tar', ['-tzf', tgz], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean).map((f) => f.replace(/^package\//, ''));
+  // Windows: gọi tar với tên file trong thư mục của gói (tar của Git hiểu "C:\\…" là máy ở xa) và tách dòng cả \r\n
+  const tar = (...a) => spawnSync('tar', a, { cwd: path.dirname(tgz), encoding: 'utf8' });
+  const list = tar('-tzf', path.basename(tgz)).stdout.split(/\r?\n/).filter(Boolean).map((f) => f.replace(/^package\//, ''));
   assert.deepEqual(list.filter((f) => f.endsWith('.ts') && !f.endsWith('.d.ts')), [], 'không còn .ts nguồn');
   assert.deepEqual(list.filter((f) => /\.test\.|fixtures\/|tests-pw\//.test(f)), [], 'không đóng gói test');
   for (const need of ['bin/qa.js', 'server.js', 'server.d.ts', 'playwright/config.js', 'playwright/default.config.js', 'playwright/keyword/tests/tc.spec.js', 'playwright/setup/auth.setup.js', 'tools/local-app.js', 'workbench/ui-tc.js']) {
     assert.ok(list.includes(need), `gói thiếu ${need}`);
   }
-  const pkg = JSON.parse(spawnSync('tar', ['-xzOf', tgz, 'package/package.json'], { encoding: 'utf8' }).stdout);
+  const pkg = JSON.parse(tar('-xzOf', path.basename(tgz), 'package/package.json').stdout);
   assert.deepEqual(pkg.exports['./*'], { types: './*.d.ts', default: './*.js' });
   assert.equal(pkg.version, version);
 });
