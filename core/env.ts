@@ -1,5 +1,4 @@
-import dotenv from 'dotenv';
-import fs from 'fs';
+import { loadEnvFile } from './env-file';
 import { inProject } from './paths';
 import { defaultRole, loadProject } from './project';
 /** Môi trường hợp lệ: theo project.json (environments), không khai thì dev/test/uat */
@@ -19,7 +18,7 @@ if (!ALLOWED.includes(ENV_NAME)) {
 
 // 2. Nạp file config/.env.<tên>
 const file = inProject(`config/.env.${ENV_NAME}`);
-if (fs.existsSync(file)) dotenv.config({ path: file, quiet: true });
+loadEnvFile(file);
 // Trên CI không có file → biến đã được truyền từ Secrets
 
 // 3. Hàm lấy biến bắt buộc / tuỳ chọn

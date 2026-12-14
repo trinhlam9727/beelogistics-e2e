@@ -2,6 +2,15 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.6.4 – 13/12/2026 (Q-GATE, PR 56)
+Cổng chất lượng Q-GATE: test đi đúng đường người dùng thật (Workbench thật, git thật, trang giả lập) và chạy cả trên Windows. Bộ hành trình tìm ra 5 lỗi thật, đã sửa ở đây:
+- `env-file.ts` (mới) `loadEnvFile()`: sửa tài khoản ở khung Tài khoản rồi bấm Đăng nhập (hoặc Chạy) vẫn dùng mật khẩu cũ tới khi mở lại Workbench, vì Workbench nạp `.env` vào `process.env` lúc khởi động và tiến trình con kế thừa giá trị cũ. Nay biến lấy từ file luôn đọc lại từ file (Workbench nạp lại ngay khi Lưu; tiến trình con nạp lại khi chạy), biến đặt từ ngoài (Secrets CI, `set X=…`) vẫn thắng. Test TC-QG-ENV01.
+- `project.ts` `projectBaseUrl()`, `requiredEnvVars()`; `workbench/health.ts`: project.json đã có `baseUrl` cho môi trường thì Kiểm tra máy không báo đỏ "Thiếu BASE_URL" và Tổng quan không báo "Chưa điền địa chỉ web"; kiểm vào được web dùng địa chỉ của project.json khi máy không đặt BASE_URL.
+- `runner/keywords/check.ts`: câu "Kiểm tra thấy chữ" lỗi strict mode khi chữ có ở 2 chỗ (menu và tiêu đề); nay lấy chỗ đầu tiên đang hiện.
+- `workbench/sync.ts`: thu nhãn ghi `config/labels.harvested.json` (file sinh ra, đã có trong git) nên "Lấy bản mới nhất" bị chặn "Máy có 1 file không phải testcase bị sửa". File này bỏ khỏi git (`.gitignore`); `GENERATED_PATHS` không chặn lấy bản mới; máy bản cũ còn theo dõi file thì Lấy bản mới cất nhãn trên máy, lấy bản mới rồi trả lại.
+- `tools/check-core.ts`: đường dẫn file trong báo lỗi dùng `/` cả trên Windows (TC-CORE-S10 đỏ trên windows-latest).
+- Bộ test hành trình ở `tests-journey/` gốc repo (không nằm trong lõi vì dùng project demo và FMS; `npm run test:journey`): hành trình demo J1–J13 (đăng nhập sai/đúng, PIN, thêm/sửa màn, thu nhãn 1 màn, viết TC bằng câu, suite, chạy, G-39 lint, Đồng bộ lên remote git giả, Lead gộp, Lấy bản mới) và FMS F1–F5 (project.json FMS, `login.path` "/login" tương đối, trang đăng nhập giả lập, chuyển máy bản cũ). Tài liệu `docs/automation-plan/13-cong-chat-luong.md`.
+
 ## 0.6.3 – 13/12/2026
 - G-42: đăng nhập từ Workbench (nút "Đăng nhập và lưu phiên"/"Đăng nhập lại" → `tools/login-role.ts`) hỏng với "Cannot navigate to invalid URL" vì trang không có baseURL mà `login.path` là đường tương đối. Sửa hai lớp: `login-role.ts` mở trang có `baseURL` của môi trường; `ConfiguredLogin(page, baseUrl)` tự ghép `login.path` với địa chỉ môi trường (`loginUrl()`), trang không có địa chỉ thì báo câu thường. `loginRole()` truyền địa chỉ môi trường.
 - G-41: kết quả đăng nhập hiện ở ô riêng dưới bảng Kiểm tra máy, không còn bị "Đang kiểm tra…" ghi đè; đăng nhập hỏng thì dòng vai đỏ, kèm câu lỗi dễ hiểu và giờ thử.

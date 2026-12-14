@@ -144,9 +144,13 @@ export function excelRole(id: string, p = loadProject()): string { const r = p.r
 export function roleOptions(p = loadProject()): string[] { return p.roleOptions ?? p.roles.map((r) => r.excelRole ?? r.label); }
 /** Vai hiện ở Kiểm tra máy */
 export function healthRoles(p = loadProject()): RoleCfg[] { return p.roles.filter((r) => r.showInHealth !== false); }
-/** Biến môi trường bắt buộc để chạy (BASE_URL + tài khoản các vai bắt buộc) */
-export function requiredEnvVars(p = loadProject()): string[] {
-  return ['BASE_URL', ...p.roles.filter((r) => r.required).flatMap((r) => [r.userVar, r.passVar])];
+/** Địa chỉ web mặc định của môi trường trong project.json (máy không cần đặt BASE_URL khi có) */
+export function projectBaseUrl(envName = (process.env.TEST_ENV ?? 'test').toLowerCase(), p = loadProject()): string {
+  return (p.environments?.[envName]?.baseUrl ?? '').trim();
+}
+/** Biến môi trường bắt buộc để chạy: BASE_URL (chỉ khi project.json không có địa chỉ cho môi trường này) + tài khoản các vai bắt buộc */
+export function requiredEnvVars(p = loadProject(), envName = (process.env.TEST_ENV ?? 'test').toLowerCase()): string[] {
+  return [...(projectBaseUrl(envName, p) ? [] : ['BASE_URL']), ...p.roles.filter((r) => r.required).flatMap((r) => [r.userVar, r.passVar])];
 }
 /** Mọi biến tài khoản mà project khai (để hiện có/không, không bao giờ hiện giá trị) */
 export function accountEnvVars(p = loadProject()): string[] {

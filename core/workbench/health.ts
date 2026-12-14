@@ -3,9 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { hasLeadPin } from './mode';
 import dotenv from 'dotenv';
+import { loadEnvFile } from '../env-file';
 import { readRunLock, describeLock } from '../runner/run-lock';
 import { projectRoot } from '../paths';
-import { healthRoles } from '../project';
+import { healthRoles, projectBaseUrl } from '../project';
 import { legacyLeftovers } from '../tools/migrate-layout';
 import { loginStatus } from './session';
 
@@ -70,8 +71,9 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
   } else {
     vars = dotenv.parse(fs.readFileSync(envFile));
     const base = (vars.BASE_URL ?? '').trim();
-    items.push(base
-      ? { id: 'envfile', label: `File config/.env.${envName}`, status: 'ok', detail: `Có file, BASE_URL = ${base}` }
+    const fromProject = projectBaseUrl(envName);
+    items.push(base || fromProject
+      ? { id: 'envfile', label: `File config/.env.${envName}`, status: 'ok', detail: base ? `Có file, BASE_URL = ${base}` : `Có file, địa chỉ theo project.json = ${fromProject}` }
       : { id: 'envfile', label: `File config/.env.${envName}`, status: 'fail', detail: 'Thiếu BASE_URL', fix: 'Điền "Địa chỉ môi trường test" ở khung Tài khoản đăng nhập bên dưới rồi bấm Lưu' });
   }
 
@@ -111,8 +113,8 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
     items.push({ id: 'role-' + r.role, label: `Tài khoản ${r.label}`, status, detail, fix, ...(action ? { action } : {}) });
   }
 
-  // 6. Vào được TEST
-  const base = (vars.BASE_URL ?? '').trim();
+  // 6. Vào được TEST (BASE_URL của máy, không có thì địa chỉ trong project.json như khi chạy test)
+  const base = (vars.BASE_URL ?? '').trim() || projectBaseUrl(envName);
   if (base) {
     try {
       const ctl = new AbortController();
@@ -224,5 +226,7 @@ export function saveEnvForm(values: Record<string, unknown>, envName = (process.
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, lines.join('\n').replace(/\n*$/, '\n'), 'utf8');
+  // Q-GATE: Workbench và mọi tiến trình con (đăng nhập, chạy suite) dùng ngay giá trị vừa lưu
+  if (envName === (process.env.TEST_ENV ?? 'test').toLowerCase()) loadEnvFile(file);
   return { ok: true, changed: Object.keys(updates) };
 }
