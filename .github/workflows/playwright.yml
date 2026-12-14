@@ -51,7 +51,7 @@ jobs:
       run: npm run lint-modules
     - name: Build Dashboard
       run: npm run dashboard:build
-    - name: Q-GATE hành trình người dùng (Workbench thật, git thật, trang giả lập; demo J1–J13, FMS F1–F5)
+    - name: Q-GATE hành trình người dùng (Workbench thật, git thật, trang giả lập; demo J1–J14, FMS F1–F5)
       run: npm run test:journey -- --trace off
     - name: Lưu ảnh và trạng thái trang khi Q-GATE đỏ (để xem câu máy báo)
       if: failure()
@@ -99,7 +99,7 @@ jobs:
       run: |
         npm run lint-modules
         npm run lint-qa
-    - name: Q-GATE hành trình người dùng trên Windows (demo J1–J13, FMS F1–F5)
+    - name: Q-GATE hành trình người dùng trên Windows (demo J1–J14, FMS F1–F5)
       run: npm run test:journey -- --trace off
     - name: Lưu ảnh và trạng thái trang khi Q-GATE đỏ (để xem câu máy báo)
       if: failure()

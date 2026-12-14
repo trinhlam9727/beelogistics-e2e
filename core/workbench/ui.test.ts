@@ -253,7 +253,7 @@ test('TC-WB-UI-15 Màn & nhãn tách 3 tab con; chưa chọn màn thì tab Nhãn
   await page.click('#t-project'); await page.locator('#pj-body tr').nth(1).waitFor();
   const rows = await page.locator('#pj-body tr').allTextContents();
   assert.equal(rows.length, 2);
-  assert.ok(rows.some((r) => /Đang mở/.test(r)) && rows.some((r) => /Dự án mẫu.*Có trên máy/.test(r)));
+  assert.ok(rows.some((r) => /Đang mở/.test(r)) && rows.some((r) => /Dự án mẫu.*Cấu hình lỗi/.test(r)), 'project.json thiếu vai: S.5 báo Cấu hình lỗi thay vì Có trên máy');
   await page.close();
 }));
 
@@ -361,6 +361,67 @@ test('TC-WB-UI-21 (DS 11) mọi trang: tiêu đề cột có scope=col; nút ch�
     for (const x of r) bad.push(name + ': ' + x);
   }
   assert.deepEqual([...new Set(bad)], []);
+  await page.close();
+}));
+
+test('TC-WB-UI-22 (S.5, tiêu chí d) trang 1.1: Lead tạo project mới trên giao diện, bấm Mở → hộp xác nhận → Workbench chuyển project không cài lại; lịch sử ghi; quay lại project cũ; mở Workbench lần sau vào project chọn gần nhất; project cấu hình lỗi không mở được', { timeout: 240_000 }, async (t) => withWorkbench(t, async (c) => {
+  await advanced(c.dir);
+  const page = await open(c);
+  await page.click('#t-project'); await page.locator('#pj-body tr').first().waitFor();
+  // Project "demo" của bản sao có project.json thiếu vai: nút Mở bị khóa, có lý do
+  const demoRow = page.locator('#pj-body tr', { hasText: 'Dự án mẫu' });
+  assert.match((await demoRow.textContent()) ?? '', /Cấu hình còn lỗi/);
+  assert.equal(await demoRow.getByRole('button', { name: 'Mở project này' }).isDisabled(), true);
+  // Tạo project mới qua form
+  await page.click('#pj-new');
+  await page.fill('#pj-title', 'Kế toán thử');
+  assert.equal(await page.inputValue('#pj-name'), 'ke-toan-thu', 'mã tự gợi ý từ tên, bỏ dấu');
+  await page.fill('#pj-url', 'https://ketoan.test');
+  await page.click('#pj-save'); await okToast(page);
+  const row = page.locator('#pj-body tr', { hasText: 'Kế toán thử' });
+  await row.waitFor();
+  assert.ok(fs.existsSync(path.join(path.dirname(c.dir), 'ke-toan-thu', 'project.json')));
+  // Mở project: hộp xác nhận, Hủy thì không đổi
+  await row.getByRole('button', { name: 'Mở project này' }).click();
+  await page.locator('.modal[role=dialog]').waitFor(); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#f-project').textContent(), 'FMS (Oxen One)', 'Hủy thì vẫn ở project cũ');
+  await row.getByRole('button', { name: 'Mở project này' }).click();
+  await page.locator('.modal[role=dialog]').getByRole('button', { name: 'Mở project' }).click();
+  await page.waitForFunction(() => document.getElementById('f-project')!.textContent === 'Kế toán thử', null, { timeout: 30_000 });
+  await page.locator('#toasts .toast.ok', { hasText: 'Đã mở project Kế toán thử' }).waitFor();
+  assert.equal(await page.locator('#f-mode').textContent(), 'Người mới', 'project mới có chế độ riêng');
+  assert.deepEqual(await visibleSections(page), ['v-home']);
+  // Trang 1.1 của project mới: dòng hiện tại + lịch sử có lần mở
+  await page.click('#t-project');
+  await page.waitForFunction(() => document.querySelectorAll('.hist[data-page="project"] .hist-body tr').length >= 1);
+  assert.match((await page.locator('.hist[data-page="project"] .hist-body tr').first().textContent()) ?? '', /Mở project Kế toán thử \(trước đó: FMS \(Oxen One\)\)/);
+  assert.match((await page.locator('#pj-body tr.sel').textContent()) ?? '', /Kế toán thử.*Đang mở/);
+  // Trang Kiểm tra máy đọc tài khoản theo project mới (biến KE_TOAN_THU_USER)
+  await page.click('#t-env'); await page.locator('#e-fields').waitFor();
+  assert.match(await page.locator('#e-fields').innerText(), /Người dùng/);
+  // Mở Workbench lần sau (khởi động lại máy chủ ở thư mục project cũ, không chỉ định project) → vào project chọn gần nhất
+  const { spawn, spawnSync } = await import('node:child_process');
+  const tsx = require.resolve('tsx/cli', { paths: [__dirname] });
+  const port = 31000 + Math.floor(Math.random() * 2000);
+  const env: NodeJS.ProcessEnv = { ...process.env, PORT: String(port) }; delete env.QA_PROJECT_DIR; delete env.TEST_ENV; delete env.NODE_TEST_CONTEXT;
+  const srv = spawn(process.execPath, [tsx, path.join(__dirname, '..', 'server.ts')], { cwd: c.dir, env, stdio: 'ignore' });
+  try {
+    let ctx: { project?: { title: string } } = {};
+    for (let i = 0; i < 100 && !ctx.project; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      ctx = await fetch(`http://127.0.0.1:${port}/api/qa/context`).then((r) => r.json()).catch(() => ({}));
+    }
+    assert.equal(ctx.project?.title, 'Kế toán thử', 'mở lại Workbench vào project chọn gần nhất');
+  } finally {
+    // Windows: tsx chạy server.ts trong tiến trình con; kill() chỉ dừng tiến trình cha → dừng cả cây (như tests-journey/world.ts)
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(srv.pid), '/T', '/F'], { windowsHide: true }); else srv.kill();
+  }
+  // Quay lại project cũ: chế độ Nâng cao và PIN của project cũ còn nguyên
+  await page.click('#t-project');
+  await page.locator('#pj-body tr', { hasText: 'FMS (Oxen One)' }).getByRole('button', { name: 'Mở project này' }).click();
+  await page.locator('.modal[role=dialog]').getByRole('button', { name: 'Mở project' }).click();
+  await page.waitForFunction(() => document.getElementById('f-project')!.textContent === 'FMS (Oxen One)', null, { timeout: 30_000 });
+  assert.equal(await page.locator('#f-mode').textContent(), 'Nâng cao');
   await page.close();
 }));
 

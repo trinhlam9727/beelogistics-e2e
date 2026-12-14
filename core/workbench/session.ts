@@ -103,3 +103,7 @@ export function switchEnv(env: string): { ok: boolean; error?: string } {
   for (const [k, v] of Object.entries(read(getEnvName()))) process.env[k] = v;
   return { ok: true };
 }
+
+/** S.5: đổi project thì quên kết quả đăng nhập của project cũ (đang đăng nhập thì không đổi được project) */
+export const loginBusy = () => job?.status === 'running';
+export function resetLoginJob(): void { if (!loginBusy()) job = null; }
