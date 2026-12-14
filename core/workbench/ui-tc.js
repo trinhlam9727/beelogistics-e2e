@@ -2,6 +2,8 @@
  * Chạy sau script chính của trang: dùng chung $, el, api, msg, opt, modeInfo. Mọi chữ từ dữ liệu gắn bằng textContent. */
 'use strict';
 
+/** Đếm số lần form testcase được mở (để lượt tải trang chạy song song không đóng form người dùng vừa mở) */
+let FORM_SHOWN = 0;
 let UNITS = null, MODS = [], UCAT = null, UCASES = [], UOPTS = null, curUnit = null, curTc = null, STEPS = [];
 const TC_FIELDS = ['Function', 'Coverage Category', 'Case', 'Summary', 'Role', 'Severity', 'Priority', 'Requirement Ref', 'Precondition', 'Input Data', 'Expected Results', 'Status', 'BugID'];
 const READY = { 'san-sang': ['ok', '🟢'], 'thieu-nhan': ['warn', '🟡'], 'chua-thu-thap': ['err', '⚪'] };
@@ -16,6 +18,7 @@ function optsWithCurrent(sel, values, cur, blank) {
 }
 
 async function initModuleTc(keep) {
+  const shown0 = FORM_SHOWN;
   if (!UOPTS) {
     UOPTS = await api('GET', '/api/qa/tc/templates');
     const t = $('u-tpl'); for (const x of UOPTS.templates) { const o = el('option', x.label); o.value = x.id; t.appendChild(o); }
@@ -28,10 +31,10 @@ async function initModuleTc(keep) {
   for (const x of MODS) { const us = UNITS.filter((u) => u.moduleId === x.id); const n = us.reduce((a, u) => a + u.cases, 0); const o = el('option', x.name + (n ? ' (' + n + ' TC)' : '')); o.value = x.id; m.appendChild(o); }
   m.value = cur;
   $('c-legacy').classList.toggle('hide', (modeInfo.mode || 'nguoi-moi') !== 'nang-cao');
-  await onModule(keep);
+  await onModule(keep, shown0);
 }
 
-async function onModule(keep) {
+async function onModule(keep, shown0) {
   const us = UNITS.filter((u) => u.moduleId === $('u-mod').value);
   const hasSub = us.length > 1 || (us[0] && us[0].subId);
   $('u-subbox').classList.toggle('hide', !hasSub);
@@ -40,10 +43,10 @@ async function onModule(keep) {
   s.innerHTML = '';
   for (const u of us) { const o = el('option', (u.subName || u.label) + (u.cases ? ' (' + u.cases + ' TC)' : '')); o.value = u.key; s.appendChild(o); }
   if (us.some((u) => u.key === prev)) s.value = prev;
-  await onUnit(keep);
+  await onUnit(keep, shown0);
 }
 
-async function onUnit(keep) {
+async function onUnit(keep, shown0 = FORM_SHOWN) {
   curUnit = UNITS.find((u) => u.key === $('u-sub').value) || null;
   if (!curUnit) return;
   UCAT = await api('GET', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/catalog');
@@ -56,7 +59,8 @@ async function onUnit(keep) {
   ts.classList.toggle('hide', !UCAT.screens.length); $('u-tpl').disabled = !UCAT.screens.length;
   UCASES = curUnit.exists ? ((await api('GET', '/api/qa/tc/cases?file=' + encodeURIComponent(curUnit.file))).cases || []) : [];
   renderUnitCases();
-  if (!keep) { $('t-form').classList.add('hide'); curTc = null; }
+  // G-46b: người dùng bấm "+ Testcase mới" trong lúc trang còn đang tải (form đã hiện sau khi bắt đầu tải) thì không đóng form của họ
+  if (!keep && FORM_SHOWN === shown0) { $('t-form').classList.add('hide'); curTc = null; }
 }
 
 function renderReady() {
@@ -150,6 +154,7 @@ async function openTc(c, preset) {
   $('t-out').innerHTML = '';
   STEPS = steps;
   renderSteps(); renderUnitCases();
+  FORM_SHOWN++;
   $('t-form').classList.remove('hide');
   $('t-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -236,6 +241,15 @@ function multiPick(values, chosen, onChange, extra, others) {
   return box;
 }
 function word(t) { return el('span', t, 'w'); }
+/** G-46 (DS 11): mọi ô trong câu của bước có tên truy cập: "Bước N: <chữ đứng trước ô>" (kèm gợi ý nếu có) */
+function nameStepControls(body, i) {
+  for (const c of body.querySelectorAll('input, select, textarea')) {
+    if (c.getAttribute('aria-label') || (c.labels && c.labels.length && [...c.labels].some((l) => l.textContent.trim()))) continue;
+    let w = c.previousElementSibling; while (w && !w.classList.contains('w')) w = w.previousElementSibling;
+    const parts = [w ? w.textContent.trim() : '', c.placeholder || ''].filter(Boolean);
+    c.setAttribute('aria-label', 'Bước ' + (i + 1) + ': ' + (parts.join(' – ') || 'giá trị'));
+  }
+}
 
 function stepWidgets(s, screen, rerender) {
   const W = []; const p = (s.parts = s.parts || {});
@@ -393,6 +407,7 @@ function renderSteps() {
     row.appendChild(kind);
     const body = el('span'); body.className = 'body'; body.dataset.testid = 'tc-step-body-' + (i + 1);
     for (const w of stepWidgets(s, scr[i], renderSteps)) body.appendChild(w);
+    nameStepControls(body, i);
     row.appendChild(body);
     const tools = el('span'); tools.className = 'tools';
     for (const [lab, title, fn] of [['↑', 'Lên', () => { if (i > 0) { [STEPS[i - 1], STEPS[i]] = [STEPS[i], STEPS[i - 1]]; } }], ['↓', 'Xuống', () => { if (i < STEPS.length - 1) { [STEPS[i + 1], STEPS[i]] = [STEPS[i], STEPS[i + 1]]; } }], ['⧉', 'Nhân đôi bước', () => { STEPS.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); }], ['✕', 'Xóa bước', () => { STEPS.splice(i, 1); }]]) {

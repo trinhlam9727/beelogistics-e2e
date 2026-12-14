@@ -364,6 +364,54 @@ test('TC-WB-UI-21 (DS 11) mọi trang: tiêu đề cột có scope=col; nút ch�
   await page.close();
 }));
 
+test('TC-WB-UI-26 (G-46, DS 11) mọi trang và các form mở bằng nút: mọi ô nhập, ô chọn, ô chữ dài đều có tên truy cập (label gắn với ô, aria-label hoặc aria-labelledby)', async (t) => withWorkbench(t, async (c) => {
+  await advanced(c.dir);
+  const page = await open(c);
+  const bad = new Set<string>();
+  const scan = async (where: string) => {
+    const r = await page.evaluate(() => {
+      const out: string[] = [];
+      document.querySelectorAll('input, select, textarea').forEach((n) => {
+        const e = n as HTMLInputElement;
+        if (e.type === 'hidden') return;
+        const lb = e.getAttribute('aria-labelledby');
+        const named = (e.labels && [...e.labels].some((l) => (l.textContent ?? '').trim())) || (e.getAttribute('aria-label') ?? '').trim() ||
+          (lb && lb.split(/\s+/).some((id) => (document.getElementById(id)?.textContent ?? '').trim()));
+        if (!named) out.push((e.id ? '#' + e.id : e.outerHTML.slice(0, 90)));
+      });
+      return out;
+    });
+    for (const x of r) bad.add(x + ' (' + where + ')');
+  };
+  for (const name of [...MENU, ...ADV_MENU]) {
+    await page.click('#t-' + name); await page.waitForTimeout(name === 'health' ? 1200 : 400);
+    await scan(name);
+  }
+  // Các form chỉ hiện khi bấm nút
+  const opens: [string, string][] = [['project', '#pj-new'], ['labels', '#l-add'], ['suite', '#s-new-top'], ['plan', '#p-new-top']];
+  for (const [name, btn] of opens) {
+    await page.click('#t-' + name); await page.waitForTimeout(400);
+    if (await page.locator(btn).isVisible()) { await page.click(btn); await page.waitForTimeout(500); }
+    await scan(name + ' sau khi bấm ' + btn);
+  }
+  // Câu của bước testcase: đổi bước 1 qua mọi loại câu, mỗi loại quét một lần (ô trong câu sinh động theo loại)
+  await page.click('#t-tc'); await page.waitForTimeout(400);
+  await page.waitForFunction(() => (document.getElementById('u-fn') as HTMLSelectElement).value !== '', null, { timeout: 30_000 });
+  await page.click('#u-new-top');
+  await page.locator('#t-form').waitFor({ state: 'visible' });
+  await scan('tc sau khi bấm #u-new-top');
+  const kinds = await page.locator('#t-steps .step select.kind').first().evaluate((k) => [...(k as HTMLSelectElement).options].map((o) => o.value));
+  assert.ok(kinds.length >= 20, 'có đủ loại câu: ' + kinds.length);
+  for (const k of kinds) {
+    await page.locator('#t-steps .step select.kind').first().selectOption(k);
+    await scan('tc bước loại ' + k);
+  }
+  // Mỗi ô chỉ cần báo một lần
+  const byId = new Map<string, string>(); for (const x of bad) { const k = x.split(' (')[0]; if (!byId.has(k)) byId.set(k, x); }
+  assert.deepEqual([...byId.values()], []);
+  await page.close();
+}));
+
 test('TC-WB-UI-22 (S.5, tiêu chí d) trang 1.1: Lead tạo project mới trên giao diện, bấm Mở → hộp xác nhận → Workbench chuyển project không cài lại; lịch sử ghi; quay lại project cũ; mở Workbench lần sau vào project chọn gần nhất; project cấu hình lỗi không mở được', { timeout: 240_000 }, async (t) => withWorkbench(t, async (c) => {
   await advanced(c.dir);
   const page = await open(c);
@@ -480,6 +528,21 @@ test('TC-WB-UI-25 (lỗi Q-GATE J4) quay lại trang 1.4 rồi gõ mật khẩu 
   await page.waitForFunction((n) => Number(document.body.dataset.toasts || 0) > n, before);
   assert.match(await page.locator('#toasts .toast.ok').last().innerText(), /Đã lưu 1 ô/);
   assert.equal(await page.inputValue('#e-f-' + key), '', 'lưu xong ô mật khẩu trống lại');
+  await page.close();
+}));
+
+test('TC-WB-UI-27 (lỗi lộ ra ở UI-26) quay lại trang 2.1 rồi bấm ngay "+ Testcase mới" khi danh sách testcase còn đang tải: form vừa mở không bị đóng', async (t) => withWorkbench(t, async (c) => {
+  const page = await open(c);
+  await page.click('#t-tc');
+  await page.waitForFunction(() => (document.getElementById('u-fn') as HTMLSelectElement).value !== '', null, { timeout: 30_000 });
+  await page.click('#t-home');
+  // Danh sách testcase trả chậm: lượt tải trang 2.1 kết thúc sau khi form đã mở
+  await page.route('**/api/qa/tc/cases**', async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.continue(); });
+  await page.click('#t-tc');
+  await page.click('#u-new-top');
+  await page.locator('#t-form').waitFor({ state: 'visible' });
+  await page.waitForTimeout(2500);
+  assert.equal(await page.locator('#t-form').isVisible(), true, 'form testcase vẫn mở sau khi trang tải xong');
   await page.close();
 }));
 

@@ -2,6 +2,31 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.8.2 – 13/12/2026 (chưa phát hành, G-45 + G-46, merge sau PR 62)
+- G-45 (Trung bình): lưu testcase ở 2.1, rồi sang 3.1 Suite trong cùng phiên trang, ô Module vẫn ghi "(chưa có testcase tự động)" cho tới khi tải lại trang.
+  - Nguyên nhân: danh sách module kèm số testcase (`SCOPES`) chỉ lấy một lần khi mở trang.
+  - Sửa: mỗi lần mở 3.1 Suite hoặc 3.2 Plan, Workbench lấy lại module, suite và plan từ máy chủ (`refreshSuitePlan`). Module và bộ lọc đang chọn được giữ nguyên.
+  - Ô "Lọc suite theo module" dựng lại, không còn nhân đôi lựa chọn.
+  - Q-GATE D8: ngay sau D7 (lưu 2 testcase, không tải lại trang), ô Module phải ghi "(2 tự động)". Bước này đỏ trên code cũ.
+- G-46 (Thấp, DS §11): mọi ô nhập, ô chọn, ô chữ dài đều có tên truy cập.
+  - 72 nhãn gắn `for=` với ô của nó.
+  - Ô không có nhãn hiện (lọc, tìm, PIN thu nhãn, tick chọn màn, chế độ) có `aria-label` hoặc `aria-labelledby`.
+  - Ô trong câu của bước testcase tự có tên "Bước N: <chữ đứng trước ô>".
+  - TC-WB-UI-26 quét toàn DOM ở mọi trang (chế độ Nâng cao), các form mở bằng nút (1.1, 1.3, 3.1, 3.2) và mọi loại câu của bước. Test này đỏ trên code cũ với khoảng 100 ô.
+- Lỗi lộ ra khi chạy UI-26 cùng cả bộ test: quay lại 2.1 rồi bấm ngay "+ Testcase mới" trong lúc danh sách testcase còn đang tải thì form vừa mở bị đóng.
+  - Nguyên nhân: lượt tải trang kết thúc sau đó và đóng form.
+  - Sửa: lượt tải chỉ đóng form khi không có form nào được mở từ lúc bắt đầu tải (`FORM_SHOWN`).
+  - TC-WB-UI-27 cho máy chủ trả danh sách chậm. Test này đỏ trên code cũ.
+- G-47 (Cao): bảng 1.7 Kiểm tra máy vẽ trùng dòng. Mỗi vai hiện 2–3 dòng, mỗi dòng một nút "Đăng nhập lại", khi bấm "Kiểm tra lại" hoặc mở lại trang trong lúc lượt kiểm trước chưa xong. Lỗi này làm J4 đỏ trên Windows ở PR 56.
+  - Nguyên nhân: mỗi lượt xóa bảng trước khi chờ máy chủ, nên các lượt trả về sau đều thêm dòng.
+  - Sửa (đã có từ 0.7.0, commit 17b73df, TC-WB-UI-23):
+    - đánh số lượt (`HEALTH_SEQ`), chỉ lượt mới nhất được vẽ;
+    - chỉ xóa bảng ngay trước khi vẽ;
+    - khóa nút trong lúc kiểm.
+  - Bổ sung ở bản này: trong lúc kiểm, nút ghi "Đang kiểm…".
+  - Q-GATE J4b cho máy chủ trả chậm, bấm nút ngay, rời trang rồi mở lại, sau đó đếm dòng mỗi mục phải đúng 1. Trên code cũ J4b đỏ với 3 dòng "Tài khoản Người dùng".
+- Test TC-WB-G31 lúc đỏ lúc xanh trên Windows. Lỗi nằm ở web giả trong test, không phải ở lõi. Nút Đăng nhập gọi `fetch('/submit')` rồi chuyển trang ngay, nên trình duyệt có thể hủy yêu cầu trước khi nó tới máy chủ. Khi đó đăng nhập vẫn thành công (log ghi "Phiên đăng nhập đã hết hạn: đăng nhập vai ops", mã thoát 0) nhưng bộ đếm ghi 0 lần. Đã sửa: nút chờ `/submit` xong rồi mới chuyển trang.
+
 ## 0.8.1 – 13/12/2026 (chưa phát hành, G-44, merge sau PR 60)
 - Sửa lỗi G-44 (mức Cao). Project mới tạo ở trang 1.1 không gửi lên GitHub được bằng Workbench, và còn chặn "Lấy bản mới nhất" của project đang mở:
   - file của project mới bị tính là "file không phải testcase bị sửa";

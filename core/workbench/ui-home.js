@@ -85,7 +85,7 @@ function goNext(n) {
 }
 (function addHomeFilter() {
   const bar = $('h-only').parentElement.parentElement;
-  const sel = el('select', ''); sel.id = 'h-filter'; sel.style.width = 'auto'; sel.style.marginLeft = '12px';
+  const sel = el('select', ''); sel.id = 'h-filter'; sel.setAttribute('aria-label', 'Lọc module theo trạng thái'); sel.style.width = 'auto'; sel.style.marginLeft = '12px';
   for (const [v, t] of [['', 'Mọi trạng thái'], ['phai-sua', '🔴 Phải sửa'], ['can-xem', '🟡 Cần xem'], ['chua-lam', '⚪ Chưa làm'], ['san-sang', '🟢 Sẵn sàng']]) { const o = el('option', t); o.value = v; sel.appendChild(o); }
   sel.onchange = renderHome; bar.appendChild(sel);
 })();
@@ -140,7 +140,7 @@ function renderScreens() {
   for (const x of list) {
     const tr = el('tr', '');
     // G-33: tick màn cần thu; mặc định tick màn lỗi hoặc chưa có nhãn; màn chưa có đường dẫn không tick được
-    const ck = el('td', '', 'adv-only'); const cb = el('input'); cb.type = 'checkbox'; cb.className = 'l-pick'; cb.value = x.name; cb.style.width = 'auto';
+    const ck = el('td', '', 'adv-only'); const cb = el('input'); cb.type = 'checkbox'; cb.className = 'l-pick'; cb.value = x.name; cb.setAttribute('aria-label', 'Chọn màn ' + x.name); cb.style.width = 'auto';
     cb.disabled = !x.url; cb.checked = Boolean(x.url) && (x.status === 'loi' || x.status === 'du-kien' || !x.elements);
     cb.title = x.url ? 'Chọn để thu nhãn màn này' : 'Chưa có đường dẫn nên chưa thu được: bấm Sửa ở dòng này để nhập đường dẫn';
     cb.onchange = updatePick; ck.appendChild(cb);

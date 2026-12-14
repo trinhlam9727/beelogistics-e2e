@@ -1211,13 +1211,15 @@ test('TC-WB-G28 mọi file cấu hình/testcase mà Workbench ghi đều nằm t
 import { roleSessions, startLogin, loginStatus } from './session';
 
 /** Trang mẫu: màn login giống FMS (chọn ENG, Username/Password, Login); mật khẩu đúng là "dung"; "/" chưa đăng nhập thì về /login */
+/** Web giả có trang đăng nhập. Nút Đăng nhập gửi /submit và CHỜ máy chủ nhận xong rồi mới chuyển trang:
+ * trước đây gửi rồi chuyển trang ngay, trình duyệt có thể hủy yêu cầu /submit nên bộ đếm lúc có lúc không (TC-WB-G31 đỏ trên Windows ở PR 63). */
 async function mockApp() {
   const http = await import('node:http');
   const hits = { login: 0, submit: 0 };
   const login = `<div role="combobox" tabindex="0" onclick="document.getElementById('lb').hidden=false">VIE</div>
     <ul role="listbox" id="lb" hidden><li role="option">VIE</li><li role="option" onclick="document.getElementById('go').textContent='Login';document.getElementById('lb').hidden=true">ENG</li></ul>
     <input placeholder="Enter username" id="u"><input placeholder="Enter password" type="password" id="p">
-    <button id="go" onclick="fetch('/submit');if(u.value&&p.value==='dung'&&this.textContent==='Login'){document.cookie='sid=1;path=/';location.href='/dashboard'}">Đăng nhập</button>`;
+    <button id="go" onclick="const ok=u.value&&p.value==='dung'&&this.textContent==='Login';fetch('/submit').finally(()=>{if(ok){document.cookie='sid=1;path=/';location.href='/dashboard'}})">Đăng nhập</button>`;
   const pages: Record<string, string> = {
     '/login': login,
     '/dashboard': '<header><span>ENG</span></header><main><h1>Dashboard</h1></main>',
