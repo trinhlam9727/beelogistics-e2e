@@ -546,6 +546,41 @@ test('TC-WB-UI-27 (lỗi lộ ra ở UI-26) quay lại trang 2.1 rồi bấm nga
   await page.close();
 }));
 
+test('TC-WB-UI-28 (G-48) nút biểu tượng và tiêu đề cột có thuộc tính truy cập NGAY khi tạo (không chờ lượt vẽ sau): el(), iconButton(), nút ↑/↓ trang 1.2, nút bước testcase', async (t) => withWorkbench(t, async (c) => {
+  await advanced(c.dir);
+  const page = await open(c);
+  // Mọi kiểm tra chạy trong cùng một lượt JS: MutationObserver/requestAnimationFrame chưa kịp chạy
+  const r = await page.evaluate(() => {
+    const w = window as unknown as Record<string, (...a: unknown[]) => HTMLElement>;
+    const out: Record<string, string | null> = {};
+    out.up = w.el('button', '↑').getAttribute('aria-label');
+    out.close = w.el('button', '✕').getAttribute('aria-label');
+    out.unknown = w.el('button', '◆').getAttribute('aria-label');
+    out.text = w.el('button', 'Lưu').getAttribute('aria-label');
+    out.th = w.el('th', 'Cột').getAttribute('scope');
+    const ib = w.iconButton('⧉', 'Nhân đôi bước', 's');
+    out.ib = ib.getAttribute('aria-label') + '|' + ib.title;
+    const td = w.actionsCell('M1', 'Module 1', 1, 3, true, true);
+    out.cell = [...td.querySelectorAll('button')].filter((b) => !/[\p{L}\p{N}]/u.test(b.textContent ?? '')).map((b) => b.textContent + '=' + b.getAttribute('aria-label')).join(',');
+    return out;
+  });
+  assert.deepEqual(r, {
+    up: 'Lên một bậc', close: 'Xóa dòng này', unknown: 'Thao tác', text: null, th: 'col',
+    ib: 'Nhân đôi bước|Nhân đôi bước', cell: '↑=Lên một bậc,↓=Xuống một bậc',
+  });
+  // Nút bước testcase: vẽ xong là có tên ngay
+  await page.click('#t-tc');
+  await page.waitForFunction(() => (document.getElementById('u-fn') as HTMLSelectElement).value !== '', null, { timeout: 30_000 });
+  await page.click('#u-new-top');
+  await page.locator('#t-form').waitFor({ state: 'visible' });
+  const step = await page.evaluate(() => {
+    (window as unknown as { renderSteps: () => void }).renderSteps();
+    return [...document.querySelectorAll('#t-steps .step .tools button')].map((b) => b.getAttribute('aria-label')).slice(0, 4).join(',');
+  });
+  assert.equal(step, 'Lên,Xuống,Nhân đôi bước,Xóa bước');
+  await page.close();
+}));
+
 test('TC-WB-UI-16 ảnh màn hình 1440, 1280, 992, 768, Người mới và Nâng cao (chỉ chạy khi đặt WB_SHOTS)', async (t) => {
   const out = process.env.WB_SHOTS;
   if (!out) { t.skip('không đặt WB_SHOTS'); return; }

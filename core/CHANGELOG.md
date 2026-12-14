@@ -2,6 +2,21 @@
 
 Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/package.json` và ghi một dòng ở đây. CI sẽ nhắc khi quên (S.4.2).
 
+## 0.8.3 – 14/12/2026 (chưa phát hành, G-48)
+- G-48 (Trung bình): TC-WB-UI-21 đỏ trên Windows ở main c49fac8. Trang 1.2 có 4 nút ↑/↓ lúc kiểm chưa có aria-label, chỉ có title.
+  - Nguyên nhân: aria-label của nút chỉ có biểu tượng và `scope=col` của tiêu đề cột được gắn ở lượt vẽ sau (MutationObserver → requestAnimationFrame → `a11yButtons`/`prepTables`). Máy chậm đọc trang trước khi các thuộc tính này kịp gắn.
+- Sửa tận gốc: thuộc tính gắn ngay lúc tạo phần tử.
+  - `el('button', '<biểu tượng>')` tự có aria-label lấy từ `ICON_LABEL` (đã chuyển từ ui-setup.js sang ui.ts). Biểu tượng lạ thì ghi "Thao tác".
+  - `el('th', …)` tự có `scope="col"`.
+  - Hàm mới `iconButton(icon, nhãn, class)` gắn aria-label và tooltip cùng lúc. Dùng cho nút ↑/↓ ở trang 1.2, các nút ↑ ↓ ⧉ ✕ của bước testcase và bảng bước keyword.
+  - `a11yButtons`/`prepTables` giữ lại làm lưới an toàn cho nút và bảng có sẵn trong HTML (gắn ngay lúc nạp trang).
+- Rà các chỗ khác gắn thuộc tính ở lượt sau:
+  - `a11yButtons` (aria-label nút biểu tượng): đã thay bằng gắn lúc tạo.
+  - `prepTables`: `scope=col` đã gắn lúc tạo. Còn lại khung cuộn bảng (`tbl-wrap`) và canh phải cột số vẫn làm ở lượt sau, nhưng chỉ ảnh hưởng hiển thị, không ảnh hưởng truy cập, và không test nào đọc ngay.
+  - Bộ lọc bảng (MutationObserver trên tbody): chỉ lọc lại khi đang gõ, không gắn thuộc tính.
+  - Tab con (MutationObserver class): đồng bộ aria-selected khi đổi tab, đã có test phím.
+- Test TC-WB-UI-28 kiểm trong cùng một lượt JS, trước khi MutationObserver hay requestAnimationFrame kịp chạy: `el()`, `iconButton()`, `actionsCell()` của trang 1.2 và nút bước testcase đều có tên ngay. Test đỏ trên code cũ: `iconButton` chưa có, `el('button','↑')` không có aria-label. Vẫn giữ UI-21.
+
 ## 0.8.2 – 13/12/2026 (chưa phát hành, G-45 + G-46, merge sau PR 62)
 - G-45 (Trung bình): lưu testcase ở 2.1, rồi sang 3.1 Suite trong cùng phiên trang, ô Module vẫn ghi "(chưa có testcase tự động)" cho tới khi tải lại trang.
   - Nguyên nhân: danh sách module kèm số testcase (`SCOPES`) chỉ lấy một lần khi mở trang.

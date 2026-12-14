@@ -416,7 +416,20 @@ export const workbenchHtml = () => `<!doctype html>
 <script>
 const $ = (id) => document.getElementById(id);
 const H = { 'Content-Type': 'application/json', 'x-workbench': '1' };
-function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+// G-48: thuộc tính truy cập gắn NGAY lúc tạo phần tử, không chờ MutationObserver/requestAnimationFrame (máy chậm có thể đọc trước khi kịp gắn).
+// Nút chỉ có biểu tượng (Design System 8.9 + 11): aria-label lấy từ ICON_LABEL; tiêu đề cột th: scope=col.
+const ICON_LABEL = { '↑': 'Lên một bậc', '↓': 'Xuống một bậc', '✕': 'Xóa dòng này', '×': 'Đóng', '▶': 'Chạy', '■': 'Dừng', '+': 'Thêm', '⧉': 'Nhân bản', '✎': 'Sửa' };
+const isIconText = (t) => !/[\\p{L}\\p{N}]/u.test(String(t ?? '').trim());
+function el(tag, text, cls) {
+  const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls;
+  if (tag === 'button' && text != null && String(text).trim() && isIconText(text)) e.setAttribute('aria-label', ICON_LABEL[String(text).trim()] || 'Thao tác');
+  if (tag === 'th') e.setAttribute('scope', 'col');
+  return e;
+}
+/** Nút chỉ có biểu tượng, có tên truy cập và tooltip ngay khi tạo: iconButton('↑', 'Lên một bậc', 's') */
+function iconButton(icon, label, cls) {
+  const b = el('button', icon, cls); b.setAttribute('aria-label', label); b.title = label; return b;
+}
 function lines(v) { return (v || '').split(/\\n/).map((x) => x.trim()).filter(Boolean); }
 // Báo trong trang chỉ cho lỗi và cảnh báo (cần giữ lại để đọc); báo thành công hiện bằng toast (Design System 8.10)
 // Kết quả thao tác "ok" ngắn đi ra toast (Design System 8.10). Ô trạng thái cần đọc lại (tình trạng máy, kết quả đăng nhập, nhật ký đồng bộ) giữ tại chỗ.
@@ -576,7 +589,7 @@ function stepRow(st) {
   fillComp();
   const tools = el('td');
   for (const [lab, fn] of [['↑', () => tr.previousSibling && tr.parentNode.insertBefore(tr, tr.previousSibling)], ['↓', () => tr.nextSibling && tr.parentNode.insertBefore(tr.nextSibling, tr)], ['✕', () => tr.remove()]]) {
-    const b = el('button', lab, 's b'); b.style.padding = '3px 7px'; b.style.marginRight = '3px'; b.onclick = () => { fn(); numberSteps(); }; tools.appendChild(b);
+    const b = iconButton(lab, lab === '↑' ? 'Lên một bậc' : lab === '↓' ? 'Xuống một bậc' : ICON_LABEL[lab] || 'Thao tác', 's b'); b.style.padding = '3px 7px'; b.style.marginRight = '3px'; b.onclick = () => { fn(); numberSteps(); }; tools.appendChild(b);
   }
   for (const x of [n, a, c, name, data]) { const td = x.tagName === 'TD' ? x : el('td'); if (x.tagName !== 'TD') td.appendChild(x); tr.appendChild(td); }
   tr.appendChild(tools);
