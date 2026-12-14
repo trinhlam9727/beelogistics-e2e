@@ -680,7 +680,8 @@ test('TC-WB-D01 mỗi loại bước có ví dụ trên form; đáp án bài t�
   }
   const doc = fs.readFileSync(path.join(REPO, 'docs', 'automation-plan', '08-huong-dan-nhap-mon.md'), 'utf8');
   const imgs = [...doc.matchAll(/\]\((hinh-nhap-mon\/[^)]+)\)/g)].map((m) => m[1]);
-  assert.equal(imgs.length, 4);
+  // Ảnh 4 bước bắt buộc; U.15.6 thêm ảnh Tổng quan và 1.1 Project (chọn project)
+  for (const need of ['1-kiem-tra-may.png', '2-viet-testcase.png', '3-tao-suite.png', '4-doc-ket-qua.png', '0-tong-quan.png', '0b-chon-project.png']) assert.ok(imgs.includes('hinh-nhap-mon/' + need), 'tài liệu có ảnh ' + need);
   for (const i of imgs) assert.ok(fs.existsSync(path.join(REPO, 'docs', 'automation-plan', i)), i);
   for (const ex of ans.exercises) for (const l of ex.lines) assert.ok(doc.includes(l.replace(/ \| \| /g, ' | | ')) || doc.includes(l), 'đáp án trong tài liệu khớp file: ' + l);
 });
