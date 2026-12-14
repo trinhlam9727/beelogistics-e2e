@@ -411,7 +411,7 @@ function renderSteps() {
     row.appendChild(body);
     const tools = el('span'); tools.className = 'tools';
     for (const [lab, title, fn] of [['↑', 'Lên', () => { if (i > 0) { [STEPS[i - 1], STEPS[i]] = [STEPS[i], STEPS[i - 1]]; } }], ['↓', 'Xuống', () => { if (i < STEPS.length - 1) { [STEPS[i + 1], STEPS[i]] = [STEPS[i], STEPS[i + 1]]; } }], ['⧉', 'Nhân đôi bước', () => { STEPS.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); }], ['✕', 'Xóa bước', () => { STEPS.splice(i, 1); }]]) {
-      const b = el('button', lab, 's b'); b.title = title; b.dataset.testid = 'tc-step-' + (i + 1) + '-' + title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-'); b.style.padding = '2px 7px'; b.onclick = () => { fn(); renderSteps(); }; tools.appendChild(b);
+      const b = iconButton(lab, title, 's b'); b.dataset.testid = 'tc-step-' + (i + 1) + '-' + title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-'); b.style.padding = '2px 7px'; b.onclick = () => { fn(); renderSteps(); }; tools.appendChild(b);
     }
     row.appendChild(tools);
     // U.13: ví dụ cho loại bước đang chọn

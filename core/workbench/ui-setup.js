@@ -105,7 +105,7 @@ for (const t of document.querySelectorAll('table[data-search]')) {
 }
 
 // ---------- Design System 8.9 + 11: nút chỉ có biểu tượng phải có aria-label (và tooltip) ----------
-const ICON_LABEL = { '↑': 'Lên một bậc', '↓': 'Xuống một bậc', '✕': 'Xóa dòng này', '×': 'Đóng', '▶': 'Chạy', '■': 'Dừng', '+': 'Thêm', '⧉': 'Nhân bản', '✎': 'Sửa' };
+// ICON_LABEL và el() ở ui.ts đã gắn aria-label ngay khi tạo nút (G-48). Hàm dưới chỉ còn là lưới an toàn cho nút có sẵn trong HTML.
 function a11yButtons(root) {
   for (const b of (root || document).querySelectorAll('button:not([aria-label])')) {
     const tx = (b.textContent || '').trim();
@@ -221,9 +221,9 @@ async function loadModules() {
 }
 function actionsCell(key, name, i, n, canRemove, isModule) {
   const td = el('td', '', 'adv-only');
-  const mk = (t, fn, cls) => { const b = el('button', t, cls || 's'); b.style.padding = '3px 8px'; b.style.marginRight = '4px'; b.onclick = (e) => { e.stopPropagation(); fn(); }; td.appendChild(b); return b; };
-  const up = mk('↑', () => mdOp({ op: 'move', key, dir: -1 })); up.disabled = i === 0; up.title = 'Lên một bậc';
-  const dn = mk('↓', () => mdOp({ op: 'move', key, dir: 1 })); dn.disabled = i === n - 1; dn.title = 'Xuống một bậc';
+  const mk = (t, fn, cls, label) => { const b = label ? iconButton(t, label, cls || 's') : el('button', t, cls || 's'); b.style.padding = '3px 8px'; b.style.marginRight = '4px'; b.onclick = (e) => { e.stopPropagation(); fn(); }; td.appendChild(b); return b; };
+  const up = mk('↑', () => mdOp({ op: 'move', key, dir: -1 }), 's', 'Lên một bậc'); up.disabled = i === 0;
+  const dn = mk('↓', () => mdOp({ op: 'move', key, dir: 1 }), 's', 'Xuống một bậc'); dn.disabled = i === n - 1;
   mk('Đổi tên', () => openMdForm('rename', key, name));
   if (isModule) mk('+ Submodule', () => openMdForm('add-sub', key, name));
   if (canRemove) mk('Xóa', () => mdOp({ op: 'remove', key }), 'd');
