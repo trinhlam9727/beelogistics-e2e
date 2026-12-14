@@ -646,10 +646,10 @@ async function fillTcFiles() {
 let HEALTH_SEQ = 0;
 async function runHealth() {
   const seq = ++HEALTH_SEQ;
-  msg('h-msg', 'warn', 'Đang kiểm tra…'); $('h-run').disabled = true;
+  msg('h-msg', 'warn', 'Đang kiểm tra…'); $('h-run').disabled = true; $('h-run').textContent = 'Đang kiểm…';
   const r = await api('GET', '/api/qa/health');
   if (seq !== HEALTH_SEQ) return;
-  $('h-run').disabled = false;
+  $('h-run').disabled = false; $('h-run').textContent = 'Kiểm tra lại';
   const tb = $('h-body'); tb.innerHTML = '';
   const icon = { ok: '🟢', warn: '🟡', fail: '🔴' };
   for (const it of r.items || []) {

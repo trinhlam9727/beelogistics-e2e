@@ -17,6 +17,14 @@ Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/pac
   - Nguyên nhân: lượt tải trang kết thúc sau đó và đóng form.
   - Sửa: lượt tải chỉ đóng form khi không có form nào được mở từ lúc bắt đầu tải (`FORM_SHOWN`).
   - TC-WB-UI-27 cho máy chủ trả danh sách chậm. Test này đỏ trên code cũ.
+- G-47 (Cao): bảng 1.7 Kiểm tra máy vẽ trùng dòng. Mỗi vai hiện 2–3 dòng, mỗi dòng một nút "Đăng nhập lại", khi bấm "Kiểm tra lại" hoặc mở lại trang trong lúc lượt kiểm trước chưa xong. Lỗi này làm J4 đỏ trên Windows ở PR 56.
+  - Nguyên nhân: mỗi lượt xóa bảng trước khi chờ máy chủ, nên các lượt trả về sau đều thêm dòng.
+  - Sửa (đã có từ 0.7.0, commit 17b73df, TC-WB-UI-23):
+    - đánh số lượt (`HEALTH_SEQ`), chỉ lượt mới nhất được vẽ;
+    - chỉ xóa bảng ngay trước khi vẽ;
+    - khóa nút trong lúc kiểm.
+  - Bổ sung ở bản này: trong lúc kiểm, nút ghi "Đang kiểm…".
+  - Q-GATE J4b cho máy chủ trả chậm, bấm nút ngay, rời trang rồi mở lại, sau đó đếm dòng mỗi mục phải đúng 1. Trên code cũ J4b đỏ với 3 dòng "Tài khoản Người dùng".
 
 ## 0.8.1 – 13/12/2026 (chưa phát hành, G-44, merge sau PR 60)
 - Sửa lỗi G-44 (mức Cao). Project mới tạo ở trang 1.1 không gửi lên GitHub được bằng Workbench, và còn chặn "Lấy bản mới nhất" của project đang mở:

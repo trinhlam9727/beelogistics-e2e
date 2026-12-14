@@ -82,6 +82,27 @@ test('J4 sửa mật khẩu rồi đăng nhập lại: lưu phiên, dòng vai xa
   await expect(row(/Tài khoản Người dùng/).getByRole('button', { name: 'Đăng nhập lại' })).toBeVisible();
 });
 
+test('J4b (G-47) máy chủ trả chậm; mở 1.7, bấm ngay "Kiểm tra lại", rời trang rồi mở lại khi lượt trước chưa xong: mỗi mục đúng 1 dòng', async () => {
+  await page.route('**/api/qa/health', async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue(); });
+  await page.click('#t-home');
+  await page.click('#t-health');
+  // Người dùng bấm nút ngay lúc lượt tự kiểm còn chạy (force: bấm chuột thật kể cả khi nút đang khóa)
+  await page.click('#h-run', { force: true });
+  const busyText = await page.locator('#h-run').textContent();
+  await page.click('#t-home');
+  await page.click('#t-health');
+  await expect(page.locator('#h-run')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator('#h-run')).toHaveText('Kiểm tra lại');
+  await page.waitForTimeout(3500); // mọi lượt còn treo đều đã trả về
+  const labels = await page.locator('#h-body tr td:nth-child(2)').allTextContents();
+  expect(labels.filter((l) => /^Tài khoản Người dùng/.test(l))).toHaveLength(1);
+  expect(labels.length).toBe(new Set(labels).size);
+  await expect(row(/Tài khoản Người dùng/).getByRole('button', { name: 'Đăng nhập lại' })).toHaveCount(1);
+  // Trong lúc kiểm, nút bị khóa và ghi "Đang kiểm…"
+  expect(busyText).toBe('Đang kiểm…');
+  await page.unroute('**/api/qa/health');
+});
+
 test('J5 Lead đặt PIN ở trang 1.5 Chế độ & PIN rồi bật chế độ Nâng cao bằng PIN', async () => {
   await page.click('#t-pin');
   await page.fill('#pin-new', '2468');
