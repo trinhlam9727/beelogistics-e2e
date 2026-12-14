@@ -7,6 +7,7 @@ import { readRunLock, describeLock } from '../runner/run-lock';
 import { projectRoot } from '../paths';
 import { healthRoles } from '../project';
 import { legacyLeftovers } from '../tools/migrate-layout';
+import { loginStatus } from './session';
 
 /**
  * U.3 – trang "Kiểm tra máy": báo xanh/vàng/đỏ từng điều kiện để chạy test, kèm cách sửa bằng lời thường.
@@ -95,7 +96,17 @@ export async function checkMachine(envName = (process.env.TEST_ENV ?? 'test').to
       action = { id: 'login-' + r.role, label: 'Đăng nhập và lưu phiên' };
     } else {
       detail += `, phiên đăng nhập lưu cách đây ${ageText(age)}`;
-      if (age > 24 * 3_600_000) { status = 'warn'; fix = 'Phiên có thể đã hết hạn: bấm "Đăng nhập và lưu phiên" trước khi thu nhãn'; action = { id: 'login-' + r.role, label: 'Đăng nhập lại' }; }
+      if (age > 24 * 3_600_000) { status = 'warn'; fix = 'Phiên có thể đã hết hạn: bấm "Đăng nhập lại" trước khi thu nhãn'; }
+      // G-40: vai nào có phiên cũng có nút Đăng nhập lại, kể cả phiên còn hạn
+      action = { id: 'login-' + r.role, label: 'Đăng nhập lại' };
+    }
+    // G-41: lần đăng nhập gần nhất của vai này hỏng (sau lần lưu phiên cuối) thì dòng vai đỏ, kèm câu lỗi dễ hiểu
+    const lj = loginStatus();
+    if (has && lj && lj.role === r.role && lj.status === 'failed' && (!st || Date.parse(lj.endedAt ?? lj.startedAt) > st.mtimeMs)) {
+      status = 'fail';
+      detail += `. Lần đăng nhập lúc ${new Date(lj.endedAt ?? lj.startedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} không thành công`;
+      fix = lj.error ?? 'Đăng nhập không thành công: kiểm tra tài khoản rồi bấm Đăng nhập lại';
+      action = { id: 'login-' + r.role, label: 'Đăng nhập lại' };
     }
     items.push({ id: 'role-' + r.role, label: `Tài khoản ${r.label}`, status, detail, fix, ...(action ? { action } : {}) });
   }
