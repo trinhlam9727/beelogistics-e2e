@@ -19,9 +19,37 @@ const root = () => projectRoot();
  * module ghi modules.json); thiếu thì "Đồng bộ lên" bỏ sót và thay đổi mất khi chuyển máy. Test TC-WB-G28 giữ điều này.
  * Không gồm file sinh ra (labels.harvested.json, results/) và file trên máy (.runner/, .auth/, config/.env.*).
  */
-export const DATA_PATHS = ['specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json', 'config/harvest.json'];
+export const DATA_PATHS = [
+  'specs', 'qa', 'scenarios', 'rules', 'flows', 'config/modules.json', 'config/labels.json', 'config/harvest.json',
+  // G-44: khung của project (tạo ở trang 1.1). Thiếu project.json thì project lên GitHub không mở được trên máy khác
+  'project.json', 'README.md', 'config/.env.example',
+];
+/**
+ * G-44: file bí mật hoặc chỉ thuộc máy này. Đồng bộ lên KHÔNG BAO GIỜ gửi, kể cả khi .gitignore thiếu dòng:
+ * mọi file .env, .env.<môi trường> (trừ .env.example), thư mục .auth/ (phiên đăng nhập), .runner/ (PIN, cài đặt máy).
+ */
+export function isSecretPath(f: string): boolean {
+  const parts = f.replace(/\\/g, '/').replace(/^\/+/, '').split('/');
+  const base = parts[parts.length - 1];
+  if (parts.some((x) => x === '.auth' || x === '.runner')) return true;
+  return /^\.env(\..+)?$/i.test(base) && base.toLowerCase() !== '.env.example';
+}
 /** File (đường dẫn tính từ thư mục project, dấu /) có thuộc dữ liệu được đồng bộ không */
-export const isDataPath = (f: string) => DATA_PATHS.some((p) => f === p || f.startsWith(p + '/'));
+export const isDataPath = (f: string) => !isSecretPath(f) && DATA_PATHS.some((p) => f === p || f.startsWith(p + '/'));
+
+/** Biến chứa tài khoản hay bí mật: trong .env.example phải để trống (hoặc ghi chỗ trống dạng <...>) */
+const SECRET_VAR = /(_USER|_USERNAME|_PASS|_PASSWORD|PASSWORD|SECRET|TOKEN|API_?KEY|_PIN)$/i;
+/** G-44: các biến trong config/.env.example đang có giá trị thật (tài khoản, mật khẩu, khóa). Rỗng = an toàn để gửi */
+export function envExampleSecrets(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(raw);
+    if (!m || !SECRET_VAR.test(m[1])) continue;
+    const v = m[2].replace(/\s+#.*$/, '').trim().replace(/^(['"`])(.*)\1$/, '$2').trim();
+    if (v && !/^<[^>]*>$/.test(v)) out.push(m[1]);
+  }
+  return out;
+}
 /**
  * Q-GATE: file do Workbench/công cụ sinh ra trên máy (thu nhãn ghi labels.harvested.json). Không đồng bộ lên,
  * không chặn "Lấy bản mới nhất". Từ @qa/core 0.6.4 file này không còn nằm trong git (.gitignore); máy còn bản cũ
@@ -80,6 +108,8 @@ export interface SyncStatus {
   eolOnly?: string[];
   /** Q-GATE: file sinh ra trên máy đang bị sửa (không chặn lấy bản mới) */
   generated?: string[];
+  /** G-44: project khác cùng thư mục projects/ có file mới/sửa trên máy (không chặn Lấy bản mới; mở project đó để Đồng bộ lên) */
+  otherProjects?: { name: string; files: string[] }[];
   /** G-37: máy đang ở bản nào, bằng lời thường */
   where?: string;
   /** G-37: đang ở bản gửi duyệt wb/…: lúc gửi và đã được gộp vào main chưa */
@@ -101,7 +131,9 @@ async function reviewMerged(): Promise<boolean> {
   const changed = await git(['diff', '--name-only', '-z', base.out, 'HEAD'], 60_000, true);
   const files = changed.ok ? changed.out.split('\0').filter(Boolean) : [];
   if (!files.length) return true;
-  return (await git(['diff', '--quiet', 'HEAD', `origin/${MAIN}`, '--', ...files])).ok;
+  // `git diff --name-only` trả đường dẫn tính từ gốc repo; Workbench chạy trong projects/<tên>/ nên phải ghi rõ ':/' (gốc repo),
+  // nếu không git hiểu đường dẫn tính từ thư mục project, không thấy khác biệt và báo nhầm "đã được gộp" ngay sau khi gửi
+  return (await git(['diff', '--quiet', 'HEAD', `origin/${MAIN}`, '--', ...files.map((f) => ':/' + f)])).ok;
 }
 
 /** Câu "máy đang ở đâu" cho người dùng nghiệp vụ */
@@ -141,7 +173,20 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
   }
   const isData = isDataPath;
   const generated = files.filter(isGeneratedPath);
-  const otherChanges = files.filter((f) => !isData(f) && !isGeneratedPath(f));
+  // G-44: file của project KHÁC trong cùng thư mục projects/ (ví dụ project vừa tạo ở trang 1.1) là dữ liệu của project đó:
+  // không tính là "file không phải testcase bị sửa" của project đang mở, không chặn Lấy bản mới
+  const parentPrefix = prefix ? '/' + prefix.replace(/[^/]+\/$/, '') : '';
+  const otherProjectMap = new Map<string, string[]>();
+  for (const f of files) {
+    if (!parentPrefix || parentPrefix === '/' || !f.startsWith(parentPrefix)) continue;
+    const rest = f.slice(parentPrefix.length);
+    const name = rest.split('/')[0];
+    if (!name || name === rest || name.startsWith('.')) continue;
+    if (isSecretPath(rest)) continue;
+    otherProjectMap.set(name, [...(otherProjectMap.get(name) ?? []), rest.slice(name.length + 1)]);
+  }
+  const inOtherProject = (f: string) => !!parentPrefix && f.startsWith(parentPrefix) && otherProjectMap.has(f.slice(parentPrefix.length).split('/')[0]);
+  const otherChanges = files.filter((f) => !isData(f) && !isGeneratedPath(f) && !inOtherProject(f) && !isSecretPath(f));
   // G-37: file chỉ khác xuống dòng (ví dụ Git trên Windows đổi LF thành CRLF) thì không phải thay đổi thật
   const eolOnly: string[] = [];
   for (const f of otherChanges.slice(0, 50)) {
@@ -162,6 +207,7 @@ export async function syncStatus(fetch = true): Promise<SyncStatus> {
     otherChanges,
     eolOnly,
     generated,
+    otherProjects: [...otherProjectMap].map(([name, fs]) => ({ name, files: fs })),
     where: describeWhere(branch, review),
     review,
     fetched,
@@ -179,6 +225,13 @@ export async function syncUp(message: string, who: string): Promise<{ ok: boolea
   if (!st.dataChanges.length) return { ok: false, error: 'Không có thay đổi testcase, suite hay plan nào để đồng bộ', log };
   if (!st.fetched) return { ok: false, error: 'Không lấy được bản mới từ GitHub (mạng hoặc đăng nhập Git). Chưa đồng bộ gì.', log };
 
+  // G-44: luật chặn cuối cùng: không gửi file bí mật dù vì lý do gì nó lọt vào danh sách
+  const secrets = st.dataChanges.filter(isSecretPath);
+  if (secrets.length) return { ok: false, error: 'Chặn: không gửi file bí mật lên GitHub: ' + secrets.join(', '), log };
+  if (st.dataChanges.includes('config/.env.example') && fs.existsSync(path.join(root(), 'config', '.env.example'))) {
+    const bad = envExampleSecrets(fs.readFileSync(path.join(root(), 'config', '.env.example'), 'utf8'));
+    if (bad.length) return { ok: false, error: `config/.env.example đang có giá trị thật ở ${bad.join(', ')}. File mẫu chỉ ghi tên biến, để trống giá trị (mật khẩu điền ở trang 1.4). Xóa giá trị rồi bấm Đồng bộ lên lại. Chưa gửi gì.`, log };
+  }
   let branch = st.branch!;
   if (branch === MAIN || !branch.startsWith('wb/')) {
     branch = `wb/${slug(who || os.hostname())}-${stamp()}`;
