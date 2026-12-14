@@ -25,6 +25,7 @@ Mỗi lần sửa mã trong `core/` thì tăng số phiên bản trong `core/pac
     - khóa nút trong lúc kiểm.
   - Bổ sung ở bản này: trong lúc kiểm, nút ghi "Đang kiểm…".
   - Q-GATE J4b cho máy chủ trả chậm, bấm nút ngay, rời trang rồi mở lại, sau đó đếm dòng mỗi mục phải đúng 1. Trên code cũ J4b đỏ với 3 dòng "Tài khoản Người dùng".
+- Test TC-WB-G31 lúc đỏ lúc xanh trên Windows. Lỗi nằm ở web giả trong test, không phải ở lõi. Nút Đăng nhập gọi `fetch('/submit')` rồi chuyển trang ngay, nên trình duyệt có thể hủy yêu cầu trước khi nó tới máy chủ. Khi đó đăng nhập vẫn thành công (log ghi "Phiên đăng nhập đã hết hạn: đăng nhập vai ops", mã thoát 0) nhưng bộ đếm ghi 0 lần. Đã sửa: nút chờ `/submit` xong rồi mới chuyển trang.
 
 ## 0.8.1 – 13/12/2026 (chưa phát hành, G-44, merge sau PR 60)
 - Sửa lỗi G-44 (mức Cao). Project mới tạo ở trang 1.1 không gửi lên GitHub được bằng Workbench, và còn chặn "Lấy bản mới nhất" của project đang mở:
