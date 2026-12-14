@@ -21,7 +21,7 @@ export const READ_ONLY_SPECS = ['tests/tc.spec.ts', 'tests/smoke/menu-all.spec.t
 export const NOVICE_TC_DIRS = ['specs/modules/', 'specs/workbench/'];
 
 
-interface Settings { mode?: WorkbenchMode; changedAt?: string; pinSalt?: string; pinHash?: string }
+interface Settings { mode?: WorkbenchMode; changedAt?: string; pinSalt?: string; pinHash?: string; userName?: string; env?: string }
 
 function readSettings(): Settings {
   try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) as Settings; } catch { return {}; }
@@ -46,7 +46,7 @@ const pinOk = (st: Settings, p: string) =>
 
 /**
  * G-05/G-09: chuyển sang Nâng cao cần mã PIN của Lead QA. Nút chuyển chế độ KHÔNG tạo PIN: máy chưa có PIN thì báo
- * Lead đặt ở tab Kiểm tra máy (setLeadPin). Chuyển về Người mới không cần PIN.
+ * Lead đặt ở trang 1.5 Chế độ & PIN (setLeadPin). Chuyển về Người mới không cần PIN.
  * Mỗi lần đổi, kể cả nhập sai PIN, ghi một dòng vào .runner/mode-log.jsonl (giờ, người, tên máy).
  */
 export function setMode(mode: WorkbenchMode, pin?: string, who?: string): { ok: boolean; mode: WorkbenchMode; error?: string } {
@@ -55,7 +55,7 @@ export function setMode(mode: WorkbenchMode, pin?: string, who?: string): { ok: 
   if (mode === 'nang-cao') {
     if (!st.pinHash) {
       logLine({ at: new Date().toISOString(), from, to: mode, who: who || undefined, host: os.hostname(), ok: false, reason: 'chưa có PIN' });
-      return { ok: false, mode: from, error: 'Máy này chưa đặt mã PIN của Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở tab Kiểm tra máy, khung "Mã PIN Lead QA".' };
+      return { ok: false, mode: from, error: 'Máy này chưa đặt mã PIN của Lead QA nên chưa bật được Nâng cao. Lead QA đặt PIN ở trang 1.5 Chế độ & PIN.' };
     }
     if (!pinOk(st, String(pin ?? '').trim())) {
       logLine({ at: new Date().toISOString(), from, to: mode, who: who || undefined, host: os.hostname(), ok: false, reason: 'sai PIN' });
@@ -133,4 +133,39 @@ export function noviceCanWrite(file: string): boolean {
 /** U.15.2: kiểm PIN Lead cho thao tác nguy hiểm (xoá/sửa màn đang có testcase dùng). Máy chưa có PIN thì không cho */
 export function verifyLeadPin(pin: string | undefined): boolean {
   return pinOk(readSettings(), String(pin ?? '').trim());
+}
+
+/** U.15.4 (M8): tên người dùng máy này, hiện ở chân menu và ghi vào lịch sử thay đổi */
+export function getUserName(): string {
+  return String(readSettings().userName ?? '').trim();
+}
+export function setUserName(name: string): { ok: boolean; error?: string } {
+  const n = String(name ?? '').trim();
+  if (n.length > 40 || /[\r\n<>]/.test(n)) return { ok: false, error: 'Tên tối đa 40 ký tự, không xuống dòng' };
+  const st = readSettings();
+  st.userName = n;
+  writeSettings(st);
+  return { ok: true };
+}
+
+/**
+ * U.15.4 (trang 1.4): môi trường đang dùng của Workbench. Lưu ở cài đặt máy; lúc khởi động và lúc đổi thì gán
+ * process.env.TEST_ENV để lượt chạy, kiểm tra máy và form tài khoản cùng dùng một môi trường.
+ */
+export function getEnvName(): string {
+  return String(readSettings().env ?? process.env.TEST_ENV ?? 'test').toLowerCase();
+}
+export function setEnvName(env: string, allowed: string[]): { ok: boolean; error?: string } {
+  const e = String(env ?? '').toLowerCase();
+  if (!allowed.includes(e)) return { ok: false, error: `Môi trường "${env}" không có trong project` };
+  const st = readSettings();
+  st.env = e;
+  writeSettings(st);
+  process.env.TEST_ENV = e;
+  return { ok: true };
+}
+/** Gán TEST_ENV theo cài đặt máy khi Workbench khởi động (không ghi đè nếu người dùng đặt TEST_ENV khi chạy lệnh) */
+export function applySavedEnv(): void {
+  const e = readSettings().env;
+  if (e && !process.env.TEST_ENV) process.env.TEST_ENV = e;
 }

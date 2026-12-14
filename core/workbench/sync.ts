@@ -31,7 +31,18 @@ export const GENERATED_PATHS = ['config/labels.harvested.json'];
 export const isGeneratedPath = (f: string) => GENERATED_PATHS.includes(f);
 const MAIN = 'main';
 
+/**
+ * Mọi lệnh git của Đồng bộ chạy lần lượt, không chồng nhau. Q-GATE J13 đỏ trên Windows (run 49020757987): bấm "Kiểm tra lại"
+ * rồi bấm ngay "Lấy bản mới nhất" làm hai lệnh `git fetch` chạy cùng lúc; lệnh sau gặp khóa của git, hỏng mà không báo,
+ * máy so với main cũ nên tưởng bản gửi duyệt chưa được gộp và ở lại nhánh wb/.
+ */
+let gitQueue: Promise<unknown> = Promise.resolve();
 function git(args: string[], timeout = 60_000, raw = false): Promise<{ ok: boolean; out: string }> {
+  const run = gitQueue.then(() => gitNow(args, timeout, raw));
+  gitQueue = run.catch(() => undefined);
+  return run;
+}
+function gitNow(args: string[], timeout: number, raw: boolean): Promise<{ ok: boolean; out: string }> {
   return new Promise((resolve) => {
     execFile('git', args, { cwd: root(), timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
       const out = String(stdout) + (err ? String(stderr || err.message) : '');

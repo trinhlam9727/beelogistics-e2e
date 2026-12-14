@@ -21,7 +21,12 @@ import { getMode, hasLeadPin, setLeadPin, modeLog, noviceCanWrite, setMode, suit
 import { catalogForForm, createFile, deleteCase, listCases, listTcFiles, locateTcIds, saveCase, validateSteps } from './tc-store';
 import { playwrightConfigArgs, specFilterArgs } from '../playwright/config-path';
 import { projectRoot } from '../paths';
-import { loginStatus, startLogin } from './session';
+import { audit, readAudit, AUDIT_PAGES } from './audit';
+import { addModule, addSubmodule, moveUnit, removeUnit, renameUnit } from './modules-edit';
+import { environments, loginStatus, roleSessions, startLogin, switchEnv } from './session';
+import { getEnvName, getUserName, setUserName } from './mode';
+import { lintModules, loadModulesCfg } from './modules';
+import { listProjects } from './projects';
 
 /** Đọc lại mỗi lần dùng: đổi project không cần khởi động lại (S.1.3) */
 const ROOT = () => projectRoot();
@@ -159,6 +164,41 @@ export function versionState(): { running: string; onDisk: string; stale: boolea
   return { running: STARTED_VERSION, onDisk, stale: Boolean(onDisk && STARTED_VERSION && onDisk !== STARTED_VERSION) };
 }
 
+/** Người làm thao tác: tên gửi kèm, không có thì tên đã lưu ở máy (chân menu) */
+const whoOf = (b: { who?: unknown } | null | undefined) => String(b?.who ?? '').trim() || getUserName();
+/** G-40: mỗi lần bấm Đăng nhập (trang 1.4 hoặc 1.7) ghi lịch sử lúc bấm và lúc có kết quả. Không bao giờ ghi mật khẩu. */
+function loginAudited(role: string, who: string): { ok: boolean; error?: string } {
+  const label = loadProject().roles.find((x) => x.id === role)?.label ?? role;
+  const r = startLogin(role, undefined, (j) => audit('env', who, j.status === 'done' ? `Đăng nhập vai ${label}: thành công, đã lưu phiên` : `Đăng nhập vai ${label}: không thành công`, j.status === 'done' ? undefined : j.error));
+  if (r.ok) audit('env', who, `Bấm đăng nhập lại vai ${label}`);
+  return r;
+}
+
+/** Câu mô tả đổi tài khoản cho lịch sử: chỉ nói vai nào, ô nào; không bao giờ có giá trị */
+export function describeEnvChange(changed: string[]): string {
+  const roles = loadProject().roles;
+  const parts = changed.map((k) => {
+    if (k === 'BASE_URL') return 'địa chỉ môi trường';
+    const r = roles.find((x) => x.userVar === k || x.passVar === k);
+    return r ? `${r.label} (${r.passVar === k ? 'mật khẩu' : 'tên đăng nhập'})` : 'một ô khác';
+  });
+  return parts.join(', ');
+}
+
+/** U.15.4 (M2): số việc cần xử lý hiện trên menu */
+export async function menuBadges(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  try {
+    const ov = await unitsOverview();
+    out.labels = ov.units.reduce((n, u) => n + (u.readiness?.missing ?? []).length, 0);
+  } catch { out.labels = 0; }
+  try { out.lint = lintAll().filter((f) => f.level === 'error').length + lintModules().filter((f) => f.level === 'error').length; } catch { out.lint = 0; }
+  try { const st = await syncStatus(false); out.sync = st.ok ? st.dataChanges.length : 0; } catch { out.sync = 0; }
+  try { out.modules = loadModulesCfg().modules.length; } catch { out.modules = 0; }
+  try { out.env = roleSessions().filter((r) => r.required && r.session === 'chua-co').length; } catch { out.env = 0; }
+  return out;
+}
+
 export async function handleWorkbench(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
   const p = url.pathname;
   if (p === '/workbench' || p === '/workbench/') {
@@ -166,9 +206,15 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     res.end(workbenchHtml());
     return true;
   }
-  if (p === '/workbench/tc.js' || p === '/workbench/run.js' || p === '/workbench/home.js') {
+  const SCRIPTS: Record<string, string> = { '/workbench/tc.js': 'ui-tc.js', '/workbench/run.js': 'ui-run.js', '/workbench/home.js': 'ui-home.js', '/workbench/setup.js': 'ui-setup.js' };
+  if (SCRIPTS[p]) {
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(fs.readFileSync(path.join(__dirname, p.endsWith('tc.js') ? 'ui-tc.js' : p.endsWith('home.js') ? 'ui-home.js' : 'ui-run.js'), 'utf8'));
+    res.end(fs.readFileSync(path.join(__dirname, SCRIPTS[p]), 'utf8'));
+    return true;
+  }
+  if (p === '/workbench/styles.css') {
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8'));
     return true;
   }
   if (!p.startsWith('/api/qa/')) return false;
@@ -181,9 +227,54 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
   const seg = p.slice('/api/qa/'.length).split('/').map(decodeURIComponent);
   const [kind, id, action] = seg;
 
+  // U.15.4: ngữ cảnh chân menu, số đếm menu, lịch sử thay đổi
+  if (kind === 'context' && method === 'GET') {
+    const p = loadProject();
+    const envId = getEnvName();
+    return send(res, 200, { project: { name: p.name, title: p.title }, env: environments().find((e) => e.id === envId) ?? { id: envId, label: envId.toUpperCase() }, mode: getMode(), userName: getUserName() }), true;
+  }
+  if (kind === 'context' && id === 'user' && method === 'POST') { const b = await readBody(req); const r = setUserName(String(b?.name ?? '')); return send(res, r.ok ? 200 : 400, r), true; }
+  if (kind === 'badges' && method === 'GET') return send(res, 200, await menuBadges()), true;
+  if (kind === 'audit' && method === 'GET') {
+    const page = url.searchParams.get('page') ?? '';
+    if (page && !AUDIT_PAGES.includes(page as never)) return send(res, 400, { error: 'Trang không có lịch sử' }), true;
+    return send(res, 200, { entries: readAudit(page || undefined, Math.min(500, Number(url.searchParams.get('limit')) || 5)) }), true;
+  }
+  if (kind === 'projects' && method === 'GET') return send(res, 200, listProjects()), true;
+  if (kind === 'modules') {
+    if (method === 'GET') return send(res, 200, { cfg: loadModulesCfg(), findings: lintModules().filter((f) => f.level === 'error') }), true;
+    if (method === 'POST') {
+      if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA (chế độ Nâng cao) sửa module và submodule' }), true;
+      const b = await readBody(req);
+      const op = String(b?.op ?? '');
+      const r = op === 'add' ? addModule(b?.name, b?.firstSub, b?.role)
+        : op === 'add-sub' ? addSubmodule(String(b?.module ?? ''), b?.name)
+        : op === 'rename' ? renameUnit(String(b?.key ?? ''), b?.name)
+        : op === 'move' ? moveUnit(String(b?.key ?? ''), Number(b?.dir) || 1)
+        : op === 'remove' ? removeUnit(String(b?.key ?? ''))
+        : { ok: false, error: 'Thao tác không hợp lệ' };
+      if (r.ok) audit('modules', whoOf(b), r.message ?? op);
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
+  }
+  if (kind === 'env' && id === 'sessions' && method === 'GET') return send(res, 200, { env: getEnvName(), envs: environments(), roles: roleSessions(), login: loginStatus() }), true;
+  if (kind === 'env' && id === 'select' && method === 'POST') {
+    const b = await readBody(req);
+    const from = getEnvName();
+    const r = switchEnv(String(b?.env ?? ''));
+    if (r.ok && from !== getEnvName()) audit('env', whoOf(b), `Đổi môi trường từ ${from.toUpperCase()} sang ${getEnvName().toUpperCase()}`);
+    return send(res, r.ok ? 200 : 400, r), true;
+  }
+  if (kind === 'env' && id === 'login' && method === 'POST') {
+    const b = await readBody(req);
+    const r = loginAudited(String(b?.role ?? ''), whoOf(b));
+    return send(res, r.ok ? 200 : 409, r), true;
+  }
+
   if (kind === 'mode' && id === 'pin' && method === 'POST') {
     const b = await readBody(req);
     const r = setLeadPin(b?.pin, b?.oldPin, b?.who);
+    if (r.ok) audit('mode', whoOf(b), r.created ? 'Đặt mã PIN Lead QA lần đầu' : 'Đổi mã PIN Lead QA');
     return send(res, r.ok ? 200 : 403, r), true;
   }
   if (kind === 'mode') {
@@ -191,7 +282,9 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if (method === 'POST') {
       const b = await readBody(req);
       if (b?.mode !== 'nguoi-moi' && b?.mode !== 'nang-cao') return send(res, 400, { ok: false, error: 'Chế độ không hợp lệ' }), true;
+      const from = getMode();
       const r = setMode(b.mode, b.pin, b.who);
+      if (r.ok && from !== r.mode) audit('mode', whoOf(b), `Đổi chế độ sang ${r.mode === 'nang-cao' ? 'Nâng cao' : 'Người mới'}`);
       return send(res, r.ok ? 200 : 403, r), true;
     }
   }
@@ -199,18 +292,24 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
     if (method === 'GET') return send(res, 200, await syncStatus(url.searchParams.get('fetch') !== '0')), true;
     if (method === 'POST' && id === 'up') {
       const b = await readBody(req);
-      const r = await syncUp(String(b?.message ?? ''), String(b?.who ?? ''));
+      const r = await syncUp(String(b?.message ?? ''), whoOf(b));
+      if (r.ok) audit('sync', whoOf(b), 'Đồng bộ lên GitHub', String(b?.message ?? '').trim() || undefined);
       return send(res, r.ok ? 200 : 400, r), true;
     }
-    if (method === 'POST' && id === 'down') { const r = await syncDown(); return send(res, r.ok ? 200 : 400, r), true; }
+    if (method === 'POST' && id === 'down') { const b = await readBody(req).catch(() => null); const r = await syncDown(); if (r.ok) audit('sync', whoOf(b), 'Lấy bản mới nhất về máy'); return send(res, r.ok ? 200 : 400, r), true; }
   }
   if (kind === 'health' && method === 'POST' && id === 'install-hook') { const r = await installHook(); return send(res, r.ok ? 200 : 400, r), true; }
   // G-31: đăng nhập và lưu phiên từng vai ngay trên Workbench (nút ở dòng tài khoản của Kiểm tra máy)
-  if (kind === 'health' && method === 'POST' && id?.startsWith('login-')) { const r = startLogin(id.slice('login-'.length)); return send(res, r.ok ? 200 : 409, r.ok ? { ok: true, login: true, message: 'Đang đăng nhập…' } : r), true; }
+  if (kind === 'health' && method === 'POST' && id?.startsWith('login-')) { const b = await readBody(req).catch(() => null); const r = loginAudited(id.slice('login-'.length), whoOf(b)); return send(res, r.ok ? 200 : 409, r.ok ? { ok: true, login: true, message: 'Đang đăng nhập…' } : r), true; }
   if (kind === 'health' && method === 'GET' && id === 'login') return send(res, 200, { login: loginStatus() }), true;
   if (kind === 'env') {
     if (method === 'GET') return send(res, 200, envFormState()), true;
-    if (method === 'POST') { const r = saveEnvForm(await readBody(req)); return send(res, r.ok ? 200 : 400, r), true; }
+    if (method === 'POST') {
+      const b = await readBody(req);
+      const r = saveEnvForm(b);
+      if (r.ok) audit('env', whoOf(b), 'Cập nhật tài khoản: ' + describeEnvChange(r.changed));
+      return send(res, r.ok ? 200 : 400, r), true;
+    }
   }
   if (kind === 'health' && method === 'GET') return send(res, 200, await checkMachine()), true;
   if (kind === 'lint' && method === 'GET') return send(res, 200, { findings: lintAll() }), true;
@@ -266,6 +365,12 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
           if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA hoặc người làm automation (chế độ Nâng cao) sửa danh sách màn' }), true;
           const b = await readBody(req);
           const r = method === 'PUT' ? await saveScreen(id, b ?? {}) : await deleteScreen(id, String(b?.name ?? ''), b?.pin ? String(b.pin) : undefined);
+          if (r.ok) {
+            const nm = String(b?.name ?? '');
+            const orig = String(b?.originalName ?? '') || nm;
+            const what = method === 'DELETE' ? `Xóa màn ${nm}` : (r as { created?: boolean }).created ? `Thêm màn ${nm}` : orig !== nm ? `Đổi tên màn ${orig} thành ${nm}` : `Sửa màn ${nm}`;
+            audit('labels', whoOf(b), what, method === 'DELETE' ? undefined : `đường dẫn ${String(b?.url ?? '')}`);
+          }
           return send(res, r.ok ? 200 : (r as { needPin?: boolean }).needPin ? 409 : 400, r), true;
         }
         if (method === 'GET' && action === 'next-id') return send(res, 200, { id: await nextTcId(id) }), true;
@@ -273,10 +378,10 @@ export async function handleWorkbench(req: http.IncomingMessage, res: http.Serve
         if (method === 'POST' && action === 'function') { const b = await readBody(req); return send(res, 200, await addFunction(id, String(b?.name ?? ''))), true; }
         if (method === 'POST' && (action === 'screen' || action === 'harvest')) {
           if (getMode() === 'nguoi-moi') return send(res, 403, { ok: false, error: 'Chỉ Lead QA hoặc người làm automation (chế độ Nâng cao) cập nhật nhãn màn hình' }), true;
-          if (action === 'screen') { const b = await readBody(req); const r = addHarvestScreen(id, b?.name, b?.url, b?.kind); return send(res, r.ok ? 200 : 400, r), true; }
+          if (action === 'screen') { const b = await readBody(req); const r = addHarvestScreen(id, b?.name, b?.url, b?.kind); if (r.ok) audit('labels', whoOf(b), `Thêm màn ${b?.name}`, `đường dẫn ${b?.url ?? ''}`); return send(res, r.ok ? 200 : 400, r), true; }
           // G-33: thu tất cả hoặc chỉ các màn đã tick (body.screens); không gửi thì giữ cách cũ (mọi màn có đường dẫn)
           const hb = await readBody(req).catch(() => ({}));
-          const r = startHarvest(id, undefined, Array.isArray(hb?.screens) ? hb.screens.map(String) : undefined);
+          const r = startHarvest(id, undefined, Array.isArray(hb?.screens) ? hb.screens.map(String) : undefined, whoOf(hb));
           return send(res, r.ok ? 200 : 409, r), true;
         }
       }

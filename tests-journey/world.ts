@@ -175,3 +175,21 @@ export async function createWorld(o: WorldOptions): Promise<World> {
   };
   return w;
 }
+
+/** Design System 8.10 (PR 57): báo thành công là toast góc trên-phải, tự ẩn sau 3 giây (dừng khi rê chuột lên).
+ *  Chờ toast xanh MỚI (chưa đọc) có chữ text, rồi đánh dấu đã đọc để bước sau không nhận nhầm toast cũ cùng chữ. */
+export async function okToast(page: import('@playwright/test').Page, text: string | RegExp): Promise<string> {
+  // Chỉ nhận thông báo chưa đọc: thông báo cùng chữ của bước trước (còn hiện vài giây) không được tính là của bước này
+  const t = page.locator('#toasts .toast.ok:not([data-qgate-seen])', { hasText: text }).last();
+  await t.waitFor({ state: 'visible', timeout: 30_000 });
+  const out = (await t.innerText()).trim();
+  await t.evaluate((e) => e.setAttribute('data-qgate-seen', '1')).catch(() => {});
+  return out;
+}
+/** Design System 8.6 (PR 57): hộp xác nhận chuẩn thay confirm() của trình duyệt. Bấm nút đồng ý theo chữ. */
+export async function confirmModal(page: import('@playwright/test').Page, ok: string | RegExp): Promise<void> {
+  const dlg = page.locator('.modal[role=dialog]');
+  await dlg.waitFor({ state: 'visible' });
+  await dlg.getByRole('button', { name: ok }).click();
+  await dlg.waitFor({ state: 'detached' });
+}

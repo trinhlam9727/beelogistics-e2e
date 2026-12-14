@@ -118,14 +118,23 @@ function fillSelects(f) {
   for (const v of ['UI Validation', 'Field Validation', 'Business Validation', 'Workflow Validation', 'Permission Validation', 'Data Integrity Validation', 'Filter', 'State Transition']) { const o = el('option'); o.value = v; dl.appendChild(o); }
 }
 
+// Lỗi Q-GATE: trước đây form hiện ra rồi mới chờ mã tự sinh, xong mới điền ô, nên chữ người dùng gõ ngay vào ô Tóm tắt bị xóa.
+// Giờ chờ mọi dữ liệu trước, điền ô, rồi mới hiện form. Bấm mở lần nữa trong lúc chờ thì lần trước bỏ (OPEN_SEQ).
+let OPEN_SEQ = 0;
 async function openTc(c, preset) {
   if (!$('u-fn').value) return msg('u-msg', 'warn', 'Tạo chức năng trước (nút "+ Chức năng").');
-  curTc = c;
+  const seq = ++OPEN_SEQ;
   const f = (c && c.fields) || (preset && preset.fields) || {};
-  $('t-form').classList.remove('hide');
+  const tid = c ? c.id : (await api('GET', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/next-id')).id + ' (tự sinh khi lưu)';
+  let steps;
+  if (preset && preset.sentences) steps = preset.sentences;
+  else if (c) steps = (await api('POST', '/api/qa/tc/sentences', { lines: (f['Test Steps'] || '').split(/\n/) })).sentences || [];
+  else steps = [{ kind: 'mo-man', component: 'màn hình', name: (UCAT.screens[0] && UCAT.screens[0].name) || '', data: '' }];
+  if (seq !== OPEN_SEQ) return;
+  curTc = c;
   $('t-title').textContent = c ? 'Sửa testcase ' + c.id : (preset && preset.title) || 'Testcase mới';
   $('t-where').textContent = curUnit.label + ' › ' + $('u-fn').value.replace(/^TC-/, '');
-  $('t-id').value = c ? c.id : (await api('GET', '/api/qa/units/' + encodeURIComponent(curUnit.key) + '/next-id')).id + ' (tự sinh khi lưu)';
+  $('t-id').value = tid;
   for (const k of TC_FIELDS) { const i = $('t-' + k); if (i && i.tagName !== 'SELECT') i.value = f[k] || ''; }
   if (!c && !f.Function) $('t-Function').value = $('u-fn').value.replace(/^TC-/, '');
   fillSelects(f);
@@ -139,10 +148,9 @@ async function openTc(c, preset) {
   $('t-save').disabled = !editable; $('t-del').classList.toggle('hide', !c); $('t-del').disabled = !editable;
   msg('t-msg', editable ? '' : 'warn', editable ? '' : 'Sheet này không đúng bộ 17 cột chuẩn nên chỉ xem.');
   $('t-out').innerHTML = '';
-  if (preset && preset.sentences) STEPS = preset.sentences;
-  else if (c) STEPS = (await api('POST', '/api/qa/tc/sentences', { lines: (f['Test Steps'] || '').split(/\n/) })).sentences || [];
-  else STEPS = [{ kind: 'mo-man', component: 'màn hình', name: (UCAT.screens[0] && UCAT.screens[0].name) || '', data: '' }];
+  STEPS = steps;
   renderSteps(); renderUnitCases();
+  $('t-form').classList.remove('hide');
   $('t-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -374,19 +382,21 @@ function renderSteps() {
   const scr = screensForSteps();
   STEPS.forEach((s, i) => {
     const row = el('div'); row.className = 'step' + (s.kind === 'tay' ? ' manual' : '');
+    // Q-GATE: mốc ổn định cho test hành trình (dòng bước, loại câu, phần nhập, nút)
+    row.dataset.testid = 'tc-step-' + (i + 1); row.dataset.kind = s.kind;
     row.appendChild(el('span', String(i + 1) + '.', 'n'));
-    const kind = el('select'); kind.className = 'kind';
+    const kind = el('select'); kind.className = 'kind'; kind.dataset.testid = 'tc-step-kind-' + (i + 1); kind.setAttribute('aria-label', 'Loại bước ' + (i + 1));
     const groups = {};
     for (const d of UCAT.sentences) { if (!groups[d.group]) { groups[d.group] = document.createElement('optgroup'); groups[d.group].label = d.group; kind.appendChild(groups[d.group]); } const o = el('option', d.label.replace(/ \[[^\]]*\]/g, ' …').replace(/( …)+/g, ' …')); o.value = d.id; groups[d.group].appendChild(o); }
     kind.value = s.kind;
     kind.onchange = () => { STEPS[i] = newSentence(kind.value, scr[i]); renderSteps(); };
     row.appendChild(kind);
-    const body = el('span'); body.className = 'body';
+    const body = el('span'); body.className = 'body'; body.dataset.testid = 'tc-step-body-' + (i + 1);
     for (const w of stepWidgets(s, scr[i], renderSteps)) body.appendChild(w);
     row.appendChild(body);
     const tools = el('span'); tools.className = 'tools';
     for (const [lab, title, fn] of [['↑', 'Lên', () => { if (i > 0) { [STEPS[i - 1], STEPS[i]] = [STEPS[i], STEPS[i - 1]]; } }], ['↓', 'Xuống', () => { if (i < STEPS.length - 1) { [STEPS[i + 1], STEPS[i]] = [STEPS[i], STEPS[i + 1]]; } }], ['⧉', 'Nhân đôi bước', () => { STEPS.splice(i + 1, 0, JSON.parse(JSON.stringify(s))); }], ['✕', 'Xóa bước', () => { STEPS.splice(i, 1); }]]) {
-      const b = el('button', lab, 's b'); b.title = title; b.style.padding = '2px 7px'; b.onclick = () => { fn(); renderSteps(); }; tools.appendChild(b);
+      const b = el('button', lab, 's b'); b.title = title; b.dataset.testid = 'tc-step-' + (i + 1) + '-' + title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-'); b.style.padding = '2px 7px'; b.onclick = () => { fn(); renderSteps(); }; tools.appendChild(b);
     }
     row.appendChild(tools);
     // U.13: ví dụ cho loại bước đang chọn

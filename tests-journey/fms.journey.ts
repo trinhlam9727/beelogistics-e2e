@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createWorld, freePort, git, REPO, type World } from './world';
+import { createWorld, freePort, git, REPO, type World, okToast } from './world';
 
 let w: World;
 let page: Page;
@@ -45,15 +45,16 @@ test.afterEach(async ({}, info) => {
 });
 
 const opsRow = () => page.locator('#h-body tr', { hasText: /Tài khoản Operation/ });
-const envInput = (key: string) => page.locator(`#e-fields input[data-key="${key}"]`);
+const envInput = (key: string) => page.locator(`#e-f-${key}`);
 
 test('F1 Kiểm tra máy FMS: không có BASE_URL nhưng project.json có địa chỉ, mục file môi trường không đỏ', async () => {
   await page.goto(`${w.url}/workbench`);
   await page.click('#t-health');
-  // Chờ lần kiểm tự chạy khi mở tab xong mới bấm Kiểm tra lại (bấm sớm thì bảng ra 2 lần dòng: đã báo builder)
-  await expect(page.locator('#h-body tr').first()).toBeVisible();
+  // PR 57: bấm Kiểm tra lại sớm không còn làm bảng lặp dòng (nút khóa trong lúc chờ, chỉ lượt mới nhất vẽ bảng)
   await page.click('#h-run');
-  await expect(page.locator('#h-body tr', { hasText: /File config\/\.env\.test/ })).not.toContainText('🔴');
+  await expect(page.locator('#h-body tr', { hasText: /Cấu hình môi trường TEST/ })).not.toContainText('🔴');
+  const labels = await page.$$eval('#h-body tr', (rows) => rows.map((r) => (r.children[1] as HTMLElement).innerText));
+  expect(new Set(labels).size).toBe(labels.length);
   await expect(opsRow()).toBeVisible();
 });
 
@@ -67,8 +68,12 @@ test('F2 G-42: bấm "Đăng nhập và lưu phiên" vai Operation, sai mật kh
 });
 
 test('F3 sửa mật khẩu, đăng nhập lại: chọn ENG, Login, Dashboard theo project.json FMS; lưu phiên, dòng vai xanh', async () => {
+  await page.click('#t-env');
   await envInput('OPS_PASS').fill('dung-mat-khau');
   await page.click('#e-save');
+  await okToast(page, /Đã lưu/);
+  await page.click('#t-health');
+  await expect(page.locator('#h-body tr').first()).toBeVisible();
   await opsRow().getByRole('button', { name: /Đăng nhập/ }).click();
   await expect(page.locator('#h-loginmsg')).toContainText(/Đã đăng nhập vai Operation/, { timeout: 120_000 });
   expect(fs.existsSync(path.join(w.project, '.auth', 'test-ops.json'))).toBe(true);

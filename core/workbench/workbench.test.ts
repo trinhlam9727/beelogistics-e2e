@@ -1033,6 +1033,33 @@ test('TC-WB-U15-01 Tổng quan: việc còn thiếu, chip thống nhất, việc
   assert.deepEqual(nextActions([unitRows([ready])[0]], { browserOk: true, envOk: true }), []);
 });
 
+test('TC-WB-G38 màn có nhãn nhưng mất đường dẫn: chip vàng "Thiếu đường dẫn – bấm Sửa để nhập", không xanh "Đã thu"; Tổng quan đếm vào việc còn thiếu', () => inTmp(async (dir) => {
+  repoCopy(dir);
+  // Bỏ đường dẫn của Partner Search trong harvest.json (giống khi file mất lúc đổi nhánh), nhãn trong danh mục giữ nguyên
+  const hf = path.join(dir, 'config/harvest.json');
+  const hv = JSON.parse(fs.readFileSync(hf, 'utf8'));
+  hv.screens = hv.screens.filter((s: { name: string }) => s.name !== 'Partner Search');
+  fs.writeFileSync(hf, JSON.stringify(hv, null, 2));
+  const ps = (await unitScreens('PARTNER')).screens.find((s) => s.name === 'Partner Search')!;
+  assert.ok(ps.elements > 0, 'nhãn vẫn còn');
+  assert.equal(ps.url, '');
+  assert.equal(ps.status, 'co-nhan-thieu-duong-dan');
+  assert.equal(ps.statusLabel, 'Thiếu đường dẫn – bấm Sửa để nhập');
+  // Đường dẫn rỗng trong harvest.json cũng tính là thiếu
+  hv.screens.push({ name: 'Partner Search', url: '  ', kind: 'search' }); fs.writeFileSync(hf, JSON.stringify(hv, null, 2));
+  assert.equal((await unitScreens('PARTNER')).screens.find((s) => s.name === 'Partner Search')!.status, 'co-nhan-thieu-duong-dan');
+  // Tổng quan: đơn vị có màn thiếu đường dẫn (dù đã có nhãn) → có việc còn thiếu, không Sẵn sàng
+  const u = ovUnit({ key: 'P', label: 'Partner', cases: 3, auto: 3, screens: [sc('P Search', 40, false), sc('P Detail', 20)], lastRun: { runId: 'r', at: '2026-12-12T11:00:00Z', total: 3, passed: 3, failed: 0, skipped: 0 } });
+  assert.deepEqual(unitGaps(u), ['1 màn chưa có đường dẫn']);
+  assert.equal(unitChip(u), 'can-xem');
+  const ov = await unitsOverview();
+  const pu = ov.units.find((x) => x.key === 'PARTNER')!;
+  assert.ok(pu.readiness.screens.find((s) => s.name === 'Partner Search')!.canHarvest === false);
+  // Thu nhãn từ chối màn thiếu đường dẫn bằng lời thường
+  const r = startHarvest('PARTNER', () => { throw new Error('không được chạy'); }, ['Partner Search']);
+  assert.equal(r.ok, false); assert.match(r.error!, /chưa có đường dẫn/);
+}));
+
 test('TC-WB-U15-02 Màn & nhãn: danh sách màn đủ cột, xem nhãn có số TC dùng và phần khác lần thu trước, thêm/sửa/xóa màn dự kiến, màn có TC dùng cần PIN', () => inTmp(async (dir) => {
   repoCopy(dir);
   const p = await unitScreens('PARTNER');
@@ -1399,6 +1426,44 @@ test('TC-WB-G37 sau Đồng bộ lên: báo "bản gửi duyệt lúc …"; Lấ
   assert.ok(fs.readFileSync('qa/suites.json', 'utf8').includes('SUITE-A'), 'thay đổi đã nằm trong main');
 }));
 
+test('TC-WB-G37b (Q-GATE J13 Windows) bấm "Kiểm tra lại" rồi bấm ngay "Lấy bản mới nhất" sau khi Lead đã gộp: hai lần lấy bản mới không giẫm nhau, máy về bản chính', () => inTmp(async (dir) => {
+  const remote = path.join(dir, 'remote.git'); g(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  const work = path.join(dir, 'w'); fs.mkdirSync(work); gitInit(work); g(work, 'config', 'core.autocrlf', 'false');
+  fs.mkdirSync(path.join(work, 'qa')); fs.writeFileSync(path.join(work, 'qa', 'suites.json'), '[]');
+  g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'remote', 'add', 'origin', remote); g(work, 'push', '-q', 'origin', 'main');
+  const lead = path.join(dir, 'lead'); g(dir, 'clone', '-q', remote, lead); g(lead, 'config', 'user.email', 'l@t'); g(lead, 'config', 'user.name', 'lead');
+  process.chdir(work);
+  // Giả lập git trên Windows: lệnh fetch chạy lâu và giữ khóa; fetch thứ hai chạy chồng thì hỏng (như khóa file của Windows)
+  const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+  const prevPath = process.env.PATH;
+  if (process.platform !== 'win32') {
+    const bin = path.join(dir, 'bin'); fs.mkdirSync(bin);
+    const lock = path.join(dir, 'fetch.lock');
+    fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh
+if [ "$1" = "fetch" ]; then
+  if ! mkdir "${lock}" 2>/dev/null; then echo "fatal: Unable to create FETCH_HEAD.lock: File exists" >&2; exit 128; fi
+  sleep 0.6; "${realGit}" "$@"; rc=$?; rmdir "${lock}"; exit $rc
+fi
+exec "${realGit}" "$@"
+`, { mode: 0o755 });
+    process.env.PATH = bin + path.delimiter + prevPath;
+  }
+  try {
+  for (let i = 1; i <= 3; i++) {
+    fs.writeFileSync('qa/suites.json', `[{"id":"SUITE-${i}"}]`);
+    const up = await syncUp('Thêm suite ' + i, 'Lan' + i);
+    assert.equal(up.ok, true, up.error ?? '');
+    g(lead, 'pull', '-q', 'origin', 'main'); g(lead, 'fetch', '-q', 'origin', up.branch!);
+    g(lead, 'merge', '--no-ff', '-q', '-m', 'Merge ' + up.branch, `origin/${up.branch}`); g(lead, 'push', '-q', 'origin', 'main');
+    // Như người dùng: trang Đồng bộ đang "Kiểm tra lại" (có lấy bản mới) thì bấm "Lấy bản mới nhất"
+    const [, down] = await Promise.all([syncStatus(true), new Promise((r) => setTimeout(r, 150)).then(() => syncDown())]);
+    assert.equal(down.ok, true, down.error ?? '');
+    assert.equal(g(work, 'rev-parse', '--abbrev-ref', 'HEAD'), 'main', `lần ${i}: đã về bản chính (${down.log.join(' | ')})`);
+    assert.equal(g(work, 'rev-parse', 'HEAD'), g(remote, 'rev-parse', 'main'));
+  }
+  } finally { process.env.PATH = prevPath; }
+}));
+
 // ---------- G-42 + G-41 + G-40: đăng nhập theo đúng đường người dùng bấm ----------
 test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến trình con login-role.ts, project.json có path tương đối "/login": đăng nhập được, lưu phiên; sai mật khẩu thì dòng vai đỏ và câu báo không bị ghi đè (G-41); vai có phiên vẫn có nút Đăng nhập lại (G-40)', { timeout: 180_000 }, async (t) => {
   const exe = chromiumExe();
@@ -1464,6 +1529,14 @@ test('TC-WB-G42 nút "Đăng nhập lại" trên Workbench → API → tiến tr
     const role = items.find((x) => x.id === 'role-user')!;
     assert.equal(role.status, 'ok');
     assert.deepEqual(role.action, { id: 'login-user', label: 'Đăng nhập lại' }, 'phiên còn hạn vẫn có nút Đăng nhập lại');
+    // 3) G-40 lịch sử: mỗi lần bấm ghi "Bấm đăng nhập lại", kết quả ghi thành công / không thành công; không lộ mật khẩu
+    const { readAudit } = await import('./audit');
+    const hist = readAudit('env', 20).map((e) => e.action + ' ' + (e.detail ?? '')).reverse();
+    assert.equal(hist.filter((x) => /^Bấm đăng nhập lại vai Người dùng/.test(x)).length, 2, hist.join(' | '));
+    assert.ok(hist.some((x) => /Người dùng: không thành công/.test(x)), hist.join(' | '));
+    assert.ok(hist.some((x) => /Người dùng: thành công, đã lưu phiên/.test(x)), hist.join(' | '));
+    const raw = fs.readFileSync(path.join(dir, '.runner', 'audit.jsonl'), 'utf8');
+    assert.ok(!/dung-mk/.test(raw) && !/sai-mk/.test(raw), 'lịch sử không chứa mật khẩu');
   } finally {
     wb?.close(); app.close();
     process.chdir(prev.cwd);

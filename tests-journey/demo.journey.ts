@@ -6,7 +6,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createWorld, freePort, git, type World } from './world';
+import { confirmModal, createWorld, freePort, git, okToast, type World } from './world';
 
 let w: World;
 let page: Page;
@@ -38,8 +38,17 @@ test.afterEach(async ({}, info) => {
 });
 
 const row = (label: RegExp) => page.locator('#h-body tr', { hasText: label });
-// Ô trong khung Tài khoản đăng nhập (nhãn chưa gắn với ô: đã báo builder thêm for/id, tạm dùng data-key)
-const envInput = (key: string) => page.locator(`#e-fields input[data-key="${key}"]`);
+// Ô trong khung Tài khoản (trang 1.4 Môi trường & tài khoản), nhãn gắn với ô bằng for/id (PR 57)
+const envInput = (key: string) => page.locator(`#e-f-${key}`);
+/** Lưu tài khoản ở trang 1.4 rồi quay về 1.7 Kiểm tra máy */
+async function saveAccounts(fill: Record<string, string>) {
+  await page.click('#t-env');
+  for (const [k, v] of Object.entries(fill)) await envInput(k).fill(v);
+  await page.click('#e-save');
+  await okToast(page, /Đã lưu/);
+  await page.click('#t-health');
+  await expect(page.locator('#h-body tr').first()).toBeVisible();
+}
 
 test('J1 mở Workbench: trang Tổng quan hiện module Customer', async () => {
   await page.goto(`${w.url}/workbench`);
@@ -47,16 +56,11 @@ test('J1 mở Workbench: trang Tổng quan hiện module Customer', async () => 
   await expect(page.locator('#v-home')).toContainText('Customer');
 });
 
-test('J2 Kiểm tra máy: điền tài khoản bằng khung Tài khoản đăng nhập, bấm Lưu, mục file môi trường hết đỏ', async () => {
-  await page.click('#t-health');
-  await expect(page.locator('#h-body tr').first()).toBeVisible();
+test('J2 Kiểm tra máy: điền tài khoản ở trang 1.4 Môi trường & tài khoản, bấm Lưu, mục cấu hình môi trường hết đỏ', async () => {
   // Không điền địa chỉ: project.json đã có địa chỉ web mẫu, máy không phải đặt BASE_URL
-  await envInput('DEMO_USER').fill('lan');
-  await envInput('DEMO_PASS').fill('wrong');
-  await page.click('#e-save');
-  await expect(page.locator('#e-msg')).toContainText(/Đã lưu|lưu/i);
+  await saveAccounts({ DEMO_USER: 'lan', DEMO_PASS: 'wrong' });
   await page.click('#h-run');
-  await expect(row(/File config\/\.env\.test/)).not.toContainText('🔴');
+  await expect(row(/Cấu hình môi trường TEST/)).not.toContainText('🔴');
 });
 
 test('J3 đăng nhập sai mật khẩu: dòng vai đỏ, câu báo còn hiện sau khi Kiểm tra lại (G-41), không lưu phiên', async () => {
@@ -69,8 +73,7 @@ test('J3 đăng nhập sai mật khẩu: dòng vai đỏ, câu báo còn hiện 
 });
 
 test('J4 sửa mật khẩu rồi đăng nhập lại: lưu phiên, dòng vai xanh, vẫn có nút Đăng nhập lại (G-40)', async () => {
-  await envInput('DEMO_PASS').fill('demo');
-  await page.click('#e-save');
+  await saveAccounts({ DEMO_PASS: 'demo' });
   await row(/Tài khoản Người dùng/).getByRole('button', { name: /Đăng nhập/ }).click();
   await expect(page.locator('#h-loginmsg')).toContainText(/Đã đăng nhập vai Người dùng/, { timeout: 90_000 });
   expect(fs.existsSync(path.join(w.project, '.auth', 'test-user.json'))).toBe(true);
@@ -79,12 +82,13 @@ test('J4 sửa mật khẩu rồi đăng nhập lại: lưu phiên, dòng vai xa
   await expect(row(/Tài khoản Người dùng/).getByRole('button', { name: 'Đăng nhập lại' })).toBeVisible();
 });
 
-test('J5 Lead đặt PIN ở Kiểm tra máy rồi bật chế độ Nâng cao bằng PIN', async () => {
+test('J5 Lead đặt PIN ở trang 1.5 Chế độ & PIN rồi bật chế độ Nâng cao bằng PIN', async () => {
+  await page.click('#t-pin');
   await page.fill('#pin-new', '2468');
   await page.fill('#pin-new2', '2468');
   await page.fill('#pin-who', 'Lead QA');
   await page.click('#pin-save');
-  await expect(page.locator('#pin-msg')).toContainText('Đã đặt PIN');
+  await okToast(page, 'Đã đặt PIN');
   await page.selectOption('#mode', 'nang-cao');
   await expect(page.locator('#m-card')).toBeVisible();
   await page.fill('#m-pin', '2468');
@@ -103,13 +107,13 @@ test('J6 Màn & nhãn: thêm màn với đường dẫn gõ sai, rồi bấm S�
   await page.fill('#l-name', 'New Customer Form');
   await page.fill('#l-url', '/customers/neww');
   await page.click('#l-save');
-  await expect(page.locator('#l-msg')).toContainText('Đã thêm màn New Customer Form');
+  await okToast(page, 'Đã thêm màn New Customer Form');
   await expect(screenRow('New Customer Form')).toContainText('/customers/neww');
   await screenRow('New Customer Form').getByRole('button', { name: 'Sửa' }).click();
   await expect(page.locator('#l-url')).toHaveValue('/customers/neww');
   await page.fill('#l-url', '/customers/new');
   await page.click('#l-save');
-  await expect(page.locator('#l-msg')).toContainText('Đã lưu màn New Customer Form');
+  await okToast(page, 'Đã lưu màn New Customer Form');
   await expect(screenRow('New Customer Form')).toContainText('/customers/new');
   await expect(screenRow('New Customer Form')).not.toContainText('neww');
 });
@@ -142,7 +146,7 @@ test('J8 viết 1 testcase bằng câu: mở màn, kiểm tra thấy chữ; Ki�
   await page.click('#t-tc');
   await page.selectOption('#u-mod', 'CUSTOMER');
   await expect(page.locator('#u-fn')).toContainText('Search customer');
-  await page.click('#u-new');
+  await page.click('#u-new-top');
   await expect(page.locator('#t-form')).toBeVisible();
   await expect(step(1)).toBeVisible();
   await step(1).locator('.body select').selectOption('Customer List');
@@ -154,7 +158,7 @@ test('J8 viết 1 testcase bằng câu: mở màn, kiểm tra thấy chữ; Ki�
   await page.click('#t-check');
   await expect(page.locator('#t-out')).not.toContainText(/lỗi|không hợp lệ/i);
   await page.click('#t-save');
-  await expect(page.locator('#t-msg')).toContainText(/Đã lưu/);
+  await okToast(page, /Đã lưu TC-CUSTOMER-/);
   newTc = (await page.locator('#t-id').inputValue()).trim();
   expect(newTc).toMatch(/^TC-CUSTOMER-/);
 });
@@ -164,7 +168,7 @@ let suiteId = '';
 
 test('J9 tạo suite cho module Customer (mọi testcase khớp bộ lọc), Lưu', async () => {
   await page.click('#t-suite');
-  await page.click('#s-new');
+  await page.click('#s-new-top');
   await expect(page.locator('#s-form')).toBeVisible();
   const opt = page.locator('#s-unit option', { hasText: 'Customer' }).first();
   await page.selectOption('#s-unit', (await opt.getAttribute('value'))!);
@@ -172,17 +176,19 @@ test('J9 tạo suite cho module Customer (mọi testcase khớp bộ lọc), Lư
   await page.check('#s-pick-all');
   await expect(page.locator('#s-count')).toContainText('3');
   await page.click('#s-save');
-  await expect(page.locator('#s-msg')).toContainText('Đã lưu suite');
-  suiteId = /Đã lưu suite (\S+)/.exec(await page.locator('#s-msg').innerText())![1];
+  suiteId = /Đã lưu suite (\S+)/.exec(await okToast(page, 'Đã lưu suite'))![1];
 });
 
 test('J10 bấm Chạy suite: trang Chạy & kết quả báo Đạt 3/3, bảng kết quả có testcase vừa viết', async () => {
   await page.click('#s-run');
+  await confirmModal(page, '▶ Chạy');
   await expect(page.locator('#v-run')).toBeVisible();
   await expect(page.locator('#r-status')).toContainText(/Suite .* · (Đạt|Có testcase fail|Lỗi khi chạy)/, { timeout: 170_000 });
   await expect(page.locator('#r-status')).toContainText('Đạt');
   await expect(page.locator('#r-ptext')).toContainText('Đạt 3');
   await expect(page.locator('#r-ptext')).toContainText('Fail 0');
+  // PR 57: kết quả các lần chạy ở trang riêng 4.2
+  await page.click('#t-results');
   await page.click('#r-reload');
   await expect(page.locator('#r-body')).toContainText(suiteId);
   await page.locator('#r-body tr', { hasText: suiteId }).first().click();
@@ -230,8 +236,9 @@ test('J13 Lấy bản mới nhất: máy về main đúng bằng main trên remo
   expect(keep.length).toBe(2);
   await page.click('#y-refresh');
   await page.click('#y-down');
-  await expect(page.locator('#y-msgbox')).not.toContainText(/Lỗi|trùng/, { timeout: 60_000 });
-  await expect(page.locator('#y-msgbox')).not.toContainText('Đang lấy bản mới');
+  // Chờ câu kết quả thật (không chỉ "hết chữ Đang lấy"): nếu hỏng, lỗi hiện đúng câu máy báo
+  await expect(page.locator('#y-msgbox')).toContainText(/Đã lấy bản mới nhất|Lỗi|trùng|chưa được Lead QA gộp/, { timeout: 120_000 });
+  await expect(page.locator('#y-msgbox')).toContainText('đã đưa máy về bản chính');
   expect(git(w.repo, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');
   expect(git(w.repo, 'rev-parse', 'HEAD')).toBe(git(w.remote, 'rev-parse', 'main'));
   expect(machineFiles()).toEqual(keep);
@@ -242,7 +249,7 @@ test('J13 Lấy bản mới nhất: máy về main đúng bằng main trên remo
   await page.click('#y-refresh');
   await expect(page.locator('#y-status')).toContainText('Đã khớp bản mới nhất của main');
   // PIN vẫn còn: bật lại Nâng cao bằng PIN cũ được
-  await page.click('#t-health');
+  await page.click('#t-pin');
   await expect(page.locator('#pin-save')).toHaveText('Đổi PIN');
   // Testcase vừa viết vẫn có trên máy sau khi về main
   await page.click('#t-tc');
